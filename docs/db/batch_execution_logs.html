@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>batch_execution_logs（バッチ実行ログ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
+  <h1>batch_execution_logs（バッチ実行ログ）</h1>
+  <p class="desc">
+    月次締め・在庫引当・入金消込など、システム内の各種バッチ処理の実行結果を記録するログテーブル。
+    多重起動防止とエラー監視・再実行判断の材料として利用する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>バッチ実行ログID</td></tr>
+        <tr><td class="col-name">batch_name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>バッチ名（例：月次締め／在庫引当／入金消込）</td></tr>
+        <tr><td class="col-name">started_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始日時</td></tr>
+        <tr><td class="col-name">finished_at</td><td class="col-type">DATETIME</td><td></td><td>終了日時。実行中はNULL</td></tr>
+        <tr><td class="col-name">total_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数</td></tr>
+        <tr><td class="col-name">success_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数</td></tr>
+        <tr><td class="col-name">error_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（実行中/正常終了/異常終了）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li>特定の伝票テーブルとの直接の外部キー関係を持たない。バッチ処理全般（月次締め・在庫引当・入金消込等）の実行記録として独立して管理する。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">多重起動防止</div>
+        <p>同一<code>batch_name</code>で<code>status</code>が「実行中」のレコードが存在する間は、当該バッチの新規実行を開始しないよう、本テーブルを多重起動防止のフラグとして利用する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">実行結果の活用</div>
+        <p><code>error_count</code>が0より大きい場合はエラー通知の対象とする。管理画面から実行結果を確認し、手動再実行の要否を判断する材料とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">異常終了時の扱い</div>
+        <p>バッチが例外終了した場合は<code>status</code>を「異常終了」とし、<code>finished_at</code>を記録した上で処理を中断する。中途半端な状態の伝票データが残らないよう、対象バッチ処理は可能な限りトランザクション単位を細かく区切る。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ batch_execution_logs
+</footer>
+
+</body>
+</html>

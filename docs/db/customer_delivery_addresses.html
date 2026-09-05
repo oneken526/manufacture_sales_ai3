@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>customer_delivery_addresses（得意先の納品先） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>customer_delivery_addresses（得意先の納品先）</h1>
+  <p class="desc">
+    得意先（customers）が持つ納品先（配送先）を管理するテーブル。
+    1得意先が複数の納品先を持つケースに対応し、出荷（shipments）から参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>納品先ID</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先名</td></tr>
+        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先住所</td></tr>
+        <tr><td class="col-name">is_default</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>既定納品先フラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="customers.html">customers</a>：得意先（多対1）</li>
+      <li>shipments：出荷先として参照される伝票（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">1対複数の納品先</div>
+        <p>得意先は1対複数の納品先を持ちうる。受注・出荷時にどの納品先を使うかを選択できる設計とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">既定納品先の一意性</div>
+        <p><code>is_default</code>が true の納品先は、同一得意先内で常に1件のみとなるよう業務ロジック側で担保する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">伝票へのスナップショット</div>
+        <p>納品先住所を変更しても、既存の出荷伝票の値には影響させない。伝票側では発生時点の納品先情報をスナップショットとして保持する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_customer_delivery_addresses</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      customer_delivery_addressesの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">customer_delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="customer_delivery_addresses.html">customer_delivery_addresses</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の納品先名</td></tr>
+        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の納品先住所</td></tr>
+        <tr><td class="col-name">is_default</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の既定納品先フラグ</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_customer_delivery_addresses</code>はcustomer_delivery_addressesの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ customer_delivery_addresses
+</footer>
+
+</body>
+</html>

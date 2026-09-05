@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inter_company_transactions（会社間取引記録） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 008 マルチ会社応用機能</p>
+  <h1>inter_company_transactions（会社間取引記録）</h1>
+  <p class="desc">
+    グループ会社間で発生した取引（出荷側の売上計上会社と受入側の仕入計上会社の組）を記録する。
+    全社集計時の連結消去（相殺）処理の対象を特定するために用いる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社間取引ID</td></tr>
+        <tr><td class="col-name">seller_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷側＝売上計上会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">buyer_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受入側＝仕入計上会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する受注（<a href="orders.html">orders</a>、NULL可）</td></tr>
+        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する出荷（<a href="shipments.html">shipments</a>、NULL可）</td></tr>
+        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引金額</td></tr>
+        <tr><td class="col-name">transaction_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引日</td></tr>
+        <tr><td class="col-name">is_eliminated</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>連結消去済みフラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：売上計上会社／仕入計上会社（多対1、2方向）</li>
+      <li><a href="orders.html">orders</a>：関連する受注（多対1、NULL可）</li>
+      <li><a href="shipments.html">shipments</a>：関連する出荷（多対1、NULL可）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">対象取引の判定</div>
+        <p>グループ会社間取引（<a href="customers.html">customers</a>の<code>is_group_company</code>がtrueの得意先が絡む取引）は本テーブルに記録する。通常の対外取引とは区別して管理する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">二重計上の防止</div>
+        <p>内部取引を通常取引と同様に全社集計へ含めると、売上の二重計上（グループ内で同じ商流の売上と仕入が両方カウントされる状態）が発生する。全社集計時は<code>is_eliminated</code>を用いて連結消去（相殺）の対象として扱う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">出荷・受注との関連は任意</div>
+        <p><code>order_id</code>／<code>shipment_id</code>はNULLを許容する。会社間取引が受注・出荷を経由しない形（例：直接の付替え）で発生するケースを想定した設計。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inter_company_transactions
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>offices（拠点マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>offices（拠点マスタ）</h1>
+  <p class="desc">
+    会社傘下の拠点（支店・営業所・倉庫の所在地単位など）を管理するマスタ。
+    担当者（staff）や倉庫（warehouses）の所属先として参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>拠点ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>拠点コード</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>拠点名</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a href="staff.html">staff</a>：所属担当者（1対多）</li>
+      <li><a href="warehouses.html">warehouses</a>：所属倉庫（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">company_idとの整合</div>
+        <p>拠点に紐づく<a href="staff.html">staff</a>・<a href="warehouses.html">warehouses</a>の<code>company_id</code>は、拠点自身の<code>company_id</code>と必ず一致させる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除</div>
+        <p>拠点マスタは物理削除せず、<code>is_active</code>を false にする形で無効化する。過去データの参照整合性を保つため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_offices</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      officesの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="offices.html">offices</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の拠点コード</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の拠点名</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_offices</code>はofficesの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ offices
+</footer>
+
+</body>
+</html>

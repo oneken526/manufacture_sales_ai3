@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>roles（ロールマスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
+  <h1>roles（ロールマスタ）</h1>
+  <p class="desc">
+    ユーザーに付与するロール（役割）を管理するマスタ。権限（permissions）を束ねる単位であり、
+    承認権限マスタ（007）における金額閾値の判定基準としても参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ロールID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属会社（<a href="companies.html">companies</a>）。NULLは全社共通ロール、値ありは会社固有ロール</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ロール名（例：manager, staff, admin。コード的に扱う）</td></tr>
+        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>ロールの説明</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1、NULL可＝全社共通ロール）</li>
+      <li><a href="role_permissions.html">role_permissions</a>経由で<a href="permissions.html">permissions</a>：付与権限（多対多）</li>
+      <li><a href="user_roles.html">user_roles</a>経由で<a href="users.html">users</a>：割り当てユーザー（多対多）</li>
+      <li>approval_authorities：承認権限マスタ（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">ロール名の扱い</div>
+        <p><code>name</code>は表示ラベルではなくコードとして扱う（例：manager, staff, admin）。判定ロジックはロール名の文字列比較ではなく、付与された<a href="permissions.html">permissions</a>の有無で行う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">承認権限との連携</div>
+        <p>承認権限マスタ（007）は、ロールごとに設定された金額閾値をもとに承認可否を判定する。ロールの新設・変更時は承認フローへの影響を確認する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">全社共通ロールと会社固有ロール</div>
+        <p><code>company_id</code>がNULLのロールは全会社で共通利用される。会社固有の特殊ロールを設ける場合のみ<code>company_id</code>に値を設定する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_roles</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      rolesの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット（NULL可）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
+        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>description</code>のスナップショット</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_roles</code>はrolesの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ roles
+</footer>
+
+</body>
+</html>

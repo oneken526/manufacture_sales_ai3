@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>approval_authorities（承認権限マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 007 承認ワークフロー</p>
+  <h1>approval_authorities（承認権限マスタ）</h1>
+  <p class="desc">
+    ロール（役職・権限グループ）ごとに、承認対象の種別・承認可能な上限金額・承認段階を定義するマスタ。
+    承認ワークフローにおいて「誰がいくらまで承認できるか」を管理する基準データとして参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認権限ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象ロール（<a href="roles.html">roles</a>）</td></tr>
+        <tr><td class="col-name">target_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（quotation/orderなど）</td></tr>
+        <tr><td class="col-name">max_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>このロールが承認できる上限金額</td></tr>
+        <tr><td class="col-name">approval_level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>多段階承認における段階（1=一次承認等）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：本マスタの所属会社（多対1）</li>
+      <li><a href="roles.html">roles</a>：承認権限を持つロール（多対1）</li>
+      <li><a href="approval_requests.html">approval_requests</a>：本マスタに基づいて承認先が決定される</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">承認基準のマスタ化</div>
+        <p>承認基準（誰がいくらまで承認できるか）はコードにハードコードせず、本マスタで管理する。運用ルールの変更（金額改定・段階追加）はマスタ変更のみで対応できるようにする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">上限超過時のエスカレーション</div>
+        <p>承認依頼の金額がロールの<code>max_amount</code>を超える場合は、より高い<code>approval_level</code>を持つ承認者に回す。段階的な承認ルートの決定に本マスタを利用する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">会社単位での権限管理</div>
+        <p>承認権限は会社（<code>company_id</code>）単位で定義する。マルチ会社構成では、会社ごとに異なる承認基準・承認ルートを持ち得る点に注意する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ approval_authorities
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>user_roles（ユーザー×ロール 中間テーブル） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
+  <h1>user_roles（ユーザー×ロール 中間テーブル）</h1>
+  <p class="desc">
+    ユーザー（users）とロール（roles）の多対多関係を表す中間テーブル。
+    どのユーザーにどのロールが割り当てられているかを保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>ユーザー（<a href="users.html">users</a>）。user_idとrole_idの複合主キー</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>ロール（<a href="roles.html">roles</a>）。user_idとrole_idの複合主キー</td></tr>
+        <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="users.html">users</a>：ユーザー（多対1）</li>
+      <li><a href="roles.html">roles</a>：ロール（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">中間テーブルの位置づけ</div>
+        <p>ユーザーとロールの多対多関係を表すのみの単純な中間テーブルであり、独自の業務ルールは持たない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">複数ロールの許容</div>
+        <p>1ユーザーが複数ロールを持つ運用を許容する。権限判定は付与された全ロールの権限を合算して評価する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_user_roles</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      user_rolesの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（granted：付与 / revoked：剥奪）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_user_roles</code>はuser_rolesの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ user_roles
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>purchase_requests（仕入発注依頼） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
+  <h1>purchase_requests（仕入発注依頼）</h1>
+  <p class="desc">
+    受注確定時に発注が必要な明細に対して生成される仕入発注依頼を保持する、仕入連携のスタブテーブル。
+    実際の仕入システムへの発注送信は行わず、依頼の記録・状態管理までを本アプリの実装範囲とする。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕入発注依頼ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>発注要因となった受注明細（<a href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>発注依頼数量</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（依頼中/確認済）</td></tr>
+        <tr><td class="col-name">requested_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：発注依頼の所属会社（多対1）</li>
+      <li><a href="order_details.html">order_details</a>：発注要因となった受注明細（多対1）</li>
+      <li><a href="products.html">products</a>：発注対象の商品（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">生成タイミング</div>
+        <p>受注確定時に、在庫不足など発注が必要と判断された明細があれば自動的に本テーブルへ生成する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">スタブ実装の範囲</div>
+        <p>実際の仕入システムへの発注送信（API連携・EDI等）は行わない。<code>status</code>は依頼中・確認済の2値程度にとどめ、外部システムとのリアルタイム連携は将来の拡張とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">受注明細との対応</div>
+        <p>1つの<code>order_detail_id</code>に対して発注依頼は原則1件とする想定だが、分割発注等の運用が発生する場合は業務ルールとして別途整理する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ purchase_requests
+</footer>
+
+</body>
+</html>

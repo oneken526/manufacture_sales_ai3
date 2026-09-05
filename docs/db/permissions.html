@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>permissions（権限マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
+  <h1>permissions（権限マスタ）</h1>
+  <p class="desc">
+    画面・機能単位のアクセス権限を定義するマスタ。ロール（roles）に紐付けることで、
+    ユーザーごとの参照・登録・更新・削除の可否を制御する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>権限ID</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>権限コード（例：order.view, order.create, order.approve）</td></tr>
+        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>権限の説明</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="role_permissions.html">role_permissions</a>経由で<a href="roles.html">roles</a>：付与先ロール（多対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">命名規則</div>
+        <p><code>name</code>は「対象.操作」の形式（例：order.view, order.create, order.update, order.delete, order.approve）で、画面・機能単位×操作単位の粒度で定義する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">粒度の一貫性</div>
+        <p>参照/登録/更新/削除/承認の操作単位を機能ごとに揃え、機能追加のたびに命名がぶれないようにする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">利用箇所</div>
+        <p>コントローラーやBladeでの認可判定は、<code>name</code>をキーにPolicy/Gate経由で行い、role名の直接比較は行わない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_permissions</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      permissionsの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">permission_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の権限（<a href="permissions.html">permissions</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
+        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>description</code>のスナップショット</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_permissions</code>はpermissionsの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ permissions
+</footer>
+
+</body>
+</html>

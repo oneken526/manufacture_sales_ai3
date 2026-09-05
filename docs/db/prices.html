@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>prices（価格マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>prices（価格マスタ）</h1>
+  <p class="desc">
+    得意先別・期間別の販売価格を管理するマスタ。商品標準単価より優先して適用され、
+    見積・受注時の単価決定ロジックの基準となる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>価格ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a href="customers.html">customers</a>）。NULLなら全得意先共通価格</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価</td></tr>
+        <tr><td class="col-name">valid_from</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>適用開始日</td></tr>
+        <tr><td class="col-name">valid_to</td><td class="col-type">DATE</td><td></td><td>適用終了日。NULLは無期限</td></tr>
+        <tr><td class="col-name">priority</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>優先順位判定用の値（得意先別個別価格＞得意先グループ価格＞商品標準単価の判定に使用）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a href="customers.html">customers</a>：対象得意先（多対1、NULL可＝全得意先共通）</li>
+      <li><a href="products.html">products</a>：対象商品（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">有効期間による絞り込み</div>
+        <p>価格は期間別に複数レコードを持ちうるため、対象日時点で有効な1件へ絞り込むロジックが必要（<code>valid_from</code> &lt;= 対象日 &lt;= <code>valid_to</code>、または<code>valid_to</code>がNULLなら無期限として扱う）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">優先順位</div>
+        <p>得意先別個別価格＞得意先グループ価格＞商品標準単価（<a href="products.html">products</a>.standard_price）の優先順位で単価を決定する。<code>priority</code>列の値を用いて判定する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">伝票へのスナップショット</div>
+        <p>マスタ変更が既存伝票の値に影響しないよう、伝票側では発生時点の単価をスナップショットとして保持する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_prices</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      pricesの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">price_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="prices.html">prices</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID（NULL可）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の商品ID</td></tr>
+        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の単価</td></tr>
+        <tr><td class="col-name">valid_from</td><td class="col-type">DATE</td><td></td><td>変更時点の適用開始日</td></tr>
+        <tr><td class="col-name">valid_to</td><td class="col-type">DATE</td><td></td><td>変更時点の適用終了日（NULL可）</td></tr>
+        <tr><td class="col-name">priority</td><td class="col-type">INT</td><td></td><td>変更時点の優先順位判定用の値</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_prices</code>はpricesの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ prices
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>000 共通設計基盤 仕様書</title>
+<link href="../../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 000 common_design_base</p>
+  <h1>共通設計基盤 仕様書</h1>
+  <p class="desc">
+    販売管理アプリの全機能グループ（001〜010）が前提とする、データモデル全体像・画面パターン規約・
+    金額計算ルール・ステータス表現/排他制御方針をまとめた仕様書。この文書は
+    <code>create-spec-package-55</code> の変更設計書（design.html）として扱われ、本文の各節が
+    橋渡しspecの根拠として参照される正本（authority）になる。
+  </p>
+</header>
+
+<main>
+
+  <section id="scope-policy">
+    <h2>S0. スコープ方針</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      詳細は <code>.work/roadmap.html</code> のスコープ方針セクションを正とする。ここでは仕様書として
+      各グループの実装時に参照すべき結論のみ再掲する。
+    </p>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">マルチ会社・拠点対応</div>
+        <p>全テーブルへ <code>company_id</code>（該当する場合は <code>office_id</code>）を最初から付与する。後付けでの全テーブル移行はコストが大きいため、001以降のテーブルは例外なくこの方針に従う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">周辺システム連携</div>
+        <p>会計・仕入・EDIはスタブ実装とする（実API送信は行わず、仕訳データ生成／仕入発注依頼データ生成／CSV取込までを実装範囲とする）。在庫管理は外部連携ではなく内部機能として実装する（<code>009 external_integration_stub</code>グループで詳細化）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">保守・改修ガイドライン</div>
+        <p><code>docs/maintenance-guidelines.md</code> を参照。既存実装への変更時は同文書の影響調査・後方互換性の方針に従う。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="er-diagram">
+    <h2>S1. ER図全体像</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      全37テーブルの詳細なカラム定義は <a href="../../db/index.html">docs/db/index.html</a>（テーブル一覧）を正とする。
+      ここでは主要テーブル間の関係の全体像のみ示す。
+    </p>
+
+    <h3>基幹業務の伝票フロー（1対多の連鎖）</h3>
+    <table>
+      <thead><tr><th>親テーブル</th><th>子テーブル</th><th>関係</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">quotations</td><td class="col-name">quotation_details</td><td>1対多（見積ヘッダ/明細）</td></tr>
+        <tr><td class="col-name">quotations</td><td class="col-name">orders</td><td>1対多（見積→受注変換。直接受注の場合はorders.quotation_idがNULL）</td></tr>
+        <tr><td class="col-name">orders</td><td class="col-name">order_details</td><td>1対多（受注ヘッダ/明細）</td></tr>
+        <tr><td class="col-name">order_details</td><td class="col-name">shipment_details</td><td>1対多（分割出荷対応。1明細に複数回の出荷が発生しうる）</td></tr>
+        <tr><td class="col-name">order_details</td><td class="col-name">inventory_allocations</td><td>1対多（在庫引当）</td></tr>
+        <tr><td class="col-name">shipments</td><td class="col-name">invoice_details</td><td>1対多（複数出荷をまとめて1請求にする「まとめ請求」に対応）</td></tr>
+        <tr><td class="col-name">invoices</td><td class="col-name">payment_allocations</td><td>1対多（入金消込。1請求に対し複数回の入金消込が発生しうる）</td></tr>
+      </tbody>
+    </table>
+    <p class="relation-legend" style="font-size:12px; color:var(--text-muted);">
+      受注:出荷:請求は1:1:1ではなく1:多:多を前提とする（一部出荷・まとめ請求対応）。<code>order_details</code>は
+      受注数・出荷済数・請求済数を段階別カラムで保持し、伝票間の連鎖を追跡できるようにする。
+    </p>
+
+    <h3>マスタ系の関係</h3>
+    <table>
+      <thead><tr><th>親テーブル</th><th>子テーブル</th><th>関係</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">companies</td><td class="col-name">offices, staff, customers, products, warehouses ...</td><td>1対多（company_idによる全社共通の親）</td></tr>
+        <tr><td class="col-name">customers</td><td class="col-name">customer_delivery_addresses</td><td>1対多（得意先の納品先）</td></tr>
+        <tr><td class="col-name">customers / products</td><td class="col-name">prices</td><td>1対多（価格マスタ。customer_idはNULL可＝全得意先共通価格）</td></tr>
+        <tr><td class="col-name">products / warehouses</td><td class="col-name">inventories</td><td>多対多の実体化（商品×倉庫の在庫）</td></tr>
+        <tr><td class="col-name">inventories</td><td class="col-name">inventory_transactions</td><td>1対多（在庫入出庫履歴）</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note-box">
+      マスタ変更は既存伝票の値に影響させない。<code>quotation_details</code>／<code>order_details</code>など明細系テーブルは、
+      商品名・単価をマスタ参照ではなく発生時点の値としてスナップショット保持する（非正規化を許容する）。
+    </div>
+  </section>
+
+  <section id="screen-patterns">
+    <h2>S2. 画面パターン規約</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      001〜010の各グループで一覧・検索・詳細・入力フォームを実装する際は、以下の型を踏襲する。
+    </p>
+
+    <h3>検索画面</h3>
+    <ul class="rules">
+      <li>検索条件エリア＋検索結果一覧＋ページャの3構成を基本とする。</li>
+      <li>検索条件はセッションまたはクエリパラメータで保持し、一覧に戻った際に再現する。</li>
+      <li>動的SQLはバインド変数必須とし、未入力条件は<code>WHERE 1=1</code>方式で無視する（SQLインジェクション対策を最優先）。</li>
+      <li>複合条件は、等価検索・範囲検索（BETWEEN、片側のみ入力可）・あいまい検索（LIKE前方一致を推奨、中間一致は低速なため多用しない）・OR検索（IN句・チェックボックス複数選択）を組み合わせる。</li>
+      <li>ページネーションはCOUNT(*)による件数取得とOFFSET/LIMITのデータ取得を対で実行し、ORDER BYに一意列を含める。大量データが想定されるテーブルはキーセットページネーションを検討する。</li>
+      <li>検索範囲は権限（ロール）によって制限しうる（例：一般担当者は自分の担当得意先のみ）。</li>
+    </ul>
+
+    <h3>一覧画面</h3>
+    <ul class="rules">
+      <li>ヘッダテーブル中心の表示とし、必要な集計値のみ一部列に含める。</li>
+      <li>ソート・ページネーションを標準搭載する。</li>
+    </ul>
+
+    <h3>詳細画面</h3>
+    <ul class="rules">
+      <li>ヘッダ情報＋明細一覧＋関連伝票へのリンク（例：受注詳細から関連する見積・出荷・請求へ遷移）で構成する。</li>
+      <li>操作ボタン（編集・削除・出荷登録等）の表示可否はステータスに依存させる（S4のステータス管理を参照）。</li>
+    </ul>
+
+    <h3>入力フォーム（新規／編集共通）</h3>
+    <ul class="rules">
+      <li>ヘッダ＋明細を同一フォームで同時入力できるようにし、明細行の追加・削除に対応する。</li>
+      <li>商品コード入力時に商品名・単価を自動補完し、数量×単価の金額を自動計算する（S3の金額計算ルールに従う）。</li>
+      <li>必須・数値範囲・在庫整合性（受注可能数量か等）のバリデーションを行う。</li>
+      <li>新規時は伝票番号未確定、編集時はステータスに応じて編集可能項目が変わる「モード制御」を行う（例：出荷済以降の受注は数量変更不可）。</li>
+    </ul>
+  </section>
+
+  <section id="amount-calculation">
+    <h2>S3. 金額計算ルール</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      見積・受注・請求など金額を扱う全ての画面・バッチで、以下の計算順序を統一して適用する。
+      順序を変えると税額・合計金額がずれるため、実装時に順序を変更してはならない。
+    </p>
+    <ol class="rules">
+      <li><strong>行金額の算出：</strong> 数量 × 単価（税抜）を明細行ごとに計算する。</li>
+      <li><strong>値引きの適用：</strong> 行値引き／合計値引きを、消費税計算より前に適用する（順序を逆にすると税額が変わるため）。</li>
+      <li><strong>税率ごとの合計：</strong> 明細行ごとに消費税を計算するのではなく、税率（標準10%／軽減8%）ごとに値引後の行金額を合計する（インボイス制度対応）。</li>
+      <li><strong>消費税の計算：</strong> 税率ごとの合計金額に対して1回だけ消費税額を計算する。</li>
+      <li><strong>端数処理：</strong> 行ごとではなく、税率ごとの合計に対して1回だけ丸める（四捨五入／切り捨て／切り上げは得意先マスタの設定に従う）。会計システムとの連携（009）を見据え、方式は統一する。</li>
+      <li><strong>税込合計の確定：</strong> 税抜合計＋消費税額（税率ごとに算出したものの合計）を税込合計とする。</li>
+    </ol>
+    <div class="note-box">
+      内税の場合は、税抜金額＝税込金額÷(1+税率) で逆算する。合計金額は明細行金額の合計を保持する設計とし、
+      参照のたびに都度再計算しない（<code>orders.total_amount</code>等はスナップショットとして保持）。
+    </div>
+  </section>
+
+  <section id="status-management">
+    <h2>S4. ステータス表現・排他制御方針</h2>
+
+    <h3>ステータスの表現方法</h3>
+    <ul class="rules">
+      <li>ステータスは文字列コード（例：<code>draft</code>, <code>confirmed</code>）で保持し、画面表示用のラベルへの変換は表示層で行う。</li>
+      <li>現在の状態から遷移可能な次状態の一覧を「遷移テーブル」として実装側で明文化し、不正な遷移（例：出荷完了から作成中に戻す）を防止する。</li>
+      <li>受注のステータス変更は <code>order_status_histories</code> に必ず記録し、いつ・誰が・どう変えたかを追跡できるようにする（007の承認履歴・009の内部統制と同様の考え方）。</li>
+      <li>ステータス変更は画面表示だけでなく、バッチ抽出条件（例：出荷済かつ未請求）や周辺連携（009）のトリガーにもなる業務イベントとして扱う。</li>
+    </ul>
+
+    <h3>排他制御の使い分け</h3>
+    <table>
+      <thead><tr><th>方式</th><th>使う場面</th><th>実装方法</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-name">楽観ロック</td>
+          <td>画面編集の競合検知（見積・受注ヘッダの更新等）</td>
+          <td>各ヘッダテーブルの <code>version</code> 列を更新のたびにインクリメントし、更新時に画面表示時点のversionと一致するか確認する。不一致ならエラーとして再取得を促す。</td>
+        </tr>
+        <tr>
+          <td class="col-name">悲観ロック</td>
+          <td>在庫引当など即時の整合性が必要な処理（<code>inventories</code>の更新）</td>
+          <td><code>SELECT ... FOR UPDATE</code>で対象行をロックし、確認処理と更新処理を同一トランザクション内で行う。</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      受注確定時のステータス更新と在庫引当は、同一トランザクション（BEGIN/COMMIT/ROLLBACK）でまとめて処理する。
+      業務エラー（在庫不足等）とシステムエラー（DB接続断等）を区別し、いずれの場合も確実にROLLBACKする。
+    </div>
+  </section>
+
+  <section id="tech-stack">
+    <h2>S5. 技術選定</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      001〜010の全グループで共通して採用する技術要素。個別グループのdesign.html/coding_planでは
+      これらを前提とし、再選定しない。
+    </p>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">フロントエンド：Blade + Alpine.js</div>
+        <p>画面の動的処理（明細行の追加削除・自動金額計算プレビュー・検索絞り込み等）はAlpine.jsの宣言的データバインディングで実装する。jQuery（手書きAjax・手動DOM更新）やLivewireは採用しない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">認可：自作Gate/Policy</div>
+        <p>001で設計済みの<code>users</code>/<code>roles</code>/<code>permissions</code>/<code>role_permissions</code>/<code>user_roles</code>（5テーブル）をそのまま使い、Laravel標準のGate/Policyで権限判定する。spatie/laravel-permission等の外部パッケージは採用しない（採用するとテーブル構成の作り直しが必要になるため）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">帳票PDF生成：barryvdh/laravel-dompdf</div>
+        <p>見積書・受注確認書・納品書・請求書のPDF生成は、Bladeテンプレートから生成するdompdfを使う。</p>
+      </div>
+    </div>
+    <div class="note-box">
+      <strong>計算ロジックの二重管理防止：</strong> Alpine.js側で行う金額計算は、画面上の即時プレビュー（数量×単価程度の単純計算）に限定する。
+      値引き・消費税・端数処理を含む正式な金額計算（S3）は、保存・確定のタイミングで必ずサーバー側（PHP）のみが行い、
+      クライアント側の計算結果をそのまま保存しない。Alpineは「DOM更新漏れを防ぐ」ためのものであり、
+      S3の計算ロジックをJS側に複製しない。
+    </div>
+  </section>
+
+  <section id="delete-and-history-policy">
+    <h2>S6. 削除方針・変更履歴方針</h2>
+
+    <h3>論理削除（is_active と deleted_at の使い分け）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>役割</th><th>対象</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">is_active</td><td>業務上の有効/無効の切り替え（トグル可能、一覧のフィルタ条件として使う）</td><td>元々is_activeを持つマスタ系テーブル</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>実際の削除操作（Laravel標準のSoftDeletesトレイト）。物理削除は行わない</td><td>マスタ系12テーブル＋伝票ヘッダ系5テーブル（下記）</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      両者は役割が異なるため併用する。<code>deleted_at</code>を付与する対象は以下の通り。
+    </p>
+    <ul class="rules">
+      <li>マスタ系（12）：<a href="../../db/users.html">users</a>, <a href="../../db/roles.html">roles</a>, <a href="../../db/permissions.html">permissions</a>, <a href="../../db/companies.html">companies</a>, <a href="../../db/offices.html">offices</a>, <a href="../../db/staff.html">staff</a>, <a href="../../db/customers.html">customers</a>, <a href="../../db/customer_delivery_addresses.html">customer_delivery_addresses</a>, <a href="../../db/products.html">products</a>, <a href="../../db/warehouses.html">warehouses</a>, <a href="../../db/inventories.html">inventories</a>, <a href="../../db/prices.html">prices</a></li>
+      <li>伝票ヘッダ系（5）：<a href="../../db/quotations.html">quotations</a>, <a href="../../db/orders.html">orders</a>, <a href="../../db/shipments.html">shipments</a>, <a href="../../db/invoices.html">invoices</a>, <a href="../../db/payments.html">payments</a></li>
+      <li>対象外：ログ・履歴系テーブル（<code>order_status_histories</code>・<code>inventory_transactions</code>・<code>batch_execution_logs</code>等）、中間テーブル（<code>role_permissions</code>・<code>user_roles</code>）、明細テーブル（<code>quotation_details</code>等、ヘッダの削除に追従する）</li>
+    </ul>
+
+    <h3>変更履歴テーブル（h_接頭辞）</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      対象は001認証・権限基盤と002マスタ管理のマスタ系13テーブル（<code>inventories</code>を除く）。
+      それぞれ専用の<code>h_{table}</code>テーブルを持ち、<strong>別ファイルは作らず、対象テーブル自身の設計書ページに追記</strong>する。
+    </p>
+    <ul class="rules">
+      <li>対象：users, roles, permissions, role_permissions, user_roles, companies, offices, staff, customers, customer_delivery_addresses, products, warehouses, prices（計13）</li>
+      <li>汎用カラム構成：<code>id</code>（履歴ID）, <code>{table}_id</code>（対象行への参照）, <code>action</code>（created/updated/deleted、中間テーブルはgranted/revoked）, <code>changed_by</code>（<a href="../../db/users.html">users</a>）, <code>changed_at</code>、および元テーブルの業務カラムを変更時点のスナップショットとして保持する。</li>
+      <li><code>inventories</code>は既に<code>inventory_transactions</code>という専用の増減履歴を持つため、h_テーブルは重複するので対象外とする。</li>
+      <li>パスワード等の機微情報はスナップショット対象から除外する（<code>h_users</code>に<code>password</code>は含めない）。</li>
+    </ul>
+  </section>
+
+  <section id="cross-cutting">
+    <h2>横断注意</h2>
+    <ul class="rules">
+      <li>company_idによる絞り込み漏れは他社データ漏洩に直結する重大不具合になるため、001〜010の全グループで検索・更新処理に共通のスコープ処理を適用する（実装方式はcoding_plan作成時に決定）。</li>
+      <li>金額計算ルール（S3）とステータス遷移（S4）は、003見積・受注管理、004出荷・在庫引当、005請求・入金の各グループで共通して適用される前提とし、各グループのdesign.htmlではこの節を参照するに留め、重複して定義しない。</li>
+      <li>画面パターン規約（S2）も同様に、003以降の全ての一覧・検索・詳細・入力フォームで踏襲する前提とする。</li>
+      <li>技術選定（S5）も同様に、001以降の各グループで再選定せず前提とする。</li>
+      <li>削除方針・変更履歴方針（S6）も同様に、対象テーブルの設計書（<code>docs/db/</code>）へ反映済みの内容を前提とし、重複定義しない。</li>
+    </ul>
+  </section>
+
+  <section id="handover">
+    <h2>実装計画への引き継ぎメモ</h2>
+    <ul class="rules">
+      <li>本仕様書（000）自体は独自の画面・テーブルを持たないため、<strong>000単独のcoding_planは作成しない</strong>。ここで決めた横断的な土台（共通スコープ処理・排他制御ヘルパー・h_記録処理トレイト・Gate/Policy基盤等）は、実際に最初のテーブル・モデルを作る<strong>001認証・権限基盤のcoding_planのフェーズ1</strong>にまとめて組み込む。</li>
+      <li>company_idの共通スコープ処理（Eloquentのグローバルスコープ等）の実装方式は、001認証・権限基盤のcoding_plan作成時に決定する。</li>
+      <li>楽観ロック（version列）・悲観ロックの具体的な実装（Eloquentでの排他制御方法）は、003・004のcoding_plan作成時に決定する。</li>
+      <li>Alpine.jsでの行ごとの状態管理（子コンポーネント的なスコープ分割）・debounce設計の具体的な実装パターンは、003見積・受注管理のcoding_plan作成時に決定する。</li>
+      <li>h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_atの共通4〜5カラム＋業務カラムのスナップショット）は13テーブルで完全に同一パターンのため、個別モデルに実装を複製せず、共通のモデルトレイト（例：作成・更新・削除のEloquentモデルイベントをフックする<code>HasHistoryLog</code>）に切り出す。001認証・権限基盤のcoding_plan作成時に実装方式を決定する。カラム追加時の記録漏れを防ぐため、個別実装は避ける。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 000_common_design_base ／ 作成日: 2026-09-05
+</footer>
+
+</body>
+</html>

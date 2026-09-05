@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shipment_details（出荷明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004 出荷・在庫引当</p>
+  <h1>shipment_details（出荷明細）</h1>
+  <p class="desc">
+    出荷ヘッダに紐づき、どの受注明細行を実際に何個出荷したかを管理する明細テーブル。
+    1受注明細に対して複数回の出荷明細が発生しうる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷明細ID</td></tr>
+        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷ヘッダ（<a href="shipments.html">shipments</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>元の受注明細行（<a href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>実出荷数量</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="shipments.html">shipments</a>：出荷ヘッダ（多対1）</li>
+      <li><a href="order_details.html">order_details</a>：元の受注明細行（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">分割出荷への対応</div>
+        <p>1件の<a href="order_details.html">order_details</a>に対して、複数回の出荷明細（本テーブルの複数行）が発生しうる。1受注明細:出荷明細は1対多の関係となる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">出荷確定時の連動更新</div>
+        <p>出荷確定時に、対応する<a href="order_details.html">order_details</a>.<code>shipped_quantity</code>へ<code>quantity</code>を加算する。加算後の値が受注数量を超過しないことをトランザクション内で検証する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">在庫消込との関係</div>
+        <p>出荷確定時、対応する<a href="inventory_allocations.html">inventory_allocations</a>のステータスを「出荷済消込」に更新し、引当在庫を実際の在庫減算につなげる。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ shipment_details
+</footer>
+
+</body>
+</html>

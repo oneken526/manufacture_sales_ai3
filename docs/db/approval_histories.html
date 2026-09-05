@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>approval_histories（承認履歴） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 007 承認ワークフロー</p>
+  <h1>approval_histories（承認履歴）</h1>
+  <p class="desc">
+    承認依頼に対して各段階で行われた承認・否認・差し戻しの結果を記録する履歴テーブル。
+    内部統制の証跡として、追記のみで保持し改ざんできない設計とする。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認履歴ID</td></tr>
+        <tr><td class="col-name">approval_request_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の承認依頼（<a href="approval_requests.html">approval_requests</a>）</td></tr>
+        <tr><td class="col-name">level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認段階</td></tr>
+        <tr><td class="col-name">approver_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>承認者（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">result</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認結果（承認/否認/差し戻し）</td></tr>
+        <tr><td class="col-name">comment</td><td class="col-type">VARCHAR(255)</td><td></td><td>コメント（差し戻し理由等）</td></tr>
+        <tr><td class="col-name">approved_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認処理日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="approval_requests.html">approval_requests</a>：対象の承認依頼（多対1）</li>
+      <li><a href="users.html">users</a>：承認処理を行ったユーザー（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">追記のみで保持</div>
+        <p>承認履歴は更新や削除を行わず、常に追記（INSERT）で保持する。承認プロセスの改ざんを防ぐための内部統制上の証跡として扱う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">差し戻し理由の記録</div>
+        <p>結果が「差し戻し」の場合は、理由を<code>comment</code>に必ず記録する。差し戻された対象データの修正担当者が理由を把握できるようにする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">段階ごとの履歴</div>
+        <p>1つの承認依頼に対して段階（<code>level</code>）ごとに複数の履歴行が積み上がる。最新の履歴だけでなく、全段階の履歴を参照できるようにする。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ approval_histories
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shipments（出荷ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004 出荷・在庫引当</p>
+  <h1>shipments（出荷ヘッダ）</h1>
+  <p class="desc">
+    受注に基づく出荷指示・出荷実績を管理するヘッダテーブル。1受注に対して複数回の分割出荷を許容し、
+    出荷倉庫・届け先・出荷日を保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">shipment_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>出荷番号</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷対象の受注（<a href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷元倉庫（<a href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>届け先（<a href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。NULL可</td></tr>
+        <tr><td class="col-name">shipment_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷日</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（出荷指示済/出荷済）</td></tr>
+        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="orders.html">orders</a>：出荷対象の受注（多対1）</li>
+      <li><a href="warehouses.html">warehouses</a>：出荷元倉庫（多対1）</li>
+      <li><a href="customer_delivery_addresses.html">customer_delivery_addresses</a>：届け先（多対1、NULL可）</li>
+      <li><a href="shipment_details.html">shipment_details</a>：出荷明細（1対多）</li>
+      <li><a href="invoice_details.html">invoice_details</a>：請求対象として参照される（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">分割出荷の許容</div>
+        <p>1受注（<a href="orders.html">orders</a>）に対して複数の出荷ヘッダを作成できる。在庫状況・納期の都合で受注明細を複数回に分けて出荷する運用に対応する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">楽観ロック</div>
+        <p>出荷指示から出荷確定までの間の画面編集は、<code>version</code>による楽観ロックで同時更新の競合を検知する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">出荷確定時の連動更新</div>
+        <p>出荷確定（ステータスを「出荷済」に変更）と同時に、対応する<a href="order_details.html">order_details</a>の<code>shipped_quantity</code>を加算する処理を同一トランザクションで行う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ shipments
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>販売管理アプリ 開発ロードマップ</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f7f8fa;
+    --border: #e2e5ea;
+    --text: #1a1d23;
+    --text-dim: #565d6b;
+    --text-muted: #8a90a0;
+    --accent: #2563eb;
+    --accent-dim: rgba(37,99,235,0.08);
+    --ok: #0d9488;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    line-height: 1.7;
+  }
+  header {
+    padding: 48px 24px 32px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  header p.eyebrow {
+    font-family: monospace;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    font-size: 12px;
+    text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+  header h1 {
+    font-size: 28px;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  header p.desc {
+    color: var(--text-dim);
+    max-width: 700px;
+    margin: 0;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+  section {
+    margin-bottom: 48px;
+  }
+  h2 {
+    font-size: 18px;
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    margin-bottom: 16px;
+  }
+  h3 {
+    font-size: 15px;
+    color: var(--text);
+    margin: 0 0 8px;
+  }
+  .policy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .policy-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .policy-card .label {
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .policy-card p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 13.5px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 13.5px;
+  }
+  thead th {
+    text-align: left;
+    background: #eef1f5;
+    color: var(--text-dim);
+    font-weight: 600;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,0,0,0.02); }
+  .num {
+    font-family: monospace;
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .slug {
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .group-name {
+    font-weight: 600;
+  }
+  .dep {
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--warn);
+    white-space: nowrap;
+  }
+  .topics {
+    color: var(--text-dim);
+    font-size: 12.5px;
+  }
+  ol.rules, ul.rules {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 18px 18px 38px;
+    margin: 0;
+  }
+  ol.rules li, ul.rules li {
+    margin-bottom: 10px;
+    color: var(--text-dim);
+    font-size: 13.5px;
+  }
+  ol.rules li:last-child, ul.rules li:last-child { margin-bottom: 0; }
+  code {
+    background: rgba(0,0,0,0.05);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--ok);
+  }
+  .note-box {
+    border-left: 2px solid var(--warn);
+    background: rgba(245,158,11,0.08);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin-top: 16px;
+  }
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-family: monospace;
+    font-size: 12px;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Development Roadmap</p>
+  <h1>販売管理アプリ 開発ロードマップ</h1>
+  <p class="desc">
+    学習資料（販売管理2・4フェーズ16トピック）の内容を全て網羅した販売管理アプリを、
+    ゼロから設計・実装するための機能グループ分割と進行方針をまとめたもの。
+    ここで定義した機能グループが、以後の design.html（仕様書） → spec → coding_plan 作成の単位になる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>スコープ方針</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">進め方</div>
+        <p>一括設計アプローチ。全11グループの design.html（仕様書） → spec を揃えてから、<code>create-coding-plan-55</code> によるフェーズ実装計画作成・実装に着手する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">マルチ会社・拠点対応</div>
+        <p>最初のER図・テーブル設計の段階から全テーブルへ <code>company_id</code>（必要に応じ拠点IDも）を組み込む。後付けは移行コストが大きいため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">周辺システム連携</div>
+        <p>スタブ実装とする。実際の外部API送信は行わず、仕訳データ生成／仕入発注依頼データ生成／CSV取込による受注取込までを実装範囲とする。在庫は外部連携ではなく内部機能として実装する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">保守・改修ガイドライン</div>
+        <p><code>maintenance_tips</code> トピックは機能specにせず、独立した開発ガイドライン文書（<code>docs/maintenance-guidelines.md</code>）として別扱いにする。CLAUDE.mdには追記しない。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>機能グループ一覧（依存順）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>グループ名</th>
+          <th>対応トピック</th>
+          <th>主な成果物</th>
+          <th>依存</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">000<span class="slug">common_design_base</span></td>
+          <td class="group-name">共通設計基盤</td>
+          <td class="topics">er_diagram, screen_patterns, status_management, amount_calculation, characters_and_data（全体像）</td>
+          <td class="topics">ER図全体（company_id方針含む）、<strong>DB設計書一式</strong>（テーブル一覧HTML＋テーブルごとの詳細設計HTML、全機能グループ分のテーブルを先行して网羅）、画面パターン規約（検索/一覧/詳細/入力フォーム）、金額計算ルール（計算順序・端数処理）、ステータス表現・排他制御方針</td>
+          <td class="dep">なし</td>
+        </tr>
+        <tr>
+          <td class="num">001<span class="slug">auth_permission_base</span></td>
+          <td class="group-name">認証・権限基盤</td>
+          <td class="topics">permission_approval_flow（RBAC部分）</td>
+          <td class="topics">users/roles/permissions、ログイン、画面・機能単位の権限制御の枠組み</td>
+          <td class="dep">000</td>
+        </tr>
+        <tr>
+          <td class="num">002<span class="slug">master_data</span></td>
+          <td class="group-name">マスタ管理</td>
+          <td class="topics">master_data, characters_and_data（各マスタ）, multi_company_site（マスタ共有範囲）</td>
+          <td class="topics">得意先・商品・在庫・価格・担当者・組織マスタのCRUD、company_id/拠点ID付与</td>
+          <td class="dep">000, 001</td>
+        </tr>
+        <tr>
+          <td class="num">003<span class="slug">quotation_order</span></td>
+          <td class="group-name">見積・受注管理</td>
+          <td class="topics">basic_business_flow（見積・受注）, search_filter</td>
+          <td class="topics">見積作成、受注登録（ヘッダ/明細）、ステータス遷移適用、検索・一覧・詳細画面</td>
+          <td class="dep">000, 002</td>
+        </tr>
+        <tr>
+          <td class="num">004<span class="slug">shipment_allocation</span></td>
+          <td class="group-name">出荷・在庫引当</td>
+          <td class="topics">basic_business_flow（出荷）, transaction_management</td>
+          <td class="topics">出荷登録（分割出荷）、在庫引当処理、トランザクション制御・排他制御（楽観/悲観ロック）</td>
+          <td class="dep">003</td>
+        </tr>
+        <tr>
+          <td class="num">005<span class="slug">invoice_payment</span></td>
+          <td class="group-name">請求・入金</td>
+          <td class="topics">basic_business_flow（請求・入金）, batch_processing</td>
+          <td class="topics">締め請求バッチ、請求書発行、入金登録・消込バッチ</td>
+          <td class="dep">004</td>
+        </tr>
+        <tr>
+          <td class="num">006<span class="slug">report_output</span></td>
+          <td class="group-name">帳票出力</td>
+          <td class="topics">report_output</td>
+          <td class="topics">見積書・受注確認書・納品書・請求書PDF生成、出力履歴管理</td>
+          <td class="dep">003, 004, 005</td>
+        </tr>
+        <tr>
+          <td class="num">007<span class="slug">approval_workflow</span></td>
+          <td class="group-name">承認ワークフロー</td>
+          <td class="topics">permission_approval_flow（承認部分）</td>
+          <td class="topics">承認権限マスタ、多段階承認、承認履歴、差し戻し</td>
+          <td class="dep">001, 003</td>
+        </tr>
+        <tr>
+          <td class="num">008<span class="slug">multi_company_ops</span></td>
+          <td class="group-name">マルチ会社応用機能</td>
+          <td class="topics">multi_company_site（応用部分）</td>
+          <td class="topics">会社間取引（内部取引）、連結消去、拠点別/全社集計切替</td>
+          <td class="dep">002, 003, 004, 005</td>
+        </tr>
+        <tr>
+          <td class="num">009<span class="slug">external_integration_stub</span></td>
+          <td class="group-name">周辺システム連携スタブ</td>
+          <td class="topics">external_systems</td>
+          <td class="topics">仕訳データ生成、仕入発注依頼データ生成、EDI CSV取込</td>
+          <td class="dep">004, 005</td>
+        </tr>
+        <tr>
+          <td class="num">010<span class="slug">report_aggregation</span></td>
+          <td class="group-name">レポート・集計</td>
+          <td class="topics">report_aggregation</td>
+          <td class="topics">売上分析、在庫推移、顧客別ABC分析、休眠顧客抽出</td>
+          <td class="dep">003, 004, 005</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>maintenance_tips</code> は上表の機能グループに含めない。影響調査・後方互換性・マイグレーション手順に関する開発プロセス規約として、<code>docs/maintenance-guidelines.md</code> に独立した文書として記載する。
+    </div>
+  </section>
+
+  <section>
+    <h2>DB設計書の作成方針</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">作成タイミング</div>
+        <p>000（共通設計基盤）の段階で、001〜010の全機能グループが必要とするテーブルをまとめて先行設計する。機能グループごとに後追いで設計書を作る方式にはしない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">ファイル構成</div>
+        <p><code>docs/db/index.html</code> をテーブル一覧（全テーブルへのリンク集）とし、テーブルごとに <code>docs/db/{table_name}.html</code> を1ファイルずつ作成する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">更新ルール</div>
+        <p>000作成時点の内容は初版とし、各機能グループ（002〜010）の実装時に判明した細部の修正は、該当テーブルのHTMLファイルを直接更新する形で反映する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>仕様書作成の流れ（design.html方式）</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">仕様書の形式</div>
+        <p>各機能グループの仕様書は、rawメモではなく<strong>実装に落ちる粒度までまとめたHTML</strong>（<code>docs/spec/{番号}_{slug}/design.html</code>）として直接作成する。学習資料やこのロードマップと同じ見た目のページとして仕上げる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">spec化の方法</div>
+        <p><code>create-spec-package-55</code> にdesign.htmlを渡すと「変更設計書モード」として認識され、raw作成や重い再調査を省略し、design.htmlを正本として指す橋渡しspecを自動生成する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">spec出力先</div>
+        <p>橋渡しspecは <code>docs/spec/{番号}_{slug}/changes/{NNN}_{YYYYMMDD}/{NNN}_2_spec_{slug}.md</code> に自動生成される（55番台スキルの変更設計書モードの命名規則に準拠）。design.html自体は移動・複製されない。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>進行ルール</h2>
+    <ol class="rules">
+      <li>各機能グループについて、まず <code>docs/spec/{番号}_{slug}/design.html</code> を仕様書として作成する（例：<code>docs/spec/000_common_design_base/design.html</code>）。</li>
+      <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック）と照合し、機能の網羅確認を行う。</li>
+      <li>000のdesign.html作成時に、全機能グループ分のテーブルを網羅したDB設計書（<code>docs/db/index.html</code>＋<code>docs/db/{table_name}.html</code>）も合わせて作成する。</li>
+      <li>design.htmlが書けたら <code>create-spec-package-55</code> に渡し、橋渡しspec（<code>changes/{NNN}_{YYYYMMDD}/</code>配下）を生成する。</li>
+      <li>順序：000 → 001 → 002 → … → 010 の依存順でdesign.html作成 → spec化を行う。</li>
+      <li>001以降の各グループのdesign.html作成・実装時に、そのグループが担当するテーブルの詳細が判明した場合は、対応する <code>docs/db/{table_name}.html</code> を更新して最新化する。</li>
+      <li>一括設計アプローチのため、全グループのspecが出そろってから <code>create-coding-plan-55</code> によるフェーズ実装計画作成に進む。</li>
+      <li>各specの完了判定は <code>create-spec-package-55</code> のspec品質ゲート（方向性確認サマリ等）に従う。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>次のアクション</h2>
+    <ul class="rules">
+      <li>まず <code>docs/spec/000_common_design_base/design.html</code> を作成する（ER図全体・画面パターン規約・金額計算ルール・ステータス表現/排他制御方針を1本の仕様書としてまとめる）。</li>
+      <li>同じタイミングで、全機能グループ分のテーブルを网羅した <code>docs/db/index.html</code>（テーブル一覧）と、テーブルごとの <code>docs/db/{table_name}.html</code> を作成する。</li>
+      <li>design.html作成後、<code>create-spec-package-55</code> で橋渡しspecを生成する。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 開発ロードマップ ／ 作成日: 2026-09-05
+</footer>
+
+</body>
+</html>

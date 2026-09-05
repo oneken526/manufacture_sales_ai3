@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>customers（得意先マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>customers（得意先マスタ）</h1>
+  <p class="desc">
+    自社と取引のある得意先を管理するマスタ。与信限度額・締め日・支払条件など、
+    見積・受注・請求の各処理で参照される取引条件を保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>得意先ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>得意先コード（会社内で一意。安易に変更不可）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>得意先名</td></tr>
+        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td></td><td>住所（請求先住所）</td></tr>
+        <tr><td class="col-name">credit_limit</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>与信限度額</td></tr>
+        <tr><td class="col-name">closing_day</td><td class="col-type">TINYINT</td><td></td><td>締め日（月末は0または99等の規約値を採用）</td></tr>
+        <tr><td class="col-name">payment_terms</td><td class="col-type">VARCHAR(100)</td><td></td><td>支払条件（例：翌月末現金）</td></tr>
+        <tr><td class="col-name">is_group_company</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>グループ会社識別フラグ（マルチ会社の内部取引判定に使用）</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（論理削除。物理削除は行わない）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：得意先の所属会社（多対1）</li>
+      <li><a href="customer_delivery_addresses.html">customer_delivery_addresses</a>：得意先の納品先（1対多）</li>
+      <li><a href="prices.html">prices</a>：得意先別価格マスタ（1対多、NULL可＝全得意先共通価格）</li>
+      <li><a href="orders.html">orders</a> / <a href="quotations.html">quotations</a> / <a href="invoices.html">invoices</a> / <a href="payments.html">payments</a>：各伝票から参照される（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">マスタ変更と伝票の独立性</div>
+        <p>得意先名・住所などを変更しても、既存の見積・受注・請求の明細には影響させない。各伝票側で発生時点の値をスナップショットとして保持する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除</div>
+        <p>得意先マスタは物理削除せず、<code>is_active</code>を false にする形で無効化する。既存伝票からの参照整合性を保つため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">内部取引判定</div>
+        <p><code>is_group_company</code>が true の得意先との取引は、マルチ会社応用機能（008）の内部取引・連結消去ロジックの対象になる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_customers</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      customersの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の得意先コード</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の得意先名</td></tr>
+        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の住所</td></tr>
+        <tr><td class="col-name">credit_limit</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の与信限度額</td></tr>
+        <tr><td class="col-name">closing_day</td><td class="col-type">TINYINT</td><td></td><td>変更時点の締め日</td></tr>
+        <tr><td class="col-name">payment_terms</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の支払条件</td></tr>
+        <tr><td class="col-name">is_group_company</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点のグループ会社識別フラグ</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_customers</code>はcustomersの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ customers
+</footer>
+
+</body>
+</html>

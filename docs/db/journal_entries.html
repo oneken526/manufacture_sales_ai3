@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>journal_entries（仕訳データ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
+  <h1>journal_entries（仕訳データ）</h1>
+  <p class="desc">
+    請求確定・入金登録のタイミングで自動生成される仕訳データを保持する、会計連携のスタブテーブル。
+    実際の会計ソフトへの送信は行わず、一覧表示・CSV出力までを本アプリの実装範囲とする。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕訳ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">reference_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元の種別（invoice/paymentなど）</td></tr>
+        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元のレコードID（reference_typeと組で参照）</td></tr>
+        <tr><td class="col-name">debit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>借方科目</td></tr>
+        <tr><td class="col-name">credit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>貸方科目</td></tr>
+        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳金額</td></tr>
+        <tr><td class="col-name">entry_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳計上日</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：仕訳の所属会社（多対1）</li>
+      <li><a href="invoices.html">invoices</a> / <a href="payments.html">payments</a>：reference_type/reference_idにより疑似的に参照（外部キー制約なし）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">自動生成タイミング</div>
+        <p>請求確定・入金登録のタイミングでアプリが自動的に仕訳を生成する。手動での仕訳入力は想定しない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">スタブ実装の範囲</div>
+        <p>実際の会計ソフトへのデータ送信（API連携等）は行わない。本アプリの実装範囲は一覧表示とCSV出力までとし、外部会計システムへの取込は手動または将来の連携機能に委ねる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">端数処理方式の統一課題</div>
+        <p>端数処理（四捨五入・切り捨て等）の方式は、将来的に会計システム側の方式と統一する前提を残す。現時点では販売管理アプリ側の端数処理ルールに従う。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ journal_entries
+</footer>
+
+</body>
+</html>

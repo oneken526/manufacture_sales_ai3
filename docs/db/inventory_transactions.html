@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_transactions（在庫入出庫履歴） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>inventory_transactions（在庫入出庫履歴）</h1>
+  <p class="desc">
+    在庫（inventories）の入庫・出庫・引当・引当解除といった変動履歴を記録するテーブル。
+    在庫推移レポート（010）は現在値ではなくこの履歴から再現される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a href="inventories.html">inventories</a>）</td></tr>
+        <tr><td class="col-name">transaction_type</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（入庫／出庫／引当／引当解除等）</td></tr>
+        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
+        <tr><td class="col-name">reference_type</td><td class="col-type">VARCHAR(50)</td><td></td><td>関連元区分（order／shipment／adjustment等）</td></tr>
+        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td></td><td>関連元ID</td></tr>
+        <tr><td class="col-name">occurred_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>発生日時</td></tr>
+        <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="inventories.html">inventories</a>：対象在庫（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">記録の徹底</div>
+        <p>在庫推移レポート（010）は現在値のみでなくこの入出庫履歴から再現するため、在庫が動くたびに必ず記録する。記録漏れはレポートの不整合に直結する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">関連元の追跡</div>
+        <p><code>reference_type</code>と<code>reference_id</code>により、どの伝票（受注・出荷・棚卸調整等）に起因する在庫変動かを追跡できるようにする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">追記のみ（イミュータブル）</div>
+        <p>履歴は追記のみとし、既存レコードの更新・削除は行わない。訂正が必要な場合は逆仕訳（相殺レコード）を追加する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_transactions
+</footer>
+
+</body>
+</html>

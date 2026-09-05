@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>order_details（受注明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
+  <h1>order_details（受注明細）</h1>
+  <p class="desc">
+    受注ヘッダに紐づく商品別の明細行を管理する。受注数量に加えて出荷済数量・請求済数量を段階別に保持し、
+    分割出荷・まとめ請求といった1:多の業務フローを支える。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注明細ID</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受注ヘッダ（<a href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>order_id</code>内で連番）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注数量</td></tr>
+        <tr><td class="col-name">shipped_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）</td></tr>
+        <tr><td class="col-name">invoiced_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>請求済数量（まとめ請求分の累計）</td></tr>
+        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（受注時点のスナップショット）</td></tr>
+        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>金額（数量 × 単価）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(order_id, line_no)</code></div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="orders.html">orders</a>：受注ヘッダ（多対1）</li>
+      <li><a href="products.html">products</a>：商品マスタ（多対1）</li>
+      <li><a href="shipment_details.html">shipment_details</a>：出荷明細（1対多。明細行を参照）</li>
+      <li><a href="inventory_allocations.html">inventory_allocations</a>：在庫引当（1対多。明細行を参照）</li>
+      <li><a href="invoice_details.html">invoice_details</a>：請求明細（1対多。出荷経由で明細行を参照）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">段階別数量管理</div>
+        <p>「受注数・出荷済数・請求済数」をそれぞれ別カラムで保持する。受注:出荷:請求は1:多:多の関係を前提とし、分割出荷・複数出荷のまとめ請求の両方に対応する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">出荷済数の更新タイミング</div>
+        <p>出荷確定時に、対応する<a href="shipment_details.html">shipment_details</a>の数量を<code>shipped_quantity</code>へ加算する。加算後は<code>quantity</code>を超過しないことを整合性チェックする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">単価のスナップショット</div>
+        <p>単価は受注時点の値を明細側に冗長保持し、商品マスタの価格改定の影響を過去受注に及ぼさない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ order_details
+</footer>
+
+</body>
+</html>

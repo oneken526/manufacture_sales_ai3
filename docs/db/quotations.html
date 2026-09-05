@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>quotations（見積ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
+  <h1>quotations（見積ヘッダ）</h1>
+  <p class="desc">
+    得意先への見積内容を管理するヘッダテーブル。見積番号・有効期限・ステータスを保持し、
+    受注（orders）への変換元として参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">quotation_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>見積番号</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積対象の得意先（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a href="staff.html">staff</a>）</td></tr>
+        <tr><td class="col-name">quotation_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>見積日</td></tr>
+        <tr><td class="col-name">valid_until</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>有効期限。この日を過ぎた見積は受注へ変換不可</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（作成中/提示済/受注確定/失注）</td></tr>
+        <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>見積合計金額（明細の集計値）</td></tr>
+        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。見積内容の版数管理と画面更新時の楽観ロックを兼ねる</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a href="customers.html">customers</a>：見積対象の得意先（多対1）</li>
+      <li><a href="staff.html">staff</a>：担当者（多対1）</li>
+      <li><a href="quotation_details.html">quotation_details</a>：見積明細（1対多）</li>
+      <li><a href="orders.html">orders</a>：見積から変換された受注（1対多。受注側から変換元として参照される）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">有効期限による変換制御</div>
+        <p><code>valid_until</code>を過ぎた見積は、<a href="orders.html">orders</a>への変換操作を業務ロジック側で拒否する。期限切れの見積を受注として確定させない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">版数管理・楽観ロック</div>
+        <p>見積内容（明細・条件）の変更は<code>version</code>をインクリメントして管理する。同項目は画面での同時更新競合の検知（楽観ロック）にも流用する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">単価のスナップショット</div>
+        <p>見積時点の単価は<a href="quotation_details.html">quotation_details</a>側に冗長保持し、商品マスタ（<a href="products.html">products</a>）の価格改定の影響を受けない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ quotations
+</footer>
+
+</body>
+</html>

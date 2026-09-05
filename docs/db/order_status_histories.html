@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>order_status_histories（受注ステータス変更履歴） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
+  <h1>order_status_histories（受注ステータス変更履歴）</h1>
+  <p class="desc">
+    受注のステータスが変化するたびに、変更前後の状態・変更者・変更日時を記録する履歴テーブル。
+    監査証跡として全遷移を蓄積する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の受注（<a href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">from_status</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更前ステータス。初回登録時（作成時）はNULL</td></tr>
+        <tr><td class="col-name">to_status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更後ステータス</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="orders.html">orders</a>：対象の受注（多対1）</li>
+      <li><a href="users.html">users</a>：変更を行ったユーザー（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">遷移可能な組み合わせの明文化</div>
+        <p>不正なステータス遷移を防ぐため、遷移可能な組み合わせ（例：作成中→受注確定は可、出荷完了→作成中は不可）は実装側で遷移テーブルとして明文化し、本テーブルの記録前に検証する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">全遷移の記録</div>
+        <p><a href="orders.html">orders</a>のステータスが変化するたびに、必ず1行を追加する。更新（UPDATE）は行わず、追記のみとすることで監査証跡としての完全性を保つ。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">初回登録時の扱い</div>
+        <p>受注新規作成時（作成中への初期設定時）は<code>from_status</code>をNULLとして1行目の履歴を記録する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ order_status_histories
+</footer>
+
+</body>
+</html>

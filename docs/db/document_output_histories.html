@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>document_output_histories（帳票出力履歴） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 006 帳票出力</p>
+  <h1>document_output_histories（帳票出力履歴）</h1>
+  <p class="desc">
+    見積書・受注確認書・納品書・請求書などの帳票を出力した履歴を記録する。
+    出力元の伝票種別・出力者・出力日時・再発行有無を保持し、帳票出力の証跡管理に用いる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>帳票出力履歴ID</td></tr>
+        <tr><td class="col-name">document_type</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span></td><td>帳票種別（見積書/受注確認書/納品書/請求書）</td></tr>
+        <tr><td class="col-name">reference_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元の種別（quotation/order/shipment/invoiceなど）</td></tr>
+        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元のレコードID（reference_typeと組で参照）</td></tr>
+        <tr><td class="col-name">output_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出力を実行したユーザー（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">output_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力日時</td></tr>
+        <tr><td class="col-name">file_path</td><td class="col-type">VARCHAR(255)</td><td></td><td>出力ファイルの保存パス（保存しない運用の場合はNULL）</td></tr>
+        <tr><td class="col-name">is_reissue</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>再発行フラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="users.html">users</a>：出力を実行したユーザー（多対1）</li>
+      <li><a href="quotations.html">quotations</a> / <a href="orders.html">orders</a> / <a href="shipments.html">shipments</a> / <a href="invoices.html">invoices</a>：reference_type/reference_idにより疑似的に参照（外部キー制約なし）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">出力内容のスナップショット化</div>
+        <p>帳票の表示内容は出力時点で確定した値のスナップショットとして扱う。後からマスタ（得意先名・単価など）が変わっても、過去に出力した帳票の内容は変わらない。再現が必要な場合は本テーブルの記録に基づいて行う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">再発行の明示</div>
+        <p>同一伝票を再度出力する場合は<code>is_reissue</code>を true にし、帳票上にも「再発行」であることが分かる表示を行う。オリジナルと再発行の区別を曖昧にしない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">疑似的な参照</div>
+        <p><code>reference_type</code>／<code>reference_id</code>は出力元の種別を横断的に扱うためのポリモーフィック的な設計であり、外部キー制約は張らない。参照整合性はアプリケーション側で担保する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ document_output_histories
+</footer>
+
+</body>
+</html>

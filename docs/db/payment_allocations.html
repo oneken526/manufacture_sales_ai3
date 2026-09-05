@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>payment_allocations（入金消込） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
+  <h1>payment_allocations（入金消込）</h1>
+  <p class="desc">
+    入金と請求の中間テーブル。どの入金がどの請求にいくら充当されたかを管理し、
+    振込手数料や端数による金額差異にも対応する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>入金消込ID</td></tr>
+        <tr><td class="col-name">payment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>入金ヘッダ（<a href="payments.html">payments</a>）</td></tr>
+        <tr><td class="col-name">invoice_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>請求ヘッダ（<a href="invoices.html">invoices</a>）</td></tr>
+        <tr><td class="col-name">allocated_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>充当（消込）金額</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="payments.html">payments</a>：入金ヘッダ（多対1）</li>
+      <li><a href="invoices.html">invoices</a>：請求ヘッダ（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">入金消込バッチ</div>
+        <p>入金消込バッチは銀行入金CSVを取込み、金額・得意先名等の情報を<a href="invoices.html">invoices</a>の請求データと照合して本テーブルを更新する。1入金が複数請求に、または複数入金が1請求に充当されるケースの双方に対応する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">自動照合できない例外の扱い</div>
+        <p>金額不一致等で自動照合できない入金は、消込を行わず未消込として一覧化し、人手による確認・手動消込の対象とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">端数・手数料差異への対応</div>
+        <p>振込手数料の差し引きなどにより入金額が請求額と完全一致しない場合、差額を別途処理（値引き消込・繰越等）した上で本テーブルに記録する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ payment_allocations
+</footer>
+
+</body>
+</html>

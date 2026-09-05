@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventories（在庫：商品×倉庫） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>inventories（在庫：商品×倉庫）</h1>
+  <p class="desc">
+    商品×倉庫の組み合わせ単位で実在庫数・引当残数を保持するテーブル。
+    受注可否判定に使用する有効在庫数の算出元であり、社内における在庫数量の正となる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">actual_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>実在庫数</td></tr>
+        <tr><td class="col-name">allocated_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>引当残数</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+    <p class="note-box">UNIQUE制約：<code>(product_id, warehouse_id)</code> の組み合わせで一意。同一商品・同一倉庫の在庫レコードは1件のみ存在する。</p>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="products.html">products</a>：対象商品（多対1）</li>
+      <li><a href="warehouses.html">warehouses</a>：保管倉庫（多対1）</li>
+      <li><a href="inventory_transactions.html">inventory_transactions</a>：入出庫履歴（1対多）</li>
+      <li>inventory_allocations：引当明細（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">有効在庫数の算出</div>
+        <p>有効在庫数＝<code>actual_quantity</code>－<code>allocated_quantity</code>。受注可否判定に使用する値であり、保持列にはせず都度計算する想定とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">在庫数量の正</div>
+        <p>在庫数量の正はこのテーブルであり、外部在庫システム等との二重管理は行わない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">履歴との整合</div>
+        <p>在庫数の変動は必ず<a href="inventory_transactions.html">inventory_transactions</a>に記録し、現在値との整合性を保つ。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。在庫レコード自体を削除する場面は稀だが、商品・倉庫の組み合わせが廃止された場合に備えてdeleted_atを付与する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventories
+</footer>
+
+</body>
+</html>

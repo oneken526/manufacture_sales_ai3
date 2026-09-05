@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>edi_import_logs（CSV取込履歴） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
+  <h1>edi_import_logs（CSV取込履歴）</h1>
+  <p class="desc">
+    決まったフォーマットのCSVファイルを手動アップロードし、受注データとして取り込む機能の実行履歴を記録する、
+    EDI連携のスタブテーブル。リアルタイムAPI/EDI受信は対象外とする。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>CSV取込履歴ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">file_name</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取り込んだファイル名</td></tr>
+        <tr><td class="col-name">imported_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>取込成功件数</td></tr>
+        <tr><td class="col-name">error_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>取込エラー件数</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取込結果ステータス（成功/一部エラー/失敗）</td></tr>
+        <tr><td class="col-name">imported_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>取込を実行したユーザー（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">imported_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>取込実行日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：取込の所属会社（多対1）</li>
+      <li><a href="users.html">users</a>：取込を実行したユーザー（多対1）</li>
+      <li><a href="orders.html">orders</a>：取込結果として生成される受注データ（間接的な関連。外部キー制約なし）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">スタブ実装の範囲</div>
+        <p>決まったフォーマットのCSVファイルを手動でアップロードし、受注データとして取り込む機能の実行履歴を対象とする。リアルタイムのAPI/EDI受信（他システムからの自動連携）は本実装の対象外とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">一部エラー時の扱い</div>
+        <p><code>status</code>が「一部エラー」の場合、<code>imported_count</code>と<code>error_count</code>の両方が0より大きくなり得る。エラー行の詳細（どの行が失敗したか）は必要に応じて別途ログファイル等で管理する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">実行者の記録</div>
+        <p>誤取込時の原因調査・問い合わせ対応のため、<code>imported_by</code>で必ず実行者を記録する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ edi_import_logs
+</footer>
+
+</body>
+</html>

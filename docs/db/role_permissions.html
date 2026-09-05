@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>role_permissions（ロール×権限 中間テーブル） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
+  <h1>role_permissions（ロール×権限 中間テーブル）</h1>
+  <p class="desc">
+    ロール（roles）と権限（permissions）の多対多関係を表す中間テーブル。
+    どのロールにどの権限が付与されているかを保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>ロール（<a href="roles.html">roles</a>）。role_idとpermission_idの複合主キー</td></tr>
+        <tr><td class="col-name">permission_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>権限（<a href="permissions.html">permissions</a>）。role_idとpermission_idの複合主キー</td></tr>
+        <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="roles.html">roles</a>：ロール（多対1）</li>
+      <li><a href="permissions.html">permissions</a>：権限（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">中間テーブルの位置づけ</div>
+        <p>ロールと権限の多対多関係を表すのみの単純な中間テーブルであり、独自の業務ルールは持たない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">複合主キー</div>
+        <p>同一ロールへの同一権限の重複付与を防ぐため、<code>role_id</code>と<code>permission_id</code>の組み合わせを複合主キーとする。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_role_permissions</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      role_permissionsの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">permission_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の権限（<a href="permissions.html">permissions</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（granted：付与 / revoked：剥奪）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_role_permissions</code>はrole_permissionsの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ role_permissions
+</footer>
+
+</body>
+</html>

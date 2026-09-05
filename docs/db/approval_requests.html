@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>approval_requests（承認依頼） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 007 承認ワークフロー</p>
+  <h1>approval_requests（承認依頼）</h1>
+  <p class="desc">
+    受注・見積などの対象データに対する承認依頼を管理する。現在の承認段階・ステータスを保持し、
+    多段階承認ワークフローの進行状態を表す中心的なテーブル。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認依頼ID</td></tr>
+        <tr><td class="col-name">target_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（quotation/orderなど）</td></tr>
+        <tr><td class="col-name">target_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象のレコードID（target_typeと組で扱う。外部キー制約は張らない）</td></tr>
+        <tr><td class="col-name">current_level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>現在の承認段階</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（承認待ち/承認済み/否認/差し戻し）</td></tr>
+        <tr><td class="col-name">requested_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>依頼者（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">requested_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="users.html">users</a>：承認依頼者（多対1）</li>
+      <li><a href="approval_histories.html">approval_histories</a>：本依頼に対する承認履歴（1対多）</li>
+      <li><a href="approval_authorities.html">approval_authorities</a>：承認ルート決定の基準（間接参照）</li>
+      <li><a href="orders.html">orders</a> / <a href="quotations.html">quotations</a>：target_type/target_idにより疑似的に参照</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">承認待ち中の編集ロック</div>
+        <p>承認待ち（status=承認待ち）の対象データ（例：受注）は編集をロックする。修正が必要な場合は承認者による差し戻しを経由し、差し戻し後にのみ編集を許可する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">多段階承認の進行管理</div>
+        <p><code>current_level</code>で現在の承認段階を管理し、承認が完了するごとに次の段階の承認者へ回す。全段階の承認が完了して初めて<code>status</code>を承認済みとする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">疑似的な参照</div>
+        <p><code>target_type</code>／<code>target_id</code>は承認対象を横断的に扱うための設計であり、外部キー制約は張らない。参照整合性はアプリケーション側で担保する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ approval_requests
+</footer>
+
+</body>
+</html>

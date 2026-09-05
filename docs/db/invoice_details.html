@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>invoice_details（請求明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
+  <h1>invoice_details（請求明細）</h1>
+  <p class="desc">
+    請求ヘッダに紐づき、どの出荷を請求対象としたかを管理する明細テーブル。
+    複数の出荷をまとめて1件の請求にするケースに対応する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>請求明細ID</td></tr>
+        <tr><td class="col-name">invoice_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>請求ヘッダ（<a href="invoices.html">invoices</a>）</td></tr>
+        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>請求対象の出荷（<a href="shipments.html">shipments</a>）</td></tr>
+        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>請求金額（対象出荷分）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="invoices.html">invoices</a>：請求ヘッダ（多対1）</li>
+      <li><a href="shipments.html">shipments</a>：請求対象の出荷（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">複数出荷のまとめ請求</div>
+        <p>締め期間内に発生した複数の<a href="shipments.html">shipments</a>を1件の<a href="invoices.html">invoices</a>にまとめる（1対多）ケースに対応する。1出荷が二重に請求されないよう、締めバッチ側で請求済の出荷を管理する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">受注明細との関係</div>
+        <p>出荷（<a href="shipments.html">shipments</a>）経由で<a href="order_details.html">order_details</a>と紐づき、請求確定時に該当明細の<code>invoiced_quantity</code>を加算する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ invoice_details
+</footer>
+
+</body>
+</html>

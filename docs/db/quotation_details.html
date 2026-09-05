@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>quotation_details（見積明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
+  <h1>quotation_details（見積明細）</h1>
+  <p class="desc">
+    見積ヘッダに紐づく商品別の明細行を管理する。数量・単価・金額を保持し、
+    見積作成時点の単価をスナップショットとして明細側に冗長保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積明細ID</td></tr>
+        <tr><td class="col-name">quotation_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積ヘッダ（<a href="quotations.html">quotations</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>quotation_id</code>内で連番）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
+        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（見積作成時点のスナップショット）</td></tr>
+        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>金額（数量 × 単価）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(quotation_id, line_no)</code></div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="quotations.html">quotations</a>：見積ヘッダ（多対1）</li>
+      <li><a href="products.html">products</a>：商品マスタ（多対1）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">単価のスナップショット</div>
+        <p>商品名・単価は<a href="products.html">products</a>の最新値を都度参照するのではなく、見積作成時点の値を本テーブルに冗長保持する。マスタ側の価格改定の影響を過去見積に及ぼさないため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">行番号による順序管理</div>
+        <p><code>line_no</code>で明細の表示順を保持し、<code>(quotation_id, line_no)</code>の複合UNIQUE制約で同一見積内の行番号重複を防ぐ。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">受注変換時の引き継ぎ</div>
+        <p>見積が受注に変換される際、本テーブルの内容（商品・数量・単価）は<a href="order_details.html">order_details</a>へコピーされ、以降は独立して管理される。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ quotation_details
+</footer>
+
+</body>
+</html>

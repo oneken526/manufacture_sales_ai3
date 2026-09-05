@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>users（ログインユーザー） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
+  <h1>users（ログインユーザー）</h1>
+  <p class="desc">
+    システムにログインする各ユーザーのアカウント情報を管理する。所属会社・担当者マスタとの紐付けを持ち、
+    ロール（roles）を介した権限（permissions）の判定によって、画面・機能ごとのアクセス可否を決定する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ユーザーID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>担当者マスタ（<a href="staff.html">staff</a>）との1:1紐付け。NULL可（担当者を持たない管理アカウント等）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ユーザー名</td></tr>
+        <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>メールアドレス（ログインID）</td></tr>
+        <tr><td class="col-name">password</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>パスワード（ハッシュ化して保存）</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（論理削除。物理削除は行わない）</td></tr>
+        <tr><td class="col-name">email_verified_at</td><td class="col-type">TIMESTAMP</td><td></td><td>メールアドレス確認日時</td></tr>
+        <tr><td class="col-name">remember_token</td><td class="col-type">VARCHAR(100)</td><td></td><td>ログイン状態記憶用トークン</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a href="staff.html">staff</a>：担当者マスタ（1対1）</li>
+      <li><a href="user_roles.html">user_roles</a>経由で<a href="roles.html">roles</a>：付与ロール（多対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">認可はPolicy/Gateベース</div>
+        <p>画面・機能へのアクセス可否は、ロール（<a href="roles.html">roles</a>）と権限（<a href="permissions.html">permissions</a>）の組み合わせで判定する。コントローラー内で<code>role</code>の値を直接比較する実装は禁止し、LaravelのPolicy/Gateを経由すること。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除</div>
+        <p>ユーザーは物理削除せず<code>is_active</code>を false にして無効化する。過去の伝票の作成者・承認者としての参照整合性を保つため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">担当者マスタとの関係</div>
+        <p>営業担当者としてシステムを利用するユーザーは<code>staff_id</code>で<a href="staff.html">staff</a>と1:1に紐付く。管理者アカウント等、担当者を持たない場合は<code>staff_id</code>をNULLとする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_users</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      usersの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット</td></tr>
+        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>staff_id</code>のスナップショット（NULL可）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
+        <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>email</code>のスナップショット</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_active</code>のスナップショット</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_users</code>はusersの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+      なお<code>password</code>はセキュリティ上の理由からスナップショット対象外とし、<code>h_users</code>には含めない。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ users
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>products（商品マスタ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <h1>products（商品マスタ）</h1>
+  <p class="desc">
+    自社が取り扱う商品を管理するマスタ。標準単価・仕入単価・税区分などを保持し、
+    在庫（inventories）や価格（prices）、各伝票明細から参照される。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>商品ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>商品コード</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>商品名</td></tr>
+        <tr><td class="col-name">spec</td><td class="col-type">VARCHAR(100)</td><td></td><td>規格</td></tr>
+        <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単位</td></tr>
+        <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>標準単価</td></tr>
+        <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>仕入単価</td></tr>
+        <tr><td class="col-name">tax_category</td><td class="col-type">VARCHAR(20)</td><td></td><td>税区分（標準10%／軽減8%等）</td></tr>
+        <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>商品カテゴリ</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a href="inventories.html">inventories</a>：在庫（1対多）</li>
+      <li><a href="prices.html">prices</a>：得意先別/期間別価格（1対多）</li>
+      <li>order_details 等の伝票明細：参照元（1対多）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">価格の優先順位</div>
+        <p>商品の<code>standard_price</code>（標準単価）よりも、<a href="prices.html">prices</a>に登録された得意先別／数量別の価格が優先して適用される。単価決定ロジックは必ず<code>prices</code>を先に参照する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除</div>
+        <p>商品マスタは物理削除せず、<code>is_active</code>を false にする形で無効化する。過去伝票からの参照整合性を保つため。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_products</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      productsの作成・更新・削除のたびに、変更後（削除の場合は削除直前）の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の商品コード</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の商品名</td></tr>
+        <tr><td class="col-name">spec</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の規格</td></tr>
+        <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の単位</td></tr>
+        <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の標準単価</td></tr>
+        <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の仕入単価</td></tr>
+        <tr><td class="col-name">tax_category</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の税区分</td></tr>
+        <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の商品カテゴリ</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_products</code>はproductsの変更のたびに1行追加する追記専用テーブル。過去の値の変遷を追跡する監査ログとして使う。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ products
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>orders（受注ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
+  <h1>orders（受注ヘッダ）</h1>
+  <p class="desc">
+    得意先からの受注内容を管理するヘッダテーブル。見積からの変換・直接受注の両方に対応し、
+    ステータス遷移によって受注確定から出荷完了までの進捗を管理する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注ID</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>受注番号</td></tr>
+        <tr><td class="col-name">quotation_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>変換元の見積（<a href="quotations.html">quotations</a>）。直接受注の場合はNULL</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a href="staff.html">staff</a>）</td></tr>
+        <tr><td class="col-name">order_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注日</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（作成中/受注確定/引当済/一部出荷/出荷完了/キャンセル）</td></tr>
+        <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>受注合計金額（明細の集計値）</td></tr>
+        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a href="quotations.html">quotations</a>：変換元の見積（多対1、NULL可）</li>
+      <li><a href="customers.html">customers</a>：得意先（多対1）</li>
+      <li><a href="staff.html">staff</a>：担当者（多対1）</li>
+      <li><a href="order_details.html">order_details</a>：受注明細（1対多）</li>
+      <li><a href="shipments.html">shipments</a>：出荷（1対多）</li>
+      <li><a href="order_status_histories.html">order_status_histories</a>：ステータス変更履歴（1対多）</li>
+      <li>承認ワークフロー（承認申請）から対象伝票として参照されうる</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">ステータス遷移</div>
+        <p>「作成中 → 受注確定 → 引当済 → 一部出荷 → 出荷完了」を基本の遷移とする。受注確定前のみキャンセル可能とし、出荷済以降のキャンセルは別フロー（返品・取消伝票等）で対応する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">楽観ロック</div>
+        <p>画面での更新時は<code>version</code>を用いた楽観ロックで、同時編集による更新competing（上書き）を検知する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">見積との関係</div>
+        <p>見積から変換された受注は<code>quotation_id</code>で変換元を保持する。直接受注（見積を経ない受注）の場合は<code>quotation_id</code>をNULLとする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">遷移履歴の記録</div>
+        <p>ステータスが変化するたびに<a href="order_status_histories.html">order_status_histories</a>へ変更前後の状態を記録し、監査・追跡を可能にする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">論理削除（SoftDeletes）</div>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ orders
+</footer>
+
+</body>
+</html>
