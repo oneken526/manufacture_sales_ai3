@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review By Spec And Browser 55"
+  short_description: "仕様書＋実機ブラウザ確認による照合レビュー結果をファイル化"
+  default_prompt: "Use this skill only when explicitly requested by the user. Compare the implemented code with the specified spec document, verify actual behavior via live browser check, create or update the paired review_result file, and adapt the output depth to the requested review type."

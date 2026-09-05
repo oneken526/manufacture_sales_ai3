@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Coding Plan 55"
+  short_description: "55工程3: specから実装計画を作成"
+  default_prompt: "Use this skill only when explicitly requested by the user. Create a lean implementation plan from the specified spec file, using a single phase unless multiple phases are clearly needed."

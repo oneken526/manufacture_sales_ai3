@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Spec Package 55"
+  short_description: "55工程1: rawからspec一式を作成"
+  default_prompt: "Use this skill only when explicitly requested by the user. Create a spec package from the specified raw file, including issues only when needed."

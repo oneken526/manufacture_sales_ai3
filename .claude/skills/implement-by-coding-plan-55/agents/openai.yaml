@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement By Coding Plan 55"
+  short_description: "55工程4: 計画の指定フェーズを実装"
+  default_prompt: "Use this skill only when explicitly requested by the user. Given a coding plan file path and a phase number, identify the paired spec file and implement only that phase with only the minimum direct completion needed. When a review_result file or RQ IDs are provided, update only the implementation-side response fields for those review items."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify By Dusk From Pattern 55"
+  short_description: "パターン定義書に基づくDusk検証とdusk_result更新"
+  default_prompt: "Use this skill only when explicitly requested by the user. Given a pattern definition file from create-check-pattern-55, write/update Laravel Dusk tests that exercise each pattern's expected result, run them, and create or update the shared dusk_result file."

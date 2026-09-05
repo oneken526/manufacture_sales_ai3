@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Check Pattern 55"
+  short_description: "検証用状態パターンを専用タグ付きで開発DBへ投入"
+  default_prompt: "Use this skill only when explicitly requested by the user. Derive the state patterns needed to verify the spec (normal/warning/error/boundary cases), seed tagged test data for them into the development database idempotently, and produce/update the paired pattern definition file."

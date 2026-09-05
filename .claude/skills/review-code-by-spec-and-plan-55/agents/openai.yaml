@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Code By Spec And Plan 55"
+  short_description: "55工程5: 照合レビュー結果をファイル化"
+  default_prompt: "Use this skill only when explicitly requested by the user. Compare the implemented code with the specified spec and coding plan, create or update the paired review_result file, and adapt the output depth to the requested review type."

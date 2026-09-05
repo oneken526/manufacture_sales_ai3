@@ -1,47 +1,115 @@
-<laravel-boost-guidelines>
-# Laravel Application
+## 言語設定
+- **常に日本語でレスポンスすること。** ユーザーからのプロンプトが英語であっても、回答は日本語で行う。
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+## 実装ルール
 
-## Prerequisites
+- **実装計画書（プラン）が完成しても、ユーザーの明示的な承認・指示があるまで実装を開始しないこと。** 計画のレビューと承認を必ず待つ。
+- **疑問点や不明瞭な点がある場合は、そのままにせず必ず `AskUserQuestion` ツールを使用してユーザーに質問してから実装を進めること。** 推測で実装を進めると手戻りが発生するため、少しでも曖昧な点があれば先に確認する。
+- 複数ファイルにまたがる変更・新機能追加・設計判断が必要な作業では、いきなりコードを書かず、`EnterPlanMode` で**実装計画を先にユーザーと合意する**。
 
-Verify that PHP and Composer are available:
+## ワークフロー
 
-```sh
-php -v
-composer -V
-```
+### サブエージェント戦略
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+- メインのコンテキストウィンドウをクリーンに保つために、サブエージェント（`Agent`ツール）を積極的に活用する
+- リサーチ・調査・並列分析はサブエージェントに任せ、メインでは判断と実装に集中する
+- 複雑な問題には、サブエージェントを使ってより多くの計算リソースを投入する
+- サブエージェント1つにつき1タスクを割り当て、焦点を絞る
 
-macOS:
+| シーン | サブエージェントの使い方 |
+|---|---|
+| 新機能実装前の既存コード調査 | Exploreエージェントで関連ファイルを一括検索 |
+| 複数ファイルの構造比較 | 並列でExploreエージェントを複数起動 |
+| リファクタリング対象の洗い出し | general-purposeエージェントで重複コードを分析 |
+| 実装計画の作成 | Planエージェントで設計案を策定 |
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
+### 自己改善ループ
 
-Windows PowerShell:
+- ユーザーから修正・指摘を受けたら、そのパターンを永続メモリ（`~/.claude/projects/c--Laravel-manufacture-sales-ai3/memory/`）に記録する
+  - `MEMORY.md` — 毎セッション開始時に自動読込される。要点のみ簡潔に記載（200行以内）
+  - トピック別ファイル（例：`debugging.md`, `patterns.md`）— 詳細な記録用。`MEMORY.md` からリンクする
+- 同じミスを繰り返さないように、自分へのルールとして明文化する
+- セッション開始時に、過去の学びをレビューしてから作業に入る
+- ミスが減るまでルールを継続的に改善し続ける
 
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
+## コード品質ガイドライン
 
-Linux:
+### 重複コードの防止
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
+- 新機能を実装する前に、`Grep` や `Glob` で関連キーワードを必ず検索すること
+- 既存の関数・クラス・ユーティリティを再利用し、同じロジックを二重に書かない
+- 共通処理は適切な場所に切り出し、複数箇所から参照する設計にすること
+- 類似コードが既に1箇所以上ある場合は、2箇所目を作る前に**共通化を提案する**
 
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
+| 書こうとしているもの | 先に確認すること |
+|---|---|
+| Eloquentクエリ | 同じモデルを扱う既存のController/Modelにスコープがないか |
+| Ajax通信のJS | 既存の `.js` に共通化できる関数がないか |
+| Bladeのフォーム・ボタン | 既存のコンポーネント・パーシャルで代替できないか |
+| バリデーションルール | 既存のFormRequestクラスを継承・再利用できないか |
 
-## Agent Setup
+### リファクタリング・構造崩壊の防止
 
-Install Laravel Boost from the application root before making application changes:
+- 「とりあえず動く」コードで終わらせず、構造的な問題があれば指摘・修正すること
+- 変更を重ねるうちに構造が劣化していると感じたら、積極的にリファクタリングを提案すること
+- 局所的な修正だけでなく、全体の設計・一貫性を常に意識すること
+- 「変更を最小限にする」という方針は局所的なバグ修正には有効だが、**設計全体の整合性を損なう場合は例外**とする
+- 実装後にコードが肥大化・複雑化していると判断した場合は、リファクタリングを提案すること
 
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
+作業中に以下を発見したら、実装と一緒に**必ず報告する**：
 
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+- 同じロジックが複数ファイルにコピーされている
+- コントローラーが肥大化している（Service層への切り出しを提案）
+- Bladeにビジネスロジックが混入している
+- 認可チェックがPolicy/Gateを使わずにコントローラー内で直接 `role` を比較している
+
+報告例：「この実装は完了しましたが、`TaskController` と `ProjectController` に同じクエリが重複しています。Eloquentスコープへの切り出しを検討してください。」
+
+### 設計への批判的関与
+
+- ユーザーの指示や設計案をそのまま実装するのではなく、問題点・改善案があれば必ず提示すること
+- 不完全・非効率な設計を発見した場合は、代替案を示してからユーザーに判断を委ねること
+- 実装前に「この設計で本当に問題がないか」を自問し、懸念があれば先に共有すること
+- 短期的な解決策が長期的な保守性を損なう場合は、その旨を明示してより良い代替案を提示すること
+
+以下のケースでは実装前に異議を唱えること：
+
+- セキュリティリスクがある（認可チェックなし・直接SQL・XSSなど）
+- より簡潔な実装方法が明らかに存在する
+- 既存の設計パターンと大きく乖離する
+
+異議の伝え方：「ご提案の方法でも実装できますが、〇〇という問題があります。代わりに△△の方法を推奨します。どちらで進めますか？」
+
+### 実装前チェックリスト
+
+機能を実装する前に、必ず以下を実施する：
+
+1. **既存コードを検索した** — `Grep`/`Glob` で同じ処理をする既存コードがないか確認した
+2. **関連ファイルを読み込んだ** — 実装対象に関わるController・Model・View・JSを事前に読み、既存の構造を把握した
+3. **責務を確認した** — 各ファイルの責務を理解し、新しいコードがその責務に沿っているか確認した
+4. **影響範囲を把握した** — 変更によって影響を受けるファイル・クラス・関数を特定した
+5. **設計の整合性を確認した** — 実装方針がプロジェクト全体のアーキテクチャと一致している
+
+セッションをまたぐと前のコンテキストが失われるため、**作業再開時は必ず関連コードを読み直してから実装する**こと。
+
+### 完了前のセルフレビュー義務
+
+コードを書き終えた後、ユーザーに報告する前に以下を必ず自問すること：
+
+- この処理は既存コードで代替できないか？
+- 追加した変更が他のモジュール・ファイルの設計と一貫しているか？
+- 同じロジックが他の場所にも存在しないか？
+- 全体構造を悪化させる「その場しのぎ」になっていないか？
+
+問題を発見した場合は、ユーザーへの報告を行い自律的に修正すること。
+
+## コード説明のルール
+
+### 指摘対応時
+指摘内容の説明と妥当性の評価を行い、変更前の問題点・変更内容・変更後のコードの意図と内容を説明する。
+
+### コード変更時
+変更前と変更後で何が変わるのか、それぞれのコードの意図と内容を説明する。
+
+### 新規コード作成時
+コードがない状態とある状態で何が変わるのか（何の問題を解決するか）、コードの意図と内容を説明する。

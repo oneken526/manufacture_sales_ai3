@@ -1,0 +1,108 @@
+---
+name: verify-by-dusk-55
+description: coding_planの完了条件・確認観点をもとにLaravel Duskブラウザテストを作成・更新・実行し、実装が実際の画面操作で成立しているかを確認する検証専用スキル。ユーザーがcoding_planやフェーズを渡してDusk確認、ブラウザ動作確認、完了条件の実機検証を依頼したとき、または `verify-by-dusk-55` を直接指定したときに使用する。テストコードと検証結果ファイルの作成・更新のみ行い、実装コードの修正は行わない。
+---
+
+# Verify By Dusk 55
+
+## 役割
+- `coding_plan` の `完了条件` `確認観点` を、Laravel Duskで再現できるブラウザ操作に分解する。
+- `tests/Browser` 配下に対応するDuskテストを作成・更新する。
+- テストを実行し、結果を `完了条件` `確認観点` ごとに整理する。
+- 実装コードは修正しない。失敗時は実装セッション向けの確認依頼を作る。
+
+## 必須入力
+- coding_planファイルパス
+
+## 任意入力
+- 検証対象フェーズ
+- specファイルパス
+- review_resultファイルパス
+- 既存Duskテストファイルパス
+- dusk_resultファイルパス
+- 検証に使うログインユーザー種別（未指定時は既存の管理者ログインConcernを使う）
+
+## 関連ファイル命名規則
+- coding_planが `{dir}/{NNN}_4_coding_plan_{slug}.md` の場合、対応specは `{dir}/{NNN}_2_spec_{slug}.md`、review_resultは `{dir}/{NNN}_5_review_result_{slug}.md`、dusk_resultは `{dir}/{NNN}_7_dusk_result_{slug}.md` として参照・作成する（`_6_` は一部タスクで `review_spec` 等に個別利用されているため、衝突を避けて `_7_` を採番先とする）。
+- 例: `.claude/tasks/production-fulfillment-check/001_4_coding_plan_backward_scheduling.md` の場合、`.claude/tasks/production-fulfillment-check/001_7_dusk_result_backward_scheduling.md` を作成する。
+- Duskテストファイルは `tests/Browser/{PascalCaseスラグ}{シナリオ}Test.php` を基本とする。既存の命名例: `BackwardSchedulingIndexTest.php`、`SupplyPlanAdjustTest.php`。
+- 対応する既存テストファイルがある場合は新規作成せず、そのファイルにテストメソッドを追記・更新する。
+- 命名規則から一意に特定できない場合は、推測せず止まる。
+
+## このプロジェクトのDusk実装規約
+- 認証は `Tests\Browser\Concerns\LogsInAsAdmin`（`$this->login($browser)`）など既存Concernを再利用する。新しいログイン種別が必要な場合のみ、同じ形式で新規Concernを追加する。
+- 失敗時のスクリーンショット・ページソース・コンソールログは `Tests\DuskTestCase` に組み込み済みの `CapturesFailureArtifacts` により自動保存される（`tests/Browser/screenshots` / `source` / `console`）。自前の保存処理は書かない。
+- テストデータはFactoryではなく、既存DBの実データを `DB::table(...)->whereNull('deleted_at')->orderByDesc('id')->first()` のように取得して使う。対象データが存在しない場合は `markTestSkipped()` で明示し、失敗と区別する。
+- アサーションは `assertSee` / `assertSeeIn` / `assertVisible` / `waitForText` / `waitUntil` を基本とし、JS再計算など画面内で完結する挙動確認には `$browser->script(...)` を使う。
+- 実行は `php artisan dusk`（`phpunit.dusk.xml` を使用）または `vendor/bin/phpunit -c phpunit.dusk.xml tests/Browser/{対象Test}.php --filter={メソッド名}` を使う。対象アプリのサーバーとChromeDriverが起動していることが前提。
+
+## 停止条件
+- coding_planを特定できない。
+- 対象フェーズの `完了条件` `確認観点` に、ブラウザ操作で再現できる内容が含まれない（バッチ処理・API専用など画面を持たない変更のみ）。
+- 検証対象のルート・ビューが未実装で、動作確認以前の状態。
+- 検証に必要な実データやログイン権限が用意できず、テスト対象を決められない。
+- coding_planの命名規則に合わない、または `_6_` 等が既に別用途で使われておりdusk_resultの出力先を一意に決められない。
+- Dusk実行環境（`tests/DuskTestCase.php`、`phpunit.dusk.xml`、ChromeDriver、対象サーバー起動）が明らかに欠けている。
+
+## 作業
+1. coding_planを読む。対象フェーズの指定があれば絞り、なければ参照specとあわせて全体を把握する。
+2. 各フェーズの `完了条件` `確認観点` を、ブラウザ操作で確認できる項目とできない項目に仕分ける。
+3. ブラウザ操作で確認できない項目は、dusk_resultに「対象外」として理由を残す（自分で代替手段の検証は行わない）。
+4. 対象route・viewが実装済みかを軽く確認する。
+5. `tests/Browser` 配下に対応する既存テストファイルがあるか確認する。
+6. なければ命名規則に従って新規作成、あれば既存Concernを踏襲してテストメソッドを追記・更新する。
+7. `完了条件` `確認観点` の1項目につき、原則1テストメソッド以上を対応させる。
+8. 実データが必要なテストは、存在しない場合の `markTestSkipped` を必ず入れる。
+9. 作成・更新したテストを実行する。
+10. 実行結果を `完了条件` `確認観点` ごとに整理する。失敗・スキップ時はアーティファクトのパスを記録する。
+11. dusk_resultファイルを作成・更新する。
+12. 失敗があれば、実装セッション向けの確認依頼を作る。
+
+## ルール
+- 実装コードは修正しない。変更対象はDuskテストコードとdusk_resultのみとする。
+- `完了条件` `確認観点` に対応しないテストケースを増やさない。網羅性よりcoding_planとの対応関係を優先する。
+- 既存のConcerns・命名規約・アサーションの書き方を踏襲する。新しい流儀を持ち込まない。
+- 未実施・スキップと合格（PASS）を混同しない。dusk_resultで状態を明確に分ける。
+- 認可境界の確認が `確認観点` に含まれる場合のみ、対象外ユーザーでのアクセス確認を扱う。含まれない場合は範囲を広げない。
+- テストの安定性より実際の導線再現を優先する。`sleep` による時間調整は避け、`waitForText` / `waitUntil` / `waitFor` を使う。
+- Dusk実行環境が明らかに欠けている場合は、テスト作成前に整備を促し、勝手に環境ファイルを増やさない。
+
+## 出力
+- dusk_resultファイルを作成または更新する。
+- 最終回答では、検証全体像、dusk_resultファイルパス、新規作成・更新したテストファイル一覧、実行結果要約を簡潔に返す。
+- 失敗がある場合のみ `実装セッション向け確認依頼` を返す。
+
+## dusk_resultテンプレート
+````md
+## 検証全体像
+- 対象coding_plan:
+- 対象フェーズ:
+- 実行日:
+- 実行コマンド:
+- 結論: 全項目確認済み / 一部未実施 / 失敗あり
+
+## テストファイル
+- 新規作成:
+- 更新:
+
+## フェーズ1: <フェーズ名>
+- 完了条件: <coding_planの記載>
+  - 対応テスト: `tests/Browser/XxxTest.php::test_xxx`
+  - 結果: PASS / FAIL / SKIPPED / 対象外
+  - 備考:
+- 確認観点: <coding_planの記載。必要な場合のみ>
+  - 対応テスト:
+  - 結果:
+  - 備考:
+
+## 失敗・未実施の詳細
+- 必要な場合のみ記載
+- 失敗時のアーティファクト:
+  - スクリーンショット: `tests/Browser/screenshots/...`
+  - ページソース: `tests/Browser/source/...`
+  - コンソールログ: `tests/Browser/console/...`
+- 原因メモ:
+
+## 実装セッション向け確認依頼
+- 必要な場合のみ記載
+````
