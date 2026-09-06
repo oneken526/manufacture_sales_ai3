@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>products（商品マスタ）</h1>
   <p class="desc">
@@ -28,14 +28,14 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>商品ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>商品コード</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>商品名</td></tr>
         <tr><td class="col-name">spec</td><td class="col-type">VARCHAR(100)</td><td></td><td>規格</td></tr>
         <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単位</td></tr>
         <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>標準単価</td></tr>
         <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>仕入単価</td></tr>
-        <tr><td class="col-name">tax_category</td><td class="col-type">VARCHAR(20)</td><td></td><td>税区分（標準10%／軽減8%等）</td></tr>
+        <tr><td class="col-name">tax_category</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>税区分（1:標準10% / 2:軽減8%。今後の税率改定時はコードは変えず、税率自体は別途設定値として管理する想定）</td></tr>
         <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>商品カテゴリ</td></tr>
         <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -47,9 +47,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
-      <li><a href="inventories.html">inventories</a>：在庫（1対多）</li>
-      <li><a href="prices.html">prices</a>：得意先別/期間別価格（1対多）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：在庫（1対多）</li>
+      <li><a target="_blank" href="prices.html">prices</a>：得意先別/期間別価格（1対多）</li>
       <li>order_details 等の伝票明細：参照元（1対多）</li>
     </ul>
   </section>
@@ -59,7 +59,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">価格の優先順位</div>
-        <p>商品の<code>standard_price</code>（標準単価）よりも、<a href="prices.html">prices</a>に登録された得意先別／数量別の価格が優先して適用される。単価決定ロジックは必ず<code>prices</code>を先に参照する。</p>
+        <p>商品の<code>standard_price</code>（標準単価）よりも、<a target="_blank" href="prices.html">prices</a>に登録された得意先別／数量別の価格が優先して適用される。単価決定ロジックは必ず<code>prices</code>を先に参照する。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除</div>
@@ -82,8 +82,8 @@
       <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
         <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
@@ -93,7 +93,7 @@
         <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の単位</td></tr>
         <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の標準単価</td></tr>
         <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の仕入単価</td></tr>
-        <tr><td class="col-name">tax_category</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の税区分</td></tr>
+        <tr><td class="col-name">tax_category</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更時点の税区分（本体と同じ番号体系。1:標準10% / 2:軽減8%）</td></tr>
         <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の商品カテゴリ</td></tr>
         <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
       </tbody>

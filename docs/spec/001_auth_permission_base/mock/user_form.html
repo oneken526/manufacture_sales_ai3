@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モック／ユーザー詳細・入力フォーム</title>
+<link href="../../../common.css" rel="stylesheet">
+<link href="../../../mock-common.css" rel="stylesheet">
+<style>
+  /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
+  .mock-shell { max-width: 860px; }
+</style>
+</head>
+<body>
+
+<div class="mock-shell">
+
+  <a href="user_list.html" class="back-link">&larr; ユーザー一覧に戻る</a>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin: 12px 0 16px;">
+    <div>
+      <p class="mock-eyebrow">認証・権限基盤 ／ ユーザー管理</p>
+      <h1 class="mock-h1">ユーザー編集</h1>
+    </div>
+    <span class="badge-ok">有効</span>
+  </div>
+
+  <div class="mode-note">
+    このモックは「編集」時の画面を示す。<strong>新規作成時</strong>はパスワード・パスワード（確認）が必須項目（<span class="required-mark">*</span>）になり、
+    削除ボタンは表示しない。編集時は任意項目とし、空欄のまま保存すると現在のパスワードを維持する。
+  </div>
+
+  <div class="mock-card">
+    <p class="section-title">基本情報</p>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div>
+        <label class="field-label">氏名 <span class="required-mark">*</span></label>
+        <input class="field-input" type="text" value="山田 太郎">
+      </div>
+      <div>
+        <label class="field-label">メールアドレス <span class="required-mark">*</span></label>
+        <input class="field-input" type="text" value="yamada.taro@example.co.jp">
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div>
+        <label class="field-label">パスワード</label>
+        <input class="field-input" type="password" placeholder="変更する場合のみ入力">
+        <p class="field-hint">空欄のまま保存すると、現在のパスワードを変更しません。</p>
+      </div>
+      <div>
+        <label class="field-label">パスワード（確認）</label>
+        <input class="field-input" type="password" placeholder="変更する場合のみ入力">
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div>
+        <label class="field-label">所属会社 <span class="required-mark">*</span></label>
+        <select class="field-select">
+          <option>株式会社サンプル商事</option>
+          <option>サンプル物産株式会社</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">所属拠点</label>
+        <select class="field-select">
+          <option>指定なし</option>
+          <option>東京本社</option>
+          <option>大阪営業所</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+      <div>
+        <label class="field-label">状態</label>
+        <div style="display: flex; gap: 16px;">
+          <div class="checkbox-row"><input type="radio" name="active" checked><label>有効</label></div>
+          <div class="checkbox-row"><input type="radio" name="active"><label>無効</label></div>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">担当者としての計上</label>
+        <div class="checkbox-row"><input type="checkbox" checked><label>担当者として計上する（見積書・受注書等の担当者候補になる）</label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mock-card" style="margin-bottom: 24px;">
+    <p class="section-title">割り当てロール（複数選択可）</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+      <div class="checkbox-row"><input type="checkbox" checked><label>システム管理者</label></div>
+      <div class="checkbox-row"><input type="checkbox"><label>営業マネージャー</label></div>
+      <div class="checkbox-row"><input type="checkbox"><label>営業担当</label></div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; gap: 8px;">
+      <a href="#" class="btn btn-red">保存する</a>
+      <a href="user_list.html" class="btn btn-gray">キャンセル</a>
+    </div>
+    <a href="#" class="btn btn-black">削除</a>
+  </div>
+
+</div>
+
+</body>
+</html>

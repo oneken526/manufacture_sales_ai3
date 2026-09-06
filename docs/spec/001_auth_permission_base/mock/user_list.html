@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モック／ユーザー一覧・検索</title>
+<link href="../../../common.css" rel="stylesheet">
+<link href="../../../mock-common.css" rel="stylesheet">
+<style>
+  /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
+  .mock-shell { max-width: 1080px; }
+  /* 一覧・検索画面のカードは内側の要素（検索フォーム・テーブル）側でpaddingを持つため、
+     共通CSSの既定padding（24px 26px）を打ち消す */
+  .mock-card { padding: 0; }
+</style>
+</head>
+<body>
+
+<div class="mock-shell">
+
+  <div style="margin-bottom: 24px;">
+    <p class="mock-eyebrow">認証・権限基盤 ／ モック</p>
+    <h1 class="mock-h1">ユーザー管理</h1>
+  </div>
+
+  <div class="mock-card" style="padding: 20px 22px; margin-bottom: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div>
+        <label class="field-label">氏名</label>
+        <input class="field-input" type="text" placeholder="例：山田 太郎">
+      </div>
+      <div>
+        <label class="field-label">メールアドレス</label>
+        <input class="field-input" type="text" placeholder="例：yamada@example.co.jp">
+      </div>
+      <div>
+        <label class="field-label">所属会社</label>
+        <select class="field-select">
+          <option>すべて</option>
+          <option>株式会社サンプル商事</option>
+          <option>サンプル物産株式会社</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">状態</label>
+        <select class="field-select">
+          <option>すべて</option>
+          <option>有効</option>
+          <option>無効</option>
+        </select>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <a href="#" class="btn btn-primary">検索</a>
+      <a href="#" class="btn btn-secondary">クリア</a>
+    </div>
+  </div>
+
+  <div class="mock-card" style="overflow: hidden;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border);">
+      <a href="#" class="btn btn-orange">＋ 新規追加</a>
+      <div style="display: flex; align-items: flex-end; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <a href="#" class="pager-link">前へ</a>
+          <a href="#" class="pager-link current">1</a>
+          <a href="#" class="pager-link">2</a>
+          <a href="#" class="pager-link">3</a>
+          <span style="color: var(--text-muted); font-size: 13px; padding: 0 4px;">&hellip;</span>
+          <a href="#" class="pager-link">次へ</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: var(--text-muted);">全32件中 1&ndash;6件を表示</p>
+      </div>
+    </div>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; margin: 0; border-radius: 0; border: none; font-size: 14px; background: #ffffff;">
+        <thead>
+          <tr>
+            <th>操作</th>
+            <th>氏名</th>
+            <th>メールアドレス</th>
+            <th>所属会社</th>
+            <th>担当者</th>
+            <th>ロール</th>
+            <th>状態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">山田 太郎</td>
+            <td>yamada.taro@example.co.jp</td>
+            <td>株式会社サンプル商事</td>
+            <td>佐藤 花子</td>
+            <td>システム管理者</td>
+            <td><span class="badge-ok">有効</span></td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">鈴木 一郎</td>
+            <td>suzuki.ichiro@example.co.jp</td>
+            <td>株式会社サンプル商事</td>
+            <td>鈴木 一郎</td>
+            <td>営業担当</td>
+            <td><span class="badge-ok">有効</span></td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">田中 美咲</td>
+            <td>tanaka.misaki@example.co.jp</td>
+            <td>サンプル物産株式会社</td>
+            <td>田中 美咲</td>
+            <td>営業マネージャー</td>
+            <td><span class="badge-ok">有効</span></td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">高橋 健太</td>
+            <td>takahashi.kenta@example.co.jp</td>
+            <td>株式会社サンプル商事</td>
+            <td>高橋 健太</td>
+            <td>営業担当</td>
+            <td><span class="badge-off">無効</span></td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">渡辺 直樹</td>
+            <td>watanabe.naoki@example.co.jp</td>
+            <td>サンプル物産株式会社</td>
+            <td style="color: var(--text-muted);">（紐付けなし）</td>
+            <td>営業担当</td>
+            <td><span class="badge-ok">有効</span></td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='user_form.html'">詳細</button></td>
+            <td class="col-name">中村 さやか</td>
+            <td>nakamura.sayaka@example.co.jp</td>
+            <td>株式会社サンプル商事</td>
+            <td>中村 さやか</td>
+            <td>営業担当</td>
+            <td><span class="badge-ok">有効</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

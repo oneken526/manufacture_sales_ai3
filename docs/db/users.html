@@ -9,12 +9,13 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
   <h1>users（ログインユーザー）</h1>
   <p class="desc">
-    システムにログインする各ユーザーのアカウント情報を管理する。所属会社・担当者マスタとの紐付けを持ち、
-    ロール（roles）を介した権限（permissions）の判定によって、画面・機能ごとのアクセス可否を決定する。
+    システムにログインする各ユーザーのアカウント情報を管理する。ロール（roles）を介した権限（permissions）の
+    判定によって、画面・機能ごとのアクセス可否を決定する。当初は「担当者マスタ（staff）」を別テーブルとして
+    設計していたが、001実装時に本テーブルへ統合した（<code>is_staff</code>参照）。
   </p>
 </header>
 
@@ -28,12 +29,13 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ユーザーID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>担当者マスタ（<a href="staff.html">staff</a>）との1:1紐付け。NULL可（担当者を持たない管理アカウント等）</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ユーザー名</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ユーザー名（担当者として計上する場合は、伝票等に表示される氏名も兼ねる）</td></tr>
         <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>メールアドレス（ログインID）</td></tr>
         <tr><td class="col-name">password</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>パスワード（ハッシュ化して保存）</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（論理削除。物理削除は行わない）</td></tr>
+        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（ログイン可否。論理削除。物理削除は行わない）</td></tr>
+        <tr><td class="col-name">is_staff</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>見積書・受注書等に担当者として計上するかどうかのフラグ</td></tr>
+        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属拠点（<a target="_blank" href="offices.html">offices</a>）。NULL可</td></tr>
         <tr><td class="col-name">email_verified_at</td><td class="col-type">TIMESTAMP</td><td></td><td>メールアドレス確認日時</td></tr>
         <tr><td class="col-name">remember_token</td><td class="col-type">VARCHAR(100)</td><td></td><td>ログイン状態記憶用トークン</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -45,9 +47,10 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
-      <li><a href="staff.html">staff</a>：担当者マスタ（1対1）</li>
-      <li><a href="user_roles.html">user_roles</a>経由で<a href="roles.html">roles</a>：付与ロール（多対多）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="offices.html">offices</a>：所属拠点（多対1、NULL可）</li>
+      <li><a target="_blank" href="user_roles.html">user_roles</a>経由で<a target="_blank" href="roles.html">roles</a>：付与ロール（多対多）</li>
+      <li>orders / quotations：<code>is_staff</code>がtrueの行は、担当者として参照される（1対多）</li>
     </ul>
   </section>
 
@@ -56,15 +59,19 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">認可はPolicy/Gateベース</div>
-        <p>画面・機能へのアクセス可否は、ロール（<a href="roles.html">roles</a>）と権限（<a href="permissions.html">permissions</a>）の組み合わせで判定する。コントローラー内で<code>role</code>の値を直接比較する実装は禁止し、LaravelのPolicy/Gateを経由すること。</p>
+        <p>画面・機能へのアクセス可否は、ロール（<a target="_blank" href="roles.html">roles</a>）と権限（<a target="_blank" href="permissions.html">permissions</a>）の組み合わせで判定する。コントローラー内で<code>role</code>の値を直接比較する実装は禁止し、LaravelのPolicy/Gateを経由すること。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除</div>
         <p>ユーザーは物理削除せず<code>is_active</code>を false にして無効化する。過去の伝票の作成者・承認者としての参照整合性を保つため。</p>
       </div>
       <div class="policy-card">
-        <div class="label">担当者マスタとの関係</div>
-        <p>営業担当者としてシステムを利用するユーザーは<code>staff_id</code>で<a href="staff.html">staff</a>と1:1に紐付く。管理者アカウント等、担当者を持たない場合は<code>staff_id</code>をNULLとする。</p>
+        <div class="label">is_staffと担当者としての計上</div>
+        <p>当初は「担当者マスタ（staff）」を別テーブルとして設計していたが、001実装時に本テーブルへ統合した。<code>is_staff</code>がtrueの行だけが、見積書・受注書等の担当者候補として一覧・選択できる。システム管理者アカウント等、業務上の担当者ではないユーザーは<code>is_staff</code>をfalseにする（見積書等には表示されないが、ログイン自体は<code>is_active</code>で別途制御する）。ログインしない担当者も含め、全員分のemail/passwordを発行し、ログイン可否は<code>is_active</code>で制御する（未ログインアカウントも許容する）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">office_idとcompany_idの整合</div>
+        <p><code>office_id</code>で指定する拠点（<a target="_blank" href="offices.html">offices</a>）の<code>company_id</code>は、本人の<code>company_id</code>と必ず一致させる。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
@@ -85,15 +92,16 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a href="users.html">users</a>.id）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a target="_blank" href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット</td></tr>
-        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>staff_id</code>のスナップショット（NULL可）</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
         <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>email</code>のスナップショット</td></tr>
         <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_active</code>のスナップショット</td></tr>
+        <tr><td class="col-name">is_staff</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_staff</code>のスナップショット</td></tr>
+        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>office_id</code>のスナップショット（NULL可）</td></tr>
       </tbody>
     </table>
     <div class="note-box">

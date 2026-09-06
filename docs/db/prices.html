@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>prices（価格マスタ）</h1>
   <p class="desc">
@@ -28,9 +28,9 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>価格ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a href="customers.html">customers</a>）。NULLなら全得意先共通価格</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）。NULLなら全得意先共通価格</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
         <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価</td></tr>
         <tr><td class="col-name">valid_from</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>適用開始日</td></tr>
         <tr><td class="col-name">valid_to</td><td class="col-type">DATE</td><td></td><td>適用終了日。NULLは無期限</td></tr>
@@ -44,9 +44,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
-      <li><a href="customers.html">customers</a>：対象得意先（多対1、NULL可＝全得意先共通）</li>
-      <li><a href="products.html">products</a>：対象商品（多対1）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="customers.html">customers</a>：対象得意先（多対1、NULL可＝全得意先共通）</li>
+      <li><a target="_blank" href="products.html">products</a>：対象商品（多対1）</li>
     </ul>
   </section>
 
@@ -59,7 +59,7 @@
       </div>
       <div class="policy-card">
         <div class="label">優先順位</div>
-        <p>得意先別個別価格＞得意先グループ価格＞商品標準単価（<a href="products.html">products</a>.standard_price）の優先順位で単価を決定する。<code>priority</code>列の値を用いて判定する。</p>
+        <p>得意先別個別価格＞得意先グループ価格＞商品標準単価（<a target="_blank" href="products.html">products</a>.standard_price）の優先順位で単価を決定する。<code>priority</code>列の値を用いて判定する。</p>
       </div>
       <div class="policy-card">
         <div class="label">伝票へのスナップショット</div>
@@ -82,8 +82,8 @@
       <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">price_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="prices.html">prices</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">price_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="prices.html">prices</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
         <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>

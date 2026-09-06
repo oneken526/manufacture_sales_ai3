@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>inventories（在庫：商品×倉庫）</h1>
   <p class="desc">
@@ -28,9 +28,9 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
         <tr><td class="col-name">actual_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>実在庫数</td></tr>
         <tr><td class="col-name">allocated_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>引当残数</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -43,9 +43,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="products.html">products</a>：対象商品（多対1）</li>
-      <li><a href="warehouses.html">warehouses</a>：保管倉庫（多対1）</li>
-      <li><a href="inventory_transactions.html">inventory_transactions</a>：入出庫履歴（1対多）</li>
+      <li><a target="_blank" href="products.html">products</a>：対象商品（多対1）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：保管倉庫（多対1）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：入出庫履歴（1対多）</li>
       <li>inventory_allocations：引当明細（1対多）</li>
     </ul>
   </section>
@@ -63,7 +63,7 @@
       </div>
       <div class="policy-card">
         <div class="label">履歴との整合</div>
-        <p>在庫数の変動は必ず<a href="inventory_transactions.html">inventory_transactions</a>に記録し、現在値との整合性を保つ。</p>
+        <p>在庫数の変動は必ず<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>に記録し、現在値との整合性を保つ。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>

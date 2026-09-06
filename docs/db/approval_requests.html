@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 007 承認ワークフロー</p>
   <h1>approval_requests（承認依頼）</h1>
   <p class="desc">
@@ -28,11 +28,11 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認依頼ID</td></tr>
-        <tr><td class="col-name">target_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（quotation/orderなど）</td></tr>
+        <tr><td class="col-name">target_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（1:見積(quotation) / 2:受注(order)。今後対象を追加する場合は番号を追記する）</td></tr>
         <tr><td class="col-name">target_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象のレコードID（target_typeと組で扱う。外部キー制約は張らない）</td></tr>
         <tr><td class="col-name">current_level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>現在の承認段階</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（承認待ち/承認済み/否認/差し戻し）</td></tr>
-        <tr><td class="col-name">requested_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>依頼者（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:承認待ち / 2:承認済み / 3:否認 / 4:差し戻し）</td></tr>
+        <tr><td class="col-name">requested_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>依頼者（<a target="_blank" href="users.html">users</a>）</td></tr>
         <tr><td class="col-name">requested_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
@@ -42,10 +42,10 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="users.html">users</a>：承認依頼者（多対1）</li>
-      <li><a href="approval_histories.html">approval_histories</a>：本依頼に対する承認履歴（1対多）</li>
-      <li><a href="approval_authorities.html">approval_authorities</a>：承認ルート決定の基準（間接参照）</li>
-      <li><a href="orders.html">orders</a> / <a href="quotations.html">quotations</a>：target_type/target_idにより疑似的に参照</li>
+      <li><a target="_blank" href="users.html">users</a>：承認依頼者（多対1）</li>
+      <li><a target="_blank" href="approval_histories.html">approval_histories</a>：本依頼に対する承認履歴（1対多）</li>
+      <li><a target="_blank" href="approval_authorities.html">approval_authorities</a>：承認ルート決定の基準（間接参照）</li>
+      <li><a target="_blank" href="orders.html">orders</a> / <a target="_blank" href="quotations.html">quotations</a>：target_type/target_idにより疑似的に参照</li>
     </ul>
   </section>
 

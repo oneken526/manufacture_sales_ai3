@@ -9,12 +9,12 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>offices（拠点マスタ）</h1>
   <p class="desc">
     会社傘下の拠点（支店・営業所・倉庫の所在地単位など）を管理するマスタ。
-    担当者（staff）や倉庫（warehouses）の所属先として参照される。
+    担当者（<a target="_blank" href="users.html">users</a>）や倉庫（warehouses）の所属先として参照される。
   </p>
 </header>
 
@@ -28,7 +28,7 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>拠点ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>拠点コード</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>拠点名</td></tr>
         <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
@@ -41,9 +41,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：所属会社（多対1）</li>
-      <li><a href="staff.html">staff</a>：所属担当者（1対多）</li>
-      <li><a href="warehouses.html">warehouses</a>：所属倉庫（1対多）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：所属担当者（<code>is_staff</code>がtrueの行、1対多）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：所属倉庫（1対多）</li>
     </ul>
   </section>
 
@@ -52,7 +52,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">company_idとの整合</div>
-        <p>拠点に紐づく<a href="staff.html">staff</a>・<a href="warehouses.html">warehouses</a>の<code>company_id</code>は、拠点自身の<code>company_id</code>と必ず一致させる。</p>
+        <p>拠点に紐づく<a target="_blank" href="users.html">users</a>（担当者）・<a target="_blank" href="warehouses.html">warehouses</a>の<code>company_id</code>は、拠点自身の<code>company_id</code>と必ず一致させる。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除</div>
@@ -75,8 +75,8 @@
       <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="offices.html">offices</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="offices.html">offices</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
         <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>

@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 001 認証・権限基盤</p>
   <h1>roles（ロールマスタ）</h1>
   <p class="desc">
@@ -28,7 +28,7 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ロールID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属会社（<a href="companies.html">companies</a>）。NULLは全社共通ロール、値ありは会社固有ロール</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。NULLは全社共通ロール、値ありは会社固有ロール</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ロール名（例：manager, staff, admin。コード的に扱う）</td></tr>
         <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>ロールの説明</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -40,9 +40,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：所属会社（多対1、NULL可＝全社共通ロール）</li>
-      <li><a href="role_permissions.html">role_permissions</a>経由で<a href="permissions.html">permissions</a>：付与権限（多対多）</li>
-      <li><a href="user_roles.html">user_roles</a>経由で<a href="users.html">users</a>：割り当てユーザー（多対多）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1、NULL可＝全社共通ロール）</li>
+      <li><a target="_blank" href="role_permissions.html">role_permissions</a>経由で<a target="_blank" href="permissions.html">permissions</a>：付与権限（多対多）</li>
+      <li><a target="_blank" href="user_roles.html">user_roles</a>経由で<a target="_blank" href="users.html">users</a>：割り当てユーザー（多対多）</li>
       <li>approval_authorities：承認権限マスタ（1対多）</li>
     </ul>
   </section>
@@ -52,7 +52,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">ロール名の扱い</div>
-        <p><code>name</code>は表示ラベルではなくコードとして扱う（例：manager, staff, admin）。判定ロジックはロール名の文字列比較ではなく、付与された<a href="permissions.html">permissions</a>の有無で行う。</p>
+        <p><code>name</code>は表示ラベルではなくコードとして扱う（例：manager, staff, admin）。判定ロジックはロール名の文字列比較ではなく、付与された<a target="_blank" href="permissions.html">permissions</a>の有無で行う。</p>
       </div>
       <div class="policy-card">
         <div class="label">承認権限との連携</div>
@@ -81,9 +81,9 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a href="roles.html">roles</a>.id）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a target="_blank" href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット（NULL可）</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>

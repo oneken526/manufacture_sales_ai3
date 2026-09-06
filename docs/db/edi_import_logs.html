@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
   <h1>edi_import_logs（CSV取込履歴）</h1>
   <p class="desc">
@@ -28,12 +28,12 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>CSV取込履歴ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">file_name</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取り込んだファイル名</td></tr>
         <tr><td class="col-name">imported_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>取込成功件数</td></tr>
         <tr><td class="col-name">error_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>取込エラー件数</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取込結果ステータス（成功/一部エラー/失敗）</td></tr>
-        <tr><td class="col-name">imported_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>取込を実行したユーザー（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>取込結果ステータス（1:成功 / 2:一部エラー / 3:失敗）</td></tr>
+        <tr><td class="col-name">imported_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>取込を実行したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
         <tr><td class="col-name">imported_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>取込実行日時</td></tr>
       </tbody>
     </table>
@@ -42,9 +42,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：取込の所属会社（多対1）</li>
-      <li><a href="users.html">users</a>：取込を実行したユーザー（多対1）</li>
-      <li><a href="orders.html">orders</a>：取込結果として生成される受注データ（間接的な関連。外部キー制約なし）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：取込の所属会社（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：取込を実行したユーザー（多対1）</li>
+      <li><a target="_blank" href="orders.html">orders</a>：取込結果として生成される受注データ（間接的な関連。外部キー制約なし）</li>
     </ul>
   </section>
 

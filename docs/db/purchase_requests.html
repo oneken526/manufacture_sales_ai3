@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
   <h1>purchase_requests（仕入発注依頼）</h1>
   <p class="desc">
@@ -28,11 +28,11 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕入発注依頼ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>発注要因となった受注明細（<a href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>発注要因となった受注明細（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象商品（<a target="_blank" href="products.html">products</a>）</td></tr>
         <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>発注依頼数量</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（依頼中/確認済）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:依頼中 / 2:確認済）</td></tr>
         <tr><td class="col-name">requested_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
@@ -42,9 +42,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：発注依頼の所属会社（多対1）</li>
-      <li><a href="order_details.html">order_details</a>：発注要因となった受注明細（多対1）</li>
-      <li><a href="products.html">products</a>：発注対象の商品（多対1）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：発注依頼の所属会社（多対1）</li>
+      <li><a target="_blank" href="order_details.html">order_details</a>：発注要因となった受注明細（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：発注対象の商品（多対1）</li>
     </ul>
   </section>
 

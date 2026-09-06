@@ -1,0 +1,43 @@
+<x-guest-layout>
+    <h1 class="text-xl font-semibold mb-6 text-center text-gray-800">ログイン</h1>
+
+    @if (session('status'))
+        <div class="mb-4 text-sm text-green-600">{{ session('status') }}</div>
+    @endif
+
+    <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
+        @csrf
+
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-700">メールアドレス</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            @error('email')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700">パスワード</label>
+            <input id="password" type="password" name="password" required
+                class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            @error('password')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="flex items-center justify-between">
+            <label class="flex items-center text-sm text-gray-600">
+                <input type="checkbox" name="remember" class="mr-2 rounded border-gray-300">
+                ログイン状態を保持する
+            </label>
+            <a href="{{ route('password.request') }}" class="text-sm text-blue-600 hover:underline">
+                パスワードをお忘れですか？
+            </a>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
+            ログイン
+        </button>
+    </form>
+</x-guest-layout>

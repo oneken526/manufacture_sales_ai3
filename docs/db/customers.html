@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>customers（得意先マスタ）</h1>
   <p class="desc">
@@ -28,7 +28,7 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>得意先ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>得意先コード（会社内で一意。安易に変更不可）</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>得意先名</td></tr>
         <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td></td><td>住所（請求先住所）</td></tr>
@@ -46,10 +46,10 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：得意先の所属会社（多対1）</li>
-      <li><a href="customer_delivery_addresses.html">customer_delivery_addresses</a>：得意先の納品先（1対多）</li>
-      <li><a href="prices.html">prices</a>：得意先別価格マスタ（1対多、NULL可＝全得意先共通価格）</li>
-      <li><a href="orders.html">orders</a> / <a href="quotations.html">quotations</a> / <a href="invoices.html">invoices</a> / <a href="payments.html">payments</a>：各伝票から参照される（1対多）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：得意先の所属会社（多対1）</li>
+      <li><a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>：得意先の納品先（1対多）</li>
+      <li><a target="_blank" href="prices.html">prices</a>：得意先別価格マスタ（1対多、NULL可＝全得意先共通価格）</li>
+      <li><a target="_blank" href="orders.html">orders</a> / <a target="_blank" href="quotations.html">quotations</a> / <a target="_blank" href="invoices.html">invoices</a> / <a target="_blank" href="payments.html">payments</a>：各伝票から参照される（1対多）</li>
     </ul>
   </section>
 
@@ -85,8 +85,8 @@
       <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="customers.html">customers</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
         <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>001 認証・権限基盤 仕様書</title>
+<link href="../../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 001 auth_permission_base</p>
+  <h1>001 認証・権限基盤 仕様書</h1>
+  <p class="desc">
+    ログイン・ユーザー管理・ロール／権限管理と、002以降の全機能グループが利用する認可の仕組みを定義する。
+    合わせて、<a target="_blank" href="../000_common_design_base/design.html">000共通設計基盤</a>で決定した横断的な土台
+    （company_id共通スコープ・排他制御ヘルパー・h_記録処理トレイト・SoftDeletes適用）を、実際に最初のテーブル・
+    モデルを作るこのグループのフェーズ1で構築する。
+  </p>
+</header>
+
+<main>
+
+  <section id="scope">
+    <h2>S0. 対象範囲・非対象</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">対象</div>
+        <p>ログイン/ログアウト/パスワードリセット、ユーザー管理画面、ロール管理画面、権限一覧画面、Gate/Policyによる認可の仕組み、000で決定した横断的な土台の実装。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">非対象</div>
+        <p>2要素認証・SSO等の高度な認証方式（学習資料・要件に無いため対象外）。権限コード自体をUIから新規作成する機能（権限はコードで定義しシーダーで登録する運用のため）。002以降の各業務機能そのもの。</p>
+      </div>
+    </div>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      対象テーブルの詳細カラムは <a target="_blank" href="../../db/users.html">users</a>, <a target="_blank" href="../../db/roles.html">roles</a>,
+      <a target="_blank" href="../../db/permissions.html">permissions</a>, <a target="_blank" href="../../db/role_permissions.html">role_permissions</a>,
+      <a target="_blank" href="../../db/user_roles.html">user_roles</a> を正とする（本仕様書では転記しない）。
+    </p>
+  </section>
+
+  <section id="screens">
+    <h2>S1. 画面一覧</h2>
+
+    <h3>ログイン関連</h3>
+    <ul class="rules">
+      <li><strong>ログイン画面</strong>：メールアドレス＋パスワード。<a target="_blank" href="../000_common_design_base/design.html#screen-patterns">000のS2画面パターン規約</a>に準じるが、検索・一覧の型は適用しない単純フォーム。</li>
+      <li><strong>パスワードリセット</strong>：Laravel標準のパスワードリセット機能（メールでリセットリンク送信）を利用する。</li>
+      <li><strong>ログアウト</strong>：セッション破棄のみ。</li>
+    </ul>
+
+    <h3>ユーザー管理画面</h3>
+    <ul class="rules">
+      <li>一覧・検索：氏名・メールアドレス・所属会社・有効/無効での絞り込み（000のS2検索パターンに準じる）。</li>
+      <li>詳細・入力フォーム：氏名・メール・所属会社・所属拠点・「担当者として計上する」フラグ（<code>is_staff</code>）・割り当てロール（複数選択）を編集する。パスワード・パスワード（確認）は新規作成時・編集時とも同じフォーム内で入力する。新規作成時は必須、編集時は任意項目とし、編集時に空欄のまま保存した場合は既存のパスワードを変更しない。</li>
+      <li>担当者マスタ（旧staff）は001実装時にusersへ統合した。<code>is_staff</code>がtrueのユーザーのみ、見積書・受注書等の担当者候補として選択できる（詳細は<a target="_blank" href="../../db/users.html">docs/db/users.html</a>参照）。</li>
+      <li>削除：<code>deleted_at</code>によるソフトデリート。削除済みユーザーはログイン不可にする。</li>
+      <li>画面イメージのモック：<a target="_blank" href="mock/user_list.html">一覧・検索</a> ／ <a target="_blank" href="mock/user_form.html">詳細・入力フォーム</a></li>
+    </ul>
+
+    <h3>ロール管理画面</h3>
+    <ul class="rules">
+      <li>一覧・詳細・入力フォーム：ロール名・説明・割り当て権限（複数選択チェックボックス）を編集する。</li>
+      <li>ロールはCRUD可能（会社固有ロールと全社共通ロールの両方を許容、<a target="_blank" href="../../db/roles.html">roles</a>参照）。</li>
+    </ul>
+
+    <h3>権限一覧画面</h3>
+    <ul class="rules">
+      <li><strong>参照専用</strong>。権限（<a target="_blank" href="../../db/permissions.html">permissions</a>）はUIから新規作成せず、コード内で定義した権限コード一覧をシーダーで登録する運用とする（S2参照）。一覧画面ではどのロールに割り当てられているかを確認できればよい。</li>
+    </ul>
+  </section>
+
+  <section id="authorization">
+    <h2>S2. 認可の実装方針</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      <a target="_blank" href="../000_common_design_base/design.html#tech-stack">000のS5技術選定</a>で確定した「自作Gate/Policy」を、
+      以下の具体的なパターンで実装する。
+    </p>
+    <ul class="rules">
+      <li><strong>権限コードの定義元はコード側</strong>：`order.view`・`order.create`・`order.approve`のような権限コードは、PHPのenumまたは設定配列で一覧管理し、それを正としてシーダーが<a target="_blank" href="../../db/permissions.html">permissions</a>テーブルへ同期する。UIから自由な文字列で権限を新規作成することはしない。</li>
+      <li><strong>判定の一元化</strong>：<code>Gate::before()</code>で「ログインユーザーが対象の権限コードを持っているか」を判定する共通処理を1箇所に実装し、`$user->can('order.create')`のような呼び出しをコントローラー・Bladeから使えるようにする。個別のPolicyクラスは、権限コードの有無だけでは表現できない複雑な認可（例：自分が担当する得意先の受注のみ承認できる、等）にのみ追加する。</li>
+      <li><strong>コントローラー内でのroleの直接比較は禁止</strong>（CLAUDE.mdの方針通り）。必ず権限コードベースの判定を経由する。</li>
+    </ul>
+  </section>
+
+  <section id="foundation">
+    <h2>S3. 横断的土台の実装（000からの引き継ぎ）</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      <a target="_blank" href="../000_common_design_base/design.html#handover">000の実装計画への引き継ぎメモ</a>に記載された、
+      001〜010全体で使う土台をこのグループのフェーズ1で構築する。
+    </p>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">company_id共通スコープ</div>
+        <p>Eloquentのグローバルスコープ（またはトレイト）で、ログインユーザーのcompany_idに自動的に絞り込む仕組みを実装する。001の全モデル（User/Role/Permission等）から適用を開始する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">h_記録処理の共通トレイト</div>
+        <p><a target="_blank" href="../../db/users.html">h_users</a>等13テーブル分の記録処理を、created/updated/deletedのEloquentモデルイベントをフックする共通トレイト（<code>HasHistoryLog</code>想定）として実装する。001のUser/Role/Permission/RolePermission/UserRoleモデルから適用する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">SoftDeletesの適用</div>
+        <p>Laravel標準の<code>SoftDeletes</code>トレイトを、<code>deleted_at</code>を持つモデル（User/Role/Permission）に適用する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">排他制御ヘルパー</div>
+        <p>001自体には楽観ロック対象の`version`列を持つテーブルは無いため、共通ヘルパーの雛形のみこのフェーズで用意し、実際の適用は003見積・受注管理から行う。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="seed-data">
+    <h2>S4. 初期データ</h2>
+    <ul class="rules">
+      <li>初期ロール例：システム管理者、営業担当、営業マネージャー（承認者）。具体的な権限割り当ては002以降の機能が確定してから追加していく想定とし、001の時点では枠組みと最小限のロールのみ用意する。</li>
+      <li>初期ユーザー：システム管理者ロールを持つ最初の1ユーザーをシーダーで作成する（開発・動作確認用）。</li>
+    </ul>
+  </section>
+
+  <section id="cross-cutting">
+    <h2>横断注意</h2>
+    <ul class="rules">
+      <li>001で構築する共通スコープ・h_記録トレイト・SoftDeletesの適用パターンは、002以降の全モデルが踏襲する前提とする。002以降のdesign.htmlでは「001のパターンに従う」とだけ記載し、再定義しない。</li>
+      <li>権限コードの命名規則（<code>{リソース}.{操作}</code>、例：<code>order.create</code>）は002以降の機能追加時にも一貫して使う。</li>
+    </ul>
+  </section>
+
+  <section id="handover">
+    <h2>実装計画への引き継ぎメモ</h2>
+    <ul class="rules">
+      <li>coding_plan作成時は、フェーズ1を「横断的土台（S3）の実装」、フェーズ2を「ログイン・パスワードリセット」、フェーズ3を「ユーザー管理画面」、フェーズ4を「ロール・権限管理画面」の順で分割することを想定する（最終的な分割はcoding_plan作成時に決定）。</li>
+      <li>権限コードの一覧（config/enum）は001実装時に確定する。ここでは002以降で使う権限コードまで先回りして定義しない（各グループの実装時に追加する）。</li>
+    </ul>
+  </section>
+
+  <section id="open-questions">
+    <h2>不明点 / 確認事項</h2>
+    <ul class="rules">
+      <li>Q1: ロールは「全社共通ロール」と「会社固有ロール」を併存させる設計（<a target="_blank" href="../../db/roles.html">roles.company_id</a>がNULL可）だが、UI上でこの2種類をどう区別して表示・作成させるかは未定。coding_plan作成時に決定する。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 001_auth_permission_base ／ 作成日: 2026-09-05
+</footer>
+
+</body>
+</html>

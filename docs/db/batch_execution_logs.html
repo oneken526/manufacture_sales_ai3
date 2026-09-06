@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
   <h1>batch_execution_logs（バッチ実行ログ）</h1>
   <p class="desc">
@@ -34,7 +34,7 @@
         <tr><td class="col-name">total_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数</td></tr>
         <tr><td class="col-name">success_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数</td></tr>
         <tr><td class="col-name">error_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（実行中/正常終了/異常終了）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:実行中 / 2:正常終了 / 3:異常終了）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>

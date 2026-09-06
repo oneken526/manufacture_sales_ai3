@@ -15,6 +15,7 @@
     販売管理アプリの全37テーブルを機能グループ別に一覧化したもの。
     各テーブル名をクリックするとカラム定義・関連テーブル・業務ルールを記載した詳細ページに遷移する。
     company_id（会社ID）は原則として全テーブルに付与し、office_id（拠点ID）は該当するテーブルにのみ付与する。
+    機能グループごとの仕様書は <a target="_blank" href="../spec/index.html">docs/spec/index.html</a> を参照。
   </p>
 </header>
 
@@ -32,88 +33,87 @@
       <tbody>
         <tr>
           <td class="num" rowspan="5">001<span class="slug">認証・権限基盤</span></td>
-          <td><a class="row-link" href="users.html">users</a></td>
-          <td class="topics">ログインユーザー</td>
+          <td><a class="row-link" target="_blank" href="users.html">users</a></td>
+          <td class="topics">ログインユーザー（担当者マスタ統合）</td>
         </tr>
-        <tr><td><a class="row-link" href="roles.html">roles</a></td><td class="topics">ロールマスタ</td></tr>
-        <tr><td><a class="row-link" href="permissions.html">permissions</a></td><td class="topics">権限マスタ</td></tr>
-        <tr><td><a class="row-link" href="role_permissions.html">role_permissions</a></td><td class="topics">ロール×権限 中間テーブル</td></tr>
-        <tr><td><a class="row-link" href="user_roles.html">user_roles</a></td><td class="topics">ユーザー×ロール 中間テーブル</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="roles.html">roles</a></td><td class="topics">ロールマスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="permissions.html">permissions</a></td><td class="topics">権限マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="role_permissions.html">role_permissions</a></td><td class="topics">ロール×権限 中間テーブル</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="user_roles.html">user_roles</a></td><td class="topics">ユーザー×ロール 中間テーブル</td></tr>
 
         <tr>
-          <td class="num" rowspan="10">002<span class="slug">マスタ管理</span></td>
-          <td><a class="row-link" href="companies.html">companies</a></td>
+          <td class="num" rowspan="9">002<span class="slug">マスタ管理</span></td>
+          <td><a class="row-link" target="_blank" href="companies.html">companies</a></td>
           <td class="topics">会社マスタ</td>
         </tr>
-        <tr><td><a class="row-link" href="offices.html">offices</a></td><td class="topics">拠点マスタ</td></tr>
-        <tr><td><a class="row-link" href="staff.html">staff</a></td><td class="topics">担当者マスタ</td></tr>
-        <tr><td><a class="row-link" href="customers.html">customers</a></td><td class="topics">得意先マスタ</td></tr>
-        <tr><td><a class="row-link" href="customer_delivery_addresses.html">customer_delivery_addresses</a></td><td class="topics">得意先の納品先</td></tr>
-        <tr><td><a class="row-link" href="products.html">products</a></td><td class="topics">商品マスタ</td></tr>
-        <tr><td><a class="row-link" href="warehouses.html">warehouses</a></td><td class="topics">倉庫マスタ</td></tr>
-        <tr><td><a class="row-link" href="inventories.html">inventories</a></td><td class="topics">在庫（商品×倉庫）</td></tr>
-        <tr><td><a class="row-link" href="inventory_transactions.html">inventory_transactions</a></td><td class="topics">在庫入出庫履歴</td></tr>
-        <tr><td><a class="row-link" href="prices.html">prices</a></td><td class="topics">価格マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="offices.html">offices</a></td><td class="topics">拠点マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="customers.html">customers</a></td><td class="topics">得意先マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a></td><td class="topics">得意先の納品先</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="products.html">products</a></td><td class="topics">商品マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="warehouses.html">warehouses</a></td><td class="topics">倉庫マスタ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventories.html">inventories</a></td><td class="topics">在庫（商品×倉庫）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_transactions.html">inventory_transactions</a></td><td class="topics">在庫入出庫履歴</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="prices.html">prices</a></td><td class="topics">価格マスタ</td></tr>
 
         <tr>
           <td class="num" rowspan="5">003<span class="slug">見積・受注管理</span></td>
-          <td><a class="row-link" href="quotations.html">quotations</a></td>
+          <td><a class="row-link" target="_blank" href="quotations.html">quotations</a></td>
           <td class="topics">見積ヘッダ</td>
         </tr>
-        <tr><td><a class="row-link" href="quotation_details.html">quotation_details</a></td><td class="topics">見積明細</td></tr>
-        <tr><td><a class="row-link" href="orders.html">orders</a></td><td class="topics">受注ヘッダ</td></tr>
-        <tr><td><a class="row-link" href="order_details.html">order_details</a></td><td class="topics">受注明細</td></tr>
-        <tr><td><a class="row-link" href="order_status_histories.html">order_status_histories</a></td><td class="topics">受注ステータス変更履歴</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="quotation_details.html">quotation_details</a></td><td class="topics">見積明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="orders.html">orders</a></td><td class="topics">受注ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="order_details.html">order_details</a></td><td class="topics">受注明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="order_status_histories.html">order_status_histories</a></td><td class="topics">受注ステータス変更履歴</td></tr>
 
         <tr>
           <td class="num" rowspan="3">004<span class="slug">出荷・在庫引当</span></td>
-          <td><a class="row-link" href="shipments.html">shipments</a></td>
+          <td><a class="row-link" target="_blank" href="shipments.html">shipments</a></td>
           <td class="topics">出荷ヘッダ</td>
         </tr>
-        <tr><td><a class="row-link" href="shipment_details.html">shipment_details</a></td><td class="topics">出荷明細</td></tr>
-        <tr><td><a class="row-link" href="inventory_allocations.html">inventory_allocations</a></td><td class="topics">在庫引当</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="shipment_details.html">shipment_details</a></td><td class="topics">出荷明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_allocations.html">inventory_allocations</a></td><td class="topics">在庫引当</td></tr>
 
         <tr>
           <td class="num" rowspan="5">005<span class="slug">請求・入金</span></td>
-          <td><a class="row-link" href="invoices.html">invoices</a></td>
+          <td><a class="row-link" target="_blank" href="invoices.html">invoices</a></td>
           <td class="topics">請求ヘッダ</td>
         </tr>
-        <tr><td><a class="row-link" href="invoice_details.html">invoice_details</a></td><td class="topics">請求明細</td></tr>
-        <tr><td><a class="row-link" href="payments.html">payments</a></td><td class="topics">入金ヘッダ</td></tr>
-        <tr><td><a class="row-link" href="payment_allocations.html">payment_allocations</a></td><td class="topics">入金消込</td></tr>
-        <tr><td><a class="row-link" href="batch_execution_logs.html">batch_execution_logs</a></td><td class="topics">バッチ実行ログ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="invoice_details.html">invoice_details</a></td><td class="topics">請求明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="payments.html">payments</a></td><td class="topics">入金ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="payment_allocations.html">payment_allocations</a></td><td class="topics">入金消込</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="batch_execution_logs.html">batch_execution_logs</a></td><td class="topics">バッチ実行ログ</td></tr>
 
         <tr>
           <td class="num">006<span class="slug">帳票出力</span></td>
-          <td><a class="row-link" href="document_output_histories.html">document_output_histories</a></td>
+          <td><a class="row-link" target="_blank" href="document_output_histories.html">document_output_histories</a></td>
           <td class="topics">帳票出力履歴</td>
         </tr>
 
         <tr>
           <td class="num" rowspan="3">007<span class="slug">承認ワークフロー</span></td>
-          <td><a class="row-link" href="approval_authorities.html">approval_authorities</a></td>
+          <td><a class="row-link" target="_blank" href="approval_authorities.html">approval_authorities</a></td>
           <td class="topics">承認権限マスタ</td>
         </tr>
-        <tr><td><a class="row-link" href="approval_requests.html">approval_requests</a></td><td class="topics">承認依頼</td></tr>
-        <tr><td><a class="row-link" href="approval_histories.html">approval_histories</a></td><td class="topics">承認履歴</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="approval_requests.html">approval_requests</a></td><td class="topics">承認依頼</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="approval_histories.html">approval_histories</a></td><td class="topics">承認履歴</td></tr>
 
         <tr>
           <td class="num">008<span class="slug">マルチ会社応用機能</span></td>
-          <td><a class="row-link" href="inter_company_transactions.html">inter_company_transactions</a></td>
+          <td><a class="row-link" target="_blank" href="inter_company_transactions.html">inter_company_transactions</a></td>
           <td class="topics">会社間取引記録</td>
         </tr>
 
         <tr>
           <td class="num" rowspan="3">009<span class="slug">周辺システム連携スタブ</span></td>
-          <td><a class="row-link" href="journal_entries.html">journal_entries</a></td>
+          <td><a class="row-link" target="_blank" href="journal_entries.html">journal_entries</a></td>
           <td class="topics">仕訳データ（会計連携スタブ）</td>
         </tr>
-        <tr><td><a class="row-link" href="purchase_requests.html">purchase_requests</a></td><td class="topics">仕入発注依頼（仕入連携スタブ）</td></tr>
-        <tr><td><a class="row-link" href="edi_import_logs.html">edi_import_logs</a></td><td class="topics">CSV取込履歴（EDI連携スタブ）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="purchase_requests.html">purchase_requests</a></td><td class="topics">仕入発注依頼（仕入連携スタブ）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="edi_import_logs.html">edi_import_logs</a></td><td class="topics">CSV取込履歴（EDI連携スタブ）</td></tr>
 
         <tr>
           <td class="num">010<span class="slug">レポート・集計</span></td>
-          <td><a class="row-link" href="sales_summary_monthly.html">sales_summary_monthly</a></td>
+          <td><a class="row-link" target="_blank" href="sales_summary_monthly.html">sales_summary_monthly</a></td>
           <td class="topics">売上サマリ（月次事前集計）</td>
         </tr>
       </tbody>

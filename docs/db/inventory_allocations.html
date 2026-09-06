@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 004 出荷・在庫引当</p>
   <h1>inventory_allocations（在庫引当）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫引当ID</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当対象の受注明細（<a href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当元の在庫（<a href="inventories.html">inventories</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当対象の受注明細（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当元の在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
         <tr><td class="col-name">allocated_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>引当数量</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（引当中/引当解除/出荷済消込）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:引当中 / 2:引当解除 / 3:出荷済消込）</td></tr>
         <tr><td class="col-name">allocated_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>引当日時</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
@@ -41,8 +41,8 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="order_details.html">order_details</a>：引当対象の受注明細（多対1）</li>
-      <li><a href="inventories.html">inventories</a>：引当元の在庫（多対1）</li>
+      <li><a target="_blank" href="order_details.html">order_details</a>：引当対象の受注明細（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：引当元の在庫（多対1）</li>
     </ul>
   </section>
 
@@ -63,7 +63,7 @@
       </div>
       <div class="policy-card">
         <div class="label">ステータス遷移</div>
-        <p>「引当中」から、キャンセル等で在庫を戻す場合は「引当解除」、出荷確定した場合は「出荷済消込」へ遷移する。いずれも<a href="inventories.html">inventories</a>側の数量更新と連動する。</p>
+        <p>「引当中」から、キャンセル等で在庫を戻す場合は「引当解除」、出荷確定した場合は「出荷済消込」へ遷移する。いずれも<a target="_blank" href="inventories.html">inventories</a>側の数量更新と連動する。</p>
       </div>
     </div>
   </section>

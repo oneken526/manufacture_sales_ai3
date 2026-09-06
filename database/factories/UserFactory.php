@@ -25,6 +25,9 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            // company_idは002マスタ管理でcompaniesテーブルが作成されるまでの仮値。
+            'company_id' => 1,
+            'is_active' => true,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),

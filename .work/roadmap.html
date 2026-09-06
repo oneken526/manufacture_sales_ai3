@@ -34,12 +34,12 @@
     font-family: monospace;
     color: var(--accent);
     letter-spacing: 0.1em;
-    font-size: 12px;
+    font-size: 15px;
     text-transform: uppercase;
     margin: 0 0 8px;
   }
   header h1 {
-    font-size: 28px;
+    font-size: 35px;
     margin: 0 0 12px;
     letter-spacing: -0.01em;
   }
@@ -57,13 +57,13 @@
     margin-bottom: 48px;
   }
   h2 {
-    font-size: 18px;
+    font-size: 23px;
     border-left: 3px solid var(--accent);
     padding-left: 12px;
     margin-bottom: 16px;
   }
   h3 {
-    font-size: 15px;
+    font-size: 19px;
     color: var(--text);
     margin: 0 0 8px;
   }
@@ -80,7 +80,7 @@
   }
   .policy-card .label {
     font-family: monospace;
-    font-size: 11px;
+    font-size: 14px;
     color: var(--accent);
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -89,7 +89,7 @@
   .policy-card p {
     margin: 0;
     color: var(--text-dim);
-    font-size: 13.5px;
+    font-size: 17px;
   }
   table {
     width: 100%;
@@ -98,7 +98,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
-    font-size: 13.5px;
+    font-size: 17px;
   }
   thead th {
     text-align: left;
@@ -124,7 +124,7 @@
   }
   .slug {
     font-family: monospace;
-    font-size: 12px;
+    font-size: 15px;
     color: var(--text-muted);
     display: block;
     margin-top: 2px;
@@ -134,13 +134,13 @@
   }
   .dep {
     font-family: monospace;
-    font-size: 12px;
+    font-size: 15px;
     color: var(--warn);
     white-space: nowrap;
   }
   .topics {
     color: var(--text-dim);
-    font-size: 12.5px;
+    font-size: 16px;
   }
   ol.rules, ul.rules {
     background: var(--bg-card);
@@ -152,14 +152,14 @@
   ol.rules li, ul.rules li {
     margin-bottom: 10px;
     color: var(--text-dim);
-    font-size: 13.5px;
+    font-size: 17px;
   }
   ol.rules li:last-child, ul.rules li:last-child { margin-bottom: 0; }
   code {
     background: rgba(0,0,0,0.05);
     padding: 1px 6px;
     border-radius: 4px;
-    font-size: 12.5px;
+    font-size: 16px;
     color: var(--ok);
   }
   .note-box {
@@ -168,14 +168,14 @@
     border-radius: 0 6px 6px 0;
     padding: 12px 16px;
     color: var(--text-dim);
-    font-size: 13.5px;
+    font-size: 17px;
     margin-top: 16px;
   }
   footer {
     text-align: center;
     color: var(--text-muted);
     font-family: monospace;
-    font-size: 12px;
+    font-size: 15px;
     padding: 24px;
     border-top: 1px solid var(--border);
   }
@@ -200,7 +200,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">進め方</div>
-        <p>一括設計アプローチ。全11グループの design.html（仕様書） → spec を揃えてから、<code>create-coding-plan-55</code> によるフェーズ実装計画作成・実装に着手する。</p>
+        <p>段階的アプローチ。1機能グループずつ design.html（仕様書） → spec → <code>create-coding-plan-55</code> による実装計画作成 → 実装完了、のサイクルを回してから、依存順で次の機能グループに進む（全グループのspecを先に揃えない）。</p>
       </div>
       <div class="policy-card">
         <div class="label">マルチ会社・拠点対応</div>
@@ -248,7 +248,7 @@
           <td class="num">002<span class="slug">master_data</span></td>
           <td class="group-name">マスタ管理</td>
           <td class="topics">master_data, characters_and_data（各マスタ）, multi_company_site（マスタ共有範囲）</td>
-          <td class="topics">得意先・商品・在庫・価格・担当者・組織マスタのCRUD、company_id/拠点ID付与</td>
+          <td class="topics">得意先・商品・在庫・価格・組織マスタのCRUD、company_id/拠点ID付与（担当者マスタは001実装時にusersへ統合済み）</td>
           <td class="dep">000, 001</td>
         </tr>
         <tr>
@@ -357,9 +357,9 @@
       <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック）と照合し、機能の網羅確認を行う。</li>
       <li>000のdesign.html作成時に、全機能グループ分のテーブルを網羅したDB設計書（<code>docs/db/index.html</code>＋<code>docs/db/{table_name}.html</code>）も合わせて作成する。</li>
       <li>design.htmlが書けたら <code>create-spec-package-55</code> に渡し、橋渡しspec（<code>changes/{NNN}_{YYYYMMDD}/</code>配下）を生成する。</li>
-      <li>順序：000 → 001 → 002 → … → 010 の依存順でdesign.html作成 → spec化を行う。</li>
+      <li>順序：000 → 001 → 002 → … → 010 の依存順で、1グループずつ「design.html作成 → spec化 → coding_plan作成 → 実装完了」のサイクルを回してから次のグループへ進む。</li>
       <li>001以降の各グループのdesign.html作成・実装時に、そのグループが担当するテーブルの詳細が判明した場合は、対応する <code>docs/db/{table_name}.html</code> を更新して最新化する。</li>
-      <li>一括設計アプローチのため、全グループのspecが出そろってから <code>create-coding-plan-55</code> によるフェーズ実装計画作成に進む。</li>
+      <li>各グループのdesign.html・specが完成し次第、そのグループの <code>create-coding-plan-55</code> によるフェーズ実装計画作成・実装に進む（後続グループのspec化を待たない）。</li>
       <li>各specの完了判定は <code>create-spec-package-55</code> のspec品質ゲート（方向性確認サマリ等）に従う。</li>
     </ol>
   </section>
@@ -367,9 +367,9 @@
   <section>
     <h2>次のアクション</h2>
     <ul class="rules">
-      <li>まず <code>docs/spec/000_common_design_base/design.html</code> を作成する（ER図全体・画面パターン規約・金額計算ルール・ステータス表現/排他制御方針を1本の仕様書としてまとめる）。</li>
-      <li>同じタイミングで、全機能グループ分のテーブルを网羅した <code>docs/db/index.html</code>（テーブル一覧）と、テーブルごとの <code>docs/db/{table_name}.html</code> を作成する。</li>
-      <li>design.html作成後、<code>create-spec-package-55</code> で橋渡しspecを生成する。</li>
+      <li>001のspec（<code>docs/spec/001_auth_permission_base/changes/001_20260905/001_2_spec_001_auth_permission_base.md</code>）をもとに <code>create-coding-plan-55</code> でcoding_planを作成する。</li>
+      <li>coding_planに従って001（認証・権限基盤）の実装を完了させる。</li>
+      <li>001の実装完了後、依存順で次の <code>docs/spec/002_master_data/design.html</code> を作成する。</li>
     </ul>
   </section>
 

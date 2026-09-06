@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>inventory_transactions（在庫入出庫履歴）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a href="inventories.html">inventories</a>）</td></tr>
-        <tr><td class="col-name">transaction_type</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（入庫／出庫／引当／引当解除等）</td></tr>
+        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
+        <tr><td class="col-name">transaction_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（1:入庫 / 2:出庫 / 3:引当 / 4:引当解除）</td></tr>
         <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
-        <tr><td class="col-name">reference_type</td><td class="col-type">VARCHAR(50)</td><td></td><td>関連元区分（order／shipment／adjustment等）</td></tr>
+        <tr><td class="col-name">reference_type</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>関連元区分（1:受注(order) / 2:出荷(shipment) / 3:棚卸調整(adjustment)）</td></tr>
         <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td></td><td>関連元ID</td></tr>
         <tr><td class="col-name">occurred_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>発生日時</td></tr>
         <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
@@ -42,7 +42,7 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="inventories.html">inventories</a>：対象在庫（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：対象在庫（多対1）</li>
     </ul>
   </section>
 

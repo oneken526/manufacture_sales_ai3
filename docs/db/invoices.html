@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
   <h1>invoices（請求ヘッダ）</h1>
   <p class="desc">
@@ -28,13 +28,13 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>請求ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">invoice_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>請求番号</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>請求先の得意先（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>請求先の得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
         <tr><td class="col-name">billing_period_from</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>請求対象期間（開始日）＝締め期間</td></tr>
         <tr><td class="col-name">billing_period_to</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>請求対象期間（終了日）＝締め期間</td></tr>
         <tr><td class="col-name">invoice_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>請求日</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（請求済(未入金)/一部入金/入金済）</td></tr>
+        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:請求済(未入金) / 2:一部入金 / 3:入金済）</td></tr>
         <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>請求合計金額</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
         <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
@@ -45,9 +45,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="customers.html">customers</a>：請求先の得意先（多対1）</li>
-      <li><a href="invoice_details.html">invoice_details</a>：請求明細（1対多）</li>
-      <li><a href="payment_allocations.html">payment_allocations</a>：入金消込（1対多）</li>
+      <li><a target="_blank" href="customers.html">customers</a>：請求先の得意先（多対1）</li>
+      <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求明細（1対多）</li>
+      <li><a target="_blank" href="payment_allocations.html">payment_allocations</a>：入金消込（1対多）</li>
     </ul>
   </section>
 
@@ -56,7 +56,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">月次締めバッチによる生成</div>
-        <p>得意先マスタ（<a href="customers.html">customers</a>）の<code>closing_day</code>（締め日）に基づき、未請求の<a href="shipments.html">shipments</a>を集計して月次締めバッチが本テーブルを生成する。</p>
+        <p>得意先マスタ（<a target="_blank" href="customers.html">customers</a>）の<code>closing_day</code>（締め日）に基づき、未請求の<a target="_blank" href="shipments.html">shipments</a>を集計して月次締めバッチが本テーブルを生成する。</p>
       </div>
       <div class="policy-card">
         <div class="label">締め後データの訂正方式</div>
@@ -64,7 +64,7 @@
       </div>
       <div class="policy-card">
         <div class="label">入金状況の反映</div>
-        <p><code>status</code>は<a href="payment_allocations.html">payment_allocations</a>の消込結果に応じて「請求済(未入金)→一部入金→入金済」と更新される。</p>
+        <p><code>status</code>は<a target="_blank" href="payment_allocations.html">payment_allocations</a>の消込結果に応じて「請求済(未入金)→一部入金→入金済」と更新される。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>

@@ -10,7 +10,7 @@
 
 <header>
   <p class="eyebrow">&gt;_ Spec ／ 000 common_design_base</p>
-  <h1>共通設計基盤 仕様書</h1>
+  <h1>000 共通設計基盤 仕様書</h1>
   <p class="desc">
     販売管理アプリの全機能グループ（001〜010）が前提とする、データモデル全体像・画面パターン規約・
     金額計算ルール・ステータス表現/排他制御方針をまとめた仕様書。この文書は
@@ -46,7 +46,7 @@
   <section id="er-diagram">
     <h2>S1. ER図全体像</h2>
     <p style="color:var(--text-dim); font-size:13.5px;">
-      全37テーブルの詳細なカラム定義は <a href="../../db/index.html">docs/db/index.html</a>（テーブル一覧）を正とする。
+      全37テーブルの詳細なカラム定義は <a target="_blank" href="../../db/index.html">docs/db/index.html</a>（テーブル一覧）を正とする。
       ここでは主要テーブル間の関係の全体像のみ示す。
     </p>
 
@@ -219,19 +219,19 @@
       両者は役割が異なるため併用する。<code>deleted_at</code>を付与する対象は以下の通り。
     </p>
     <ul class="rules">
-      <li>マスタ系（12）：<a href="../../db/users.html">users</a>, <a href="../../db/roles.html">roles</a>, <a href="../../db/permissions.html">permissions</a>, <a href="../../db/companies.html">companies</a>, <a href="../../db/offices.html">offices</a>, <a href="../../db/staff.html">staff</a>, <a href="../../db/customers.html">customers</a>, <a href="../../db/customer_delivery_addresses.html">customer_delivery_addresses</a>, <a href="../../db/products.html">products</a>, <a href="../../db/warehouses.html">warehouses</a>, <a href="../../db/inventories.html">inventories</a>, <a href="../../db/prices.html">prices</a></li>
-      <li>伝票ヘッダ系（5）：<a href="../../db/quotations.html">quotations</a>, <a href="../../db/orders.html">orders</a>, <a href="../../db/shipments.html">shipments</a>, <a href="../../db/invoices.html">invoices</a>, <a href="../../db/payments.html">payments</a></li>
+      <li>マスタ系（11）：<a target="_blank" href="../../db/users.html">users</a>（旧staff統合済み）, <a target="_blank" href="../../db/roles.html">roles</a>, <a target="_blank" href="../../db/permissions.html">permissions</a>, <a target="_blank" href="../../db/companies.html">companies</a>, <a target="_blank" href="../../db/offices.html">offices</a>, <a target="_blank" href="../../db/customers.html">customers</a>, <a target="_blank" href="../../db/customer_delivery_addresses.html">customer_delivery_addresses</a>, <a target="_blank" href="../../db/products.html">products</a>, <a target="_blank" href="../../db/warehouses.html">warehouses</a>, <a target="_blank" href="../../db/inventories.html">inventories</a>, <a target="_blank" href="../../db/prices.html">prices</a></li>
+      <li>伝票ヘッダ系（5）：<a target="_blank" href="../../db/quotations.html">quotations</a>, <a target="_blank" href="../../db/orders.html">orders</a>, <a target="_blank" href="../../db/shipments.html">shipments</a>, <a target="_blank" href="../../db/invoices.html">invoices</a>, <a target="_blank" href="../../db/payments.html">payments</a></li>
       <li>対象外：ログ・履歴系テーブル（<code>order_status_histories</code>・<code>inventory_transactions</code>・<code>batch_execution_logs</code>等）、中間テーブル（<code>role_permissions</code>・<code>user_roles</code>）、明細テーブル（<code>quotation_details</code>等、ヘッダの削除に追従する）</li>
     </ul>
 
     <h3>変更履歴テーブル（h_接頭辞）</h3>
     <p style="color:var(--text-dim); font-size:13.5px;">
-      対象は001認証・権限基盤と002マスタ管理のマスタ系13テーブル（<code>inventories</code>を除く）。
+      対象は001認証・権限基盤と002マスタ管理のマスタ系12テーブル（<code>inventories</code>を除く。担当者マスタは001実装時にusersへ統合済み）。
       それぞれ専用の<code>h_{table}</code>テーブルを持ち、<strong>別ファイルは作らず、対象テーブル自身の設計書ページに追記</strong>する。
     </p>
     <ul class="rules">
-      <li>対象：users, roles, permissions, role_permissions, user_roles, companies, offices, staff, customers, customer_delivery_addresses, products, warehouses, prices（計13）</li>
-      <li>汎用カラム構成：<code>id</code>（履歴ID）, <code>{table}_id</code>（対象行への参照）, <code>action</code>（created/updated/deleted、中間テーブルはgranted/revoked）, <code>changed_by</code>（<a href="../../db/users.html">users</a>）, <code>changed_at</code>、および元テーブルの業務カラムを変更時点のスナップショットとして保持する。</li>
+      <li>対象：users, roles, permissions, role_permissions, user_roles, companies, offices, customers, customer_delivery_addresses, products, warehouses, prices（計12）</li>
+      <li>汎用カラム構成：<code>id</code>（履歴ID）, <code>{table}_id</code>（対象行への参照）, <code>action</code>（created/updated/deleted、中間テーブルはgranted/revoked）, <code>changed_by</code>（<a target="_blank" href="../../db/users.html">users</a>）, <code>changed_at</code>、および元テーブルの業務カラムを変更時点のスナップショットとして保持する。</li>
       <li><code>inventories</code>は既に<code>inventory_transactions</code>という専用の増減履歴を持つため、h_テーブルは重複するので対象外とする。</li>
       <li>パスワード等の機微情報はスナップショット対象から除外する（<code>h_users</code>に<code>password</code>は含めない）。</li>
     </ul>
@@ -256,6 +256,8 @@
       <li>楽観ロック（version列）・悲観ロックの具体的な実装（Eloquentでの排他制御方法）は、003・004のcoding_plan作成時に決定する。</li>
       <li>Alpine.jsでの行ごとの状態管理（子コンポーネント的なスコープ分割）・debounce設計の具体的な実装パターンは、003見積・受注管理のcoding_plan作成時に決定する。</li>
       <li>h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_atの共通4〜5カラム＋業務カラムのスナップショット）は13テーブルで完全に同一パターンのため、個別モデルに実装を複製せず、共通のモデルトレイト（例：作成・更新・削除のEloquentモデルイベントをフックする<code>HasHistoryLog</code>）に切り出す。001認証・権限基盤のcoding_plan作成時に実装方式を決定する。カラム追加時の記録漏れを防ぐため、個別実装は避ける。</li>
+      <li>ステータス・種別・アクション等を数値コード化した列（<code>orders.status</code>、<code>h_*.action</code>等）の「番号の意味」は、DB設計書のコメントにのみ記載すると実装側でマジックナンバーが散在するリスクがある。PHPのバックエナム（例：<code>enum OrderStatus: int { case Draft = 1; ... }</code>）で番号の意味を1箇所に集約し、コメントと実装がずれないようにする。各グループのcoding_plan作成時に、対象の列ごとにenumを用意する。</li>
+      <li>当初「担当者マスタ（staff）」を002所有の別テーブルとして設計する想定だったが、<code>users.company_id</code>との二重管理を避けるため、001のフェーズ1実装時に<code>staff</code>を<code>users</code>へ統合した（<code>is_staff</code>フラグで担当者として計上するかどうかを判定）。002以降で「担当者」に言及する際は<code>docs/db/users.html</code>を参照する。</li>
     </ul>
   </section>
 

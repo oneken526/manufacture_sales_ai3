@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
   <h1>customer_delivery_addresses（得意先の納品先）</h1>
   <p class="desc">
@@ -28,7 +28,7 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>納品先ID</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
         <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先名</td></tr>
         <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先住所</td></tr>
         <tr><td class="col-name">is_default</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>既定納品先フラグ</td></tr>
@@ -41,7 +41,7 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="customers.html">customers</a>：得意先（多対1）</li>
+      <li><a target="_blank" href="customers.html">customers</a>：得意先（多対1）</li>
       <li>shipments：出荷先として参照される伝票（1対多）</li>
     </ul>
   </section>
@@ -78,8 +78,8 @@
       <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">customer_delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a href="customer_delivery_addresses.html">customer_delivery_addresses</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">VARCHAR(10)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（created / updated / deleted）</td></tr>
+        <tr><td class="col-name">customer_delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）</td></tr>
+        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
         <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
         <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID</td></tr>

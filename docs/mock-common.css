@@ -1,0 +1,180 @@
+/*
+  画面モック共通CSS。docs/common.css（仕様書・DB設計書等の静的ドキュメント用）とは別に、
+  実際のアプリ画面のモックアップ（docs/spec/{番号}_{slug}/mock/*.html）から読み込む。
+  ボタンの色・コントロールの高さ・タイポグラフィ等は .claude/design-standards.md の規約に従う。
+*/
+
+:root {
+  /* docs/common.cssの--borderより濃い値で上書きする（実画面は視認性を優先するため） */
+  --border: #c0c4cc;
+}
+
+body {
+  background: var(--bg-card);
+}
+
+/* ── ページ全体のレイアウト（左寄せ。max-widthは画面ごとにページ側で指定する） ── */
+.mock-shell {
+  margin: 0;
+  padding: 32px 24px 64px 40px;
+}
+
+.mock-eyebrow {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+
+.mock-h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+/* ── カード ── */
+.mock-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 26px;
+  margin-bottom: 16px;
+}
+
+/* ── ボタン（高さ36px固定。色は.claude/design-standards.mdの一覧に従う） ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  background: none;
+}
+
+.btn-sm {
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.btn-primary { background: var(--accent); color: #ffffff; }
+.btn-secondary { background: #ffffff; color: var(--text-dim); border-color: var(--border); }
+.btn-gray { background: var(--text-dim); color: #ffffff; border-color: var(--text-dim); }
+.btn-orange { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+.btn-green { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+.btn-red { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+.btn-black { background: #111111; color: #ffffff; border-color: #111111; }
+
+/* ── フォーム部品（入力項目の高さ36px固定） ── */
+.field-label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.required-mark {
+  color: var(--danger);
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.field-input,
+.field-select {
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  font-size: 14px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.checkbox-row input {
+  width: 16px;
+  height: 16px;
+}
+
+.checkbox-row label {
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* ── バッジ（高さ28px固定） ── */
+.badge-ok,
+.badge-off {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 10px;
+  line-height: 1;
+  border-radius: 999px;
+}
+
+.badge-ok { background: rgba(13, 148, 136, 0.1); color: var(--ok); }
+.badge-off { background: #eef1f5; color: var(--text-muted); }
+
+/* ── ページネーション ── */
+.pager-link {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.pager-link.current {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── 一覧テーブル（docs/common.cssのtbody tdはvertical-align: topのため、行内を上下中央に上書き） ── */
+tbody td {
+  vertical-align: middle;
+}
+
+/* ── 注記ボックス（モード説明等） ── */
+.mode-note {
+  border-left: 2px solid var(--warn);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0 6px 6px 0;
+  padding: 10px 14px;
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-bottom: 20px;
+}

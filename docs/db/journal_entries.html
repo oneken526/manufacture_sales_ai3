@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 009 周辺システム連携スタブ</p>
   <h1>journal_entries（仕訳データ）</h1>
   <p class="desc">
@@ -28,8 +28,8 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕訳ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">reference_type</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元の種別（invoice/paymentなど）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">reference_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元の種別（1:請求(invoice) / 2:入金(payment)）</td></tr>
         <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元のレコードID（reference_typeと組で参照）</td></tr>
         <tr><td class="col-name">debit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>借方科目</td></tr>
         <tr><td class="col-name">credit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>貸方科目</td></tr>
@@ -43,8 +43,8 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：仕訳の所属会社（多対1）</li>
-      <li><a href="invoices.html">invoices</a> / <a href="payments.html">payments</a>：reference_type/reference_idにより疑似的に参照（外部キー制約なし）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：仕訳の所属会社（多対1）</li>
+      <li><a target="_blank" href="invoices.html">invoices</a> / <a target="_blank" href="payments.html">payments</a>：reference_type/reference_idにより疑似的に参照（外部キー制約なし）</li>
     </ul>
   </section>
 

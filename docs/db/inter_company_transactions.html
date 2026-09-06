@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 008 マルチ会社応用機能</p>
   <h1>inter_company_transactions（会社間取引記録）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社間取引ID</td></tr>
-        <tr><td class="col-name">seller_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷側＝売上計上会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">buyer_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受入側＝仕入計上会社（<a href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する受注（<a href="orders.html">orders</a>、NULL可）</td></tr>
-        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する出荷（<a href="shipments.html">shipments</a>、NULL可）</td></tr>
+        <tr><td class="col-name">seller_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷側＝売上計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">buyer_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受入側＝仕入計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する受注（<a target="_blank" href="orders.html">orders</a>、NULL可）</td></tr>
+        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する出荷（<a target="_blank" href="shipments.html">shipments</a>、NULL可）</td></tr>
         <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引金額</td></tr>
         <tr><td class="col-name">transaction_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引日</td></tr>
         <tr><td class="col-name">is_eliminated</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>連結消去済みフラグ</td></tr>
@@ -43,9 +43,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：売上計上会社／仕入計上会社（多対1、2方向）</li>
-      <li><a href="orders.html">orders</a>：関連する受注（多対1、NULL可）</li>
-      <li><a href="shipments.html">shipments</a>：関連する出荷（多対1、NULL可）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：売上計上会社／仕入計上会社（多対1、2方向）</li>
+      <li><a target="_blank" href="orders.html">orders</a>：関連する受注（多対1、NULL可）</li>
+      <li><a target="_blank" href="shipments.html">shipments</a>：関連する出荷（多対1、NULL可）</li>
     </ul>
   </section>
 
@@ -54,7 +54,7 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">対象取引の判定</div>
-        <p>グループ会社間取引（<a href="customers.html">customers</a>の<code>is_group_company</code>がtrueの得意先が絡む取引）は本テーブルに記録する。通常の対外取引とは区別して管理する。</p>
+        <p>グループ会社間取引（<a target="_blank" href="customers.html">customers</a>の<code>is_group_company</code>がtrueの得意先が絡む取引）は本テーブルに記録する。通常の対外取引とは区別して管理する。</p>
       </div>
       <div class="policy-card">
         <div class="label">二重計上の防止</div>

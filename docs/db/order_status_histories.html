@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
   <h1>order_status_histories（受注ステータス変更履歴）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の受注（<a href="orders.html">orders</a>）</td></tr>
-        <tr><td class="col-name">from_status</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更前ステータス。初回登録時（作成時）はNULL</td></tr>
-        <tr><td class="col-name">to_status</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更後ステータス</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の受注（<a target="_blank" href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">from_status</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更前ステータス（orders.statusと同じ番号体系。1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）。初回登録時（作成時）はNULL</td></tr>
+        <tr><td class="col-name">to_status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更後ステータス（orders.statusと同じ番号体系。1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）</td></tr>
+        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>）</td></tr>
         <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
       </tbody>
     </table>
@@ -40,8 +40,8 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="orders.html">orders</a>：対象の受注（多対1）</li>
-      <li><a href="users.html">users</a>：変更を行ったユーザー（多対1）</li>
+      <li><a target="_blank" href="orders.html">orders</a>：対象の受注（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：変更を行ったユーザー（多対1）</li>
     </ul>
   </section>
 
@@ -54,7 +54,7 @@
       </div>
       <div class="policy-card">
         <div class="label">全遷移の記録</div>
-        <p><a href="orders.html">orders</a>のステータスが変化するたびに、必ず1行を追加する。更新（UPDATE）は行わず、追記のみとすることで監査証跡としての完全性を保つ。</p>
+        <p><a target="_blank" href="orders.html">orders</a>のステータスが変化するたびに、必ず1行を追加する。更新（UPDATE）は行わず、追記のみとすることで監査証跡としての完全性を保つ。</p>
       </div>
       <div class="policy-card">
         <div class="label">初回登録時の扱い</div>

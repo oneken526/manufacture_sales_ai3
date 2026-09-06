@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 007 承認ワークフロー</p>
   <h1>approval_histories（承認履歴）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認履歴ID</td></tr>
-        <tr><td class="col-name">approval_request_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の承認依頼（<a href="approval_requests.html">approval_requests</a>）</td></tr>
+        <tr><td class="col-name">approval_request_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の承認依頼（<a target="_blank" href="approval_requests.html">approval_requests</a>）</td></tr>
         <tr><td class="col-name">level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認段階</td></tr>
-        <tr><td class="col-name">approver_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>承認者（<a href="users.html">users</a>）</td></tr>
-        <tr><td class="col-name">result</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認結果（承認/否認/差し戻し）</td></tr>
+        <tr><td class="col-name">approver_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>承認者（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">result</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認結果（1:承認 / 2:否認 / 3:差し戻し）</td></tr>
         <tr><td class="col-name">comment</td><td class="col-type">VARCHAR(255)</td><td></td><td>コメント（差し戻し理由等）</td></tr>
         <tr><td class="col-name">approved_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認処理日時</td></tr>
       </tbody>
@@ -41,8 +41,8 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="approval_requests.html">approval_requests</a>：対象の承認依頼（多対1）</li>
-      <li><a href="users.html">users</a>：承認処理を行ったユーザー（多対1）</li>
+      <li><a target="_blank" href="approval_requests.html">approval_requests</a>：対象の承認依頼（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：承認処理を行ったユーザー（多対1）</li>
     </ul>
   </section>
 

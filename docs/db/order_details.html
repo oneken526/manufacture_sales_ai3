@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
   <h1>order_details（受注明細）</h1>
   <p class="desc">
@@ -28,9 +28,9 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注明細ID</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受注ヘッダ（<a href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受注ヘッダ（<a target="_blank" href="orders.html">orders</a>）</td></tr>
         <tr><td class="col-name">line_no</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>order_id</code>内で連番）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
         <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注数量</td></tr>
         <tr><td class="col-name">shipped_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）</td></tr>
         <tr><td class="col-name">invoiced_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>請求済数量（まとめ請求分の累計）</td></tr>
@@ -45,11 +45,11 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="orders.html">orders</a>：受注ヘッダ（多対1）</li>
-      <li><a href="products.html">products</a>：商品マスタ（多対1）</li>
-      <li><a href="shipment_details.html">shipment_details</a>：出荷明細（1対多。明細行を参照）</li>
-      <li><a href="inventory_allocations.html">inventory_allocations</a>：在庫引当（1対多。明細行を参照）</li>
-      <li><a href="invoice_details.html">invoice_details</a>：請求明細（1対多。出荷経由で明細行を参照）</li>
+      <li><a target="_blank" href="orders.html">orders</a>：受注ヘッダ（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1）</li>
+      <li><a target="_blank" href="shipment_details.html">shipment_details</a>：出荷明細（1対多。明細行を参照）</li>
+      <li><a target="_blank" href="inventory_allocations.html">inventory_allocations</a>：在庫引当（1対多。明細行を参照）</li>
+      <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求明細（1対多。出荷経由で明細行を参照）</li>
     </ul>
   </section>
 
@@ -62,7 +62,7 @@
       </div>
       <div class="policy-card">
         <div class="label">出荷済数の更新タイミング</div>
-        <p>出荷確定時に、対応する<a href="shipment_details.html">shipment_details</a>の数量を<code>shipped_quantity</code>へ加算する。加算後は<code>quantity</code>を超過しないことを整合性チェックする。</p>
+        <p>出荷確定時に、対応する<a target="_blank" href="shipment_details.html">shipment_details</a>の数量を<code>shipped_quantity</code>へ加算する。加算後は<code>quantity</code>を超過しないことを整合性チェックする。</p>
       </div>
       <div class="policy-card">
         <div class="label">単価のスナップショット</div>

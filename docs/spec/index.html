@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仕様書一覧</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec Index</p>
+  <h1>仕様書一覧</h1>
+  <p class="desc">
+    販売管理アプリの機能グループ（000〜010）ごとの仕様書（design.html）と、そこから生成した橋渡しspecの一覧。
+    グループの分割・依存関係の詳細は <a target="_blank" href="../../.work/roadmap.html">.work/roadmap.html</a> を参照。
+    全テーブルのDB設計書は <a target="_blank" href="../db/index.html">docs/db/index.html</a> から確認できる。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">DB設計書一覧</div>
+        <p>全37テーブルのカラム定義・関連テーブル・業務ルールは <a target="_blank" href="../db/index.html">docs/db/index.html</a> にまとめている。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">保守・改修ガイドライン</div>
+        <p>既存実装への変更時に参照する開発プロセス規約は <a target="_blank" href="../maintenance-guidelines.md">docs/maintenance-guidelines.md</a>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>グループ名</th>
+          <th>ステータス</th>
+          <th>仕様書（design.html）</th>
+          <th>橋渡しspec</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">000<span class="slug">common_design_base</span></td>
+          <td class="group-name">共通設計基盤</td>
+          <td><span class="badge badge-done">作成済み</span></td>
+          <td><a class="row-link" target="_blank" href="000_common_design_base/design.html">design.html</a></td>
+          <td><a class="row-link" target="_blank" href="000_common_design_base/changes/001_20260905/001_2_spec_000_common_design_base.md">spec</a></td>
+        </tr>
+        <tr>
+          <td class="num">001<span class="slug">auth_permission_base</span></td>
+          <td class="group-name">認証・権限基盤</td>
+          <td><span class="badge badge-done">作成済み</span></td>
+          <td><a class="row-link" target="_blank" href="001_auth_permission_base/design.html">design.html</a></td>
+          <td><a class="row-link" target="_blank" href="001_auth_permission_base/changes/001_20260905/001_2_spec_001_auth_permission_base.md">spec</a></td>
+        </tr>
+        <tr>
+          <td class="num">002<span class="slug">master_data</span></td>
+          <td class="group-name">マスタ管理</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">003<span class="slug">quotation_order</span></td>
+          <td class="group-name">見積・受注管理</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">004<span class="slug">shipment_allocation</span></td>
+          <td class="group-name">出荷・在庫引当</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">005<span class="slug">invoice_payment</span></td>
+          <td class="group-name">請求・入金</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">006<span class="slug">report_output</span></td>
+          <td class="group-name">帳票出力</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">007<span class="slug">approval_workflow</span></td>
+          <td class="group-name">承認ワークフロー</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">008<span class="slug">multi_company_ops</span></td>
+          <td class="group-name">マルチ会社応用機能</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">009<span class="slug">external_integration_stub</span></td>
+          <td class="group-name">周辺システム連携スタブ</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+        <tr>
+          <td class="num">010<span class="slug">report_aggregation</span></td>
+          <td class="group-name">レポート・集計</td>
+          <td class="topics">未作成</td>
+          <td class="topics">—</td>
+          <td class="topics">—</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      「ステータス」は仕様書（design.html）の作成有無を示す。coding_plan・実装の進捗はこの一覧には含まない。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書一覧 ／ 更新日: 2026-09-05
+</footer>
+
+</body>
+</html>

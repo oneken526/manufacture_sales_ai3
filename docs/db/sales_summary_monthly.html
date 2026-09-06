@@ -9,7 +9,7 @@
 <body>
 
 <header>
-  <a class="back-link" href="index.html">&larr; テーブル一覧に戻る</a>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
   <p class="eyebrow">&gt;_ DB Design ／ 010 レポート・集計</p>
   <h1>sales_summary_monthly（売上サマリ）</h1>
   <p class="desc">
@@ -28,10 +28,10 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>売上サマリID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">year_month</td><td class="col-type">CHAR(7)</td><td><span class="badge badge-req">NOT NULL</span></td><td>集計対象年月（YYYY-MM形式）</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a href="customers.html">customers</a>、NULL可＝得意先横断の集計行）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a href="products.html">products</a>、NULL可＝商品横断の集計行）</td></tr>
+        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>、NULL可＝得意先横断の集計行）</td></tr>
+        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>、NULL可＝商品横断の集計行）</td></tr>
         <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上金額合計</td></tr>
         <tr><td class="col-name">total_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上数量合計</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -43,9 +43,9 @@
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li><a href="companies.html">companies</a>：集計対象の会社（多対1）</li>
-      <li><a href="customers.html">customers</a>：集計対象の得意先（多対1、NULL可）</li>
-      <li><a href="products.html">products</a>：集計対象の商品（多対1、NULL可）</li>
+      <li><a target="_blank" href="companies.html">companies</a>：集計対象の会社（多対1）</li>
+      <li><a target="_blank" href="customers.html">customers</a>：集計対象の得意先（多対1、NULL可）</li>
+      <li><a target="_blank" href="products.html">products</a>：集計対象の商品（多対1、NULL可）</li>
     </ul>
   </section>
 
