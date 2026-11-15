@@ -338,14 +338,19 @@
       <div class="policy-card">
         <div class="label">仕様書の形式</div>
         <p>各機能グループの仕様書は、rawメモではなく<strong>実装に落ちる粒度までまとめたHTML</strong>（<code>docs/spec/{番号}_{slug}/design.html</code>）として直接作成する。学習資料やこのロードマップと同じ見た目のページとして仕上げる。</p>
+        <p style="margin-top:10px;"><strong>画面が多いグループは機能別にファイルを分割する</strong>（003で採用）。<code>design.html</code> を<strong>総覧</strong>（対象範囲・決定事項サマリ・画面をまたぐ共通ルール・付録の決定記録）とし、機能ごとに <code>design_{機能}.html</code> を置いて<strong>画面項目と操作（押したら何が起きるか）</strong>を書く。分割したファイルも含めて<strong>全ファイルで1つの正本</strong>であり、spec化・coding_plan作成・レビューでは総覧に記載されたファイル一覧をすべて読む。総覧の冒頭に構成ファイルの一覧を必ず置くこと。</p>
       </div>
       <div class="policy-card">
         <div class="label">spec化の方法</div>
-        <p><code>create-spec-package-55</code> にdesign.htmlを渡すと「変更設計書モード」として認識され、raw作成や重い再調査を省略し、design.htmlを正本として指す橋渡しspecを自動生成する。</p>
+        <p><code>create-spec-package-55</code> にdesign.htmlを渡すと「変更設計書モード」として認識され、raw作成や重い再調査を省略し、design.htmlを正本として指す橋渡しspecを自動生成する。<strong>機能別に分割している場合は、総覧の構成ファイル一覧にある全ファイルを正本として扱う</strong>。</p>
       </div>
       <div class="policy-card">
         <div class="label">spec出力先</div>
         <p>橋渡しspecは <code>docs/spec/{番号}_{slug}/changes/{NNN}_{YYYYMMDD}/{NNN}_2_spec_{slug}.md</code> に自動生成される（55番台スキルの変更設計書モードの命名規則に準拠）。design.html自体は移動・複製されない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">学習資料照合結果の記録先</div>
+        <p>design.html作成時に行う学習資料との照合結果は、design.htmlと同階層の <code>docs/spec/{番号}_{slug}/coverage_check.md</code> に記録する（design.html本体・spec・coding_planには記載しない）。照合はdesign.html作成時のみ行い、spec化・coding_plan作成時には再照合しない。</p>
       </div>
     </div>
   </section>
@@ -353,23 +358,26 @@
   <section>
     <h2>進行ルール</h2>
     <ol class="rules">
-      <li>各機能グループについて、まず <code>docs/spec/{番号}_{slug}/design.html</code> を仕様書として作成する（例：<code>docs/spec/000_common_design_base/design.html</code>）。</li>
-      <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック）と照合し、機能の網羅確認を行う。</li>
+      <li>各機能グループについて、まず <code>docs/spec/{番号}_{slug}/design.html</code> を仕様書として作成する（例：<code>docs/spec/000_common_design_base/design.html</code>）。<strong>着手前に <code>docs/spec/handover/{番号}_{slug}/</code> を開き、先行グループからの申し送りを確認してdesign.htmlへ取り込む</strong>（フォルダが空なら申し送りなし。詳細は進行ルール9）。</li>
+      <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック）と照合し、機能の網羅確認を行う。結果は <code>docs/spec/{番号}_{slug}/coverage_check.md</code> に記録する（新規作成、または既存を更新）。</li>
       <li>000のdesign.html作成時に、全機能グループ分のテーブルを網羅したDB設計書（<code>docs/db/index.html</code>＋<code>docs/db/{table_name}.html</code>）も合わせて作成する。</li>
-      <li>design.htmlが書けたら <code>create-spec-package-55</code> に渡し、橋渡しspec（<code>changes/{NNN}_{YYYYMMDD}/</code>配下）を生成する。</li>
+      <li>design.htmlが書けたら <code>create-spec-package-55</code> に渡し、橋渡しspec（<code>changes/{NNN}_{YYYYMMDD}/</code>配下）を生成する。生成されたspecには <code>先行グループからの申し送り</code> 節が必須で含まれる。<strong>該当が無い場合も「なし」と明記されていること</strong>を確認する（空欄のままはspec未完成。進行ルール9）。</li>
       <li>順序：000 → 001 → 002 → … → 010 の依存順で、1グループずつ「design.html作成 → spec化 → coding_plan作成 → 実装完了」のサイクルを回してから次のグループへ進む。</li>
       <li>001以降の各グループのdesign.html作成・実装時に、そのグループが担当するテーブルの詳細が判明した場合は、対応する <code>docs/db/{table_name}.html</code> を更新して最新化する。</li>
       <li>各グループのdesign.html・specが完成し次第、そのグループの <code>create-coding-plan-55</code> によるフェーズ実装計画作成・実装に進む（後続グループのspec化を待たない）。</li>
       <li>各specの完了判定は <code>create-spec-package-55</code> のspec品質ゲート（方向性確認サマリ等）に従う。</li>
+      <li><strong>先行グループからの申し送りは <code>docs/spec/handover/{NNN}_{slug}/</code> に、受け取るグループ別で積む</strong>（申し送り1件＝1ファイル。運用は <code>docs/spec/handover/README.md</code>）。「そのグループでは実装できないが後続で必ず対応が必要な論点」が確定したら、<strong>出す側が受け取るグループのフォルダへファイルを追加する</strong>（宛先が複数ある場合は担当分へ分解して別ファイルで書き、受け取る側に判断させない）。design.html / spec を作る側は<strong>自グループのフォルダを必ず確認する</strong>（見るのは自グループのフォルダだけでよく、先行グループのissuesを漁る必要はない）。<code>create-spec-package-55</code> が作るspecには <code>先行グループからの申し送り</code> 節が必須で含まれ、該当が無い場合も「なし」と明記しないとspec完成扱いにならないため、確認漏れが節の空欄として表面化する。取り込んだファイルは <code>状態</code> を <code>取込済み（日付 / 反映先）</code> へ更新し（削除はしない）、元issueの<code>結論</code>にも対応先を追記して二重対応を防ぐ。</li>
     </ol>
   </section>
 
   <section>
     <h2>次のアクション</h2>
     <ul class="rules">
-      <li>001のspec（<code>docs/spec/001_auth_permission_base/changes/001_20260905/001_2_spec_001_auth_permission_base.md</code>）をもとに <code>create-coding-plan-55</code> でcoding_planを作成する。</li>
-      <li>coding_planに従って001（認証・権限基盤）の実装を完了させる。</li>
-      <li>001の実装完了後、依存順で次の <code>docs/spec/002_master_data/design.html</code> を作成する。</li>
+      <li><strong>現在地</strong>：000・001・<strong>002（マスタ管理）は完了</strong>（フェーズ1〜5の実装、レビュー指摘RQ-1〜RQ-8の解消、フェーズ6の仕様書同期まで済み）。<strong>003（見積・受注管理）はdesign.html一式が完成</strong>し、不明点12件すべてがユーザー確認済みで確定している。</li>
+      <li>003の仕様書は<strong>機能別に4ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール・決定の記録D1〜D12）／<code>design_quotation.html</code>（見積）／<code>design_order.html</code>（受注）／<code>design_conversion.html</code>（見積→受注変換）。学習資料との照合結果は <code>coverage_check.md</code>。</li>
+      <li>003の申し送りは処理済み：受け取った3件（002 Q1／単価決定ロジック／与信チェック）を取込済みに更新し、<strong>後続へ7件</strong>を新規に出した（004へ4件・005へ1件・006へ1件・007へ1件）。</li>
+      <li><strong>次の作業</strong>：<code>create-spec-package-55</code> に003のdesign.htmlを渡して橋渡しspecを生成する（<strong>総覧の構成ファイル一覧にある4ファイルすべてを正本として読む</strong>）。その後 <code>create-coding-plan-55</code> でフェーズ実装計画を作成する。</li>
+      <li>003の実装で<strong>001・002の既存コードに手を入れる</strong>箇所がある（検索パネルの共通部品化による9画面の置き換え、参照件数チェックの共通化による4箇所の書き換え）。002の動作確認と並行しているため、<strong>003の実装完了後にデグレ確認の再テストを行う</strong>前提で計画する。</li>
     </ul>
   </section>
 
