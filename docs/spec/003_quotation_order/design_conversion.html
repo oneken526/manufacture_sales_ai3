@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>003 見積→受注変換 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 003 quotation_order ／ 見積→受注変換</p>
+  <h1>見積→受注変換 画面仕様</h1>
+  <p class="desc">
+    提示済の見積を受注に変える操作について、<strong>変換できる条件・画面の項目・どのカラムがどう更新されるか</strong>を定める。
+    見積は「提案」、受注は「契約」であり、この操作が両者の境目になる。
+    画面をまたぐ規則は<a target="_blank" href="design.html">総覧（design.html）</a>の共通ルールに置き、ここでは参照する。
+  </p>
+</header>
+
+<main>
+
+  <section id="entry">
+    <h2>基本情報</h2>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">入口</td><td><a target="_blank" href="design_quotation.html#quotation-show">見積詳細</a>の「受注へ変換」ボタン</td></tr>
+        <tr><td class="col-main">ルート（確認画面）</td><td><code>GET /quotations/{quotation}/convert</code> → <code>quotations.convert</code></td></tr>
+        <tr><td class="col-main">ルート（実行）</td><td><code>POST /quotations/{quotation}/convert</code> → <code>quotations.convert.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/quotations/convert.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>quotation.view</code> ＋ <code>order.create</code>（<strong>変換専用の権限は作らない</strong>。共通ルール S10）</td></tr>
+        <tr><td class="col-main">他社データ</td><td>他社の見積IDを指定された場合は<strong>404</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>変換できる条件</h3>
+    <table>
+      <thead><tr><th>条件</th><th>対象カラム</th><th>満たさない場合</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">ステータスが<strong>2（提示済）</strong>であること</td><td><code>quotations.status</code></td>
+          <td>ボタンを表示しない。1（作成中）は「まず提示してください」、3（受注確定）は既に変換済み、4（失注）は対象外</td>
+        </tr>
+        <tr>
+          <td class="col-main"><strong>有効期限が本日以降</strong>であること</td><td><code>quotations.valid_until</code></td>
+          <td>ボタンを表示しない。直接リクエストされた場合は<strong>何も作成せず</strong>「有効期限が切れています。有効期限を延長して再提示してください。」と案内して見積詳細へ戻す</td>
+        </tr>
+        <tr>
+          <td class="col-main">まだ受注へ変換されていないこと</td><td><code>quotations.status</code></td>
+          <td>変換するとステータスが3（受注確定）になるため、条件（2（提示済）であること）を自然に満たさなくなる</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>有効期限切れを変換できないのは、価格条件が古くなっている可能性があるため。</strong>
+      期限切れの見積を受注にしたい場合は、<strong>有効期限を延長して再提示する</strong>（見積詳細で「作成中へ戻す」→ 編集で有効期限を更新 → 「提示」。提示済の見積は編集できないため、2026-11-03 に手順を改訂）という運用にする。再提示で提示版数が上がる。
+      <strong>画面のボタンの出し分けとサーバー側の確認は必ず同じ条件にする</strong>。
+    </div>
+  </section>
+
+  <section id="convert-screen">
+    <h2>変換画面</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      受注には見積に無い項目（受注日・納期・納品先）があるため、<strong>それらを入力する確認画面</strong>を挟んでから受注を作る。
+    </p>
+
+    <h3>画面項目（入力するもの）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">受注日</td><td><code>order_date</code></td><td><code>orders.order_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付</td></tr>
+        <tr>
+          <td class="col-main">納期</td><td><code>delivery_date</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>○</td><td>空</td>
+          <td>日付／<strong>受注日以降</strong></td>
+        </tr>
+        <tr>
+          <td class="col-main">納品先</td><td><code>delivery_address_id</code></td><td><code>orders.delivery_address_id</code></td><td>選択</td><td>—</td>
+          <td><strong>見積の得意先の既定納品先</strong>（あれば）</td>
+          <td>空、または<strong>見積の得意先に紐づく納品先のID</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>選択肢</h3>
+    <table>
+      <thead><tr><th>項目</th><th>選択肢の範囲</th><th>並び順</th><th>編集時の扱い</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">納品先</td><td><strong>見積の得意先に紐づく納品先</strong>（得意先を経由して取得する）</td>
+          <td><strong>既定納品先を先頭</strong>、以降は登録順</td><td>—（この画面では得意先を変更できない）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>画面項目（確認のために表示するだけのもの）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">変換元の見積番号</td><td><code>quotations.quotation_no</code></td><td>見積詳細へのリンク</td></tr>
+        <tr><td class="col-main">得意先・担当者</td><td><code>quotations.customer_id</code><br><code>quotations.staff_id</code></td><td>見積の値をそのまま表示（<strong>変更させない</strong>）</td></tr>
+        <tr><td class="col-main">明細一覧</td><td><code>quotation_details</code> の各列</td><td>区分・商品・品名・数量・単位・単価・行値引き・金額・税区分を表示（<strong>変更させない</strong>）。値引き行・備考行も見積と同じ見え方で並べる（共通ルール S3）</td></tr>
+        <tr><td class="col-main">金額サマリ</td><td><code>quotations.subtotal_amount</code><br><code>quotations.tax_amount</code><br><code>quotations.total_amount</code></td><td>税抜合計・税率ごとの内訳・消費税額・税込合計</td></tr>
+        <tr>
+          <td class="col-main">与信の状況</td><td><code>customers.credit_limit</code><br><code>quotations.total_amount</code></td>
+          <td><strong>得意先の与信限度額・現在の使用額・今回の受注額</strong>。超過する場合は超過額も示す（共通ルール S7）</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>見積の内容（得意先・担当者・明細）はこの画面で変更できない。</strong>
+      内容を変える必要がある場合は<strong>いったん見積へ戻って編集し、あらためて変換する</strong>。
+      変換画面で明細を編集できるようにすると「得意先へ提示した見積」と「受注の内容」が無言で食い違うため。
+    </div>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">受注を作成する</td><td>常時</td>
+          <td>
+            次の順で処理する。<strong>すべて同一トランザクション</strong>で行い、途中で失敗した場合は<strong>見積のステータスも元に戻す</strong>（何も作成されていない状態にする）。
+            <ol class="rules" style="margin-top:8px;">
+              <li><strong>変換条件の再確認</strong>（ステータスが2（提示済）・有効期限が本日以降）。画面を表示した後に条件が変わっている場合に備える</li>
+              <li><strong>見積の競合確認</strong>：画面を開いた時点の <code>quotations.version</code> と一致すること（共通ルール S6）。<strong>判定は手順7の見積のステータス更新（<code>UPDATE ... WHERE id = ? AND version = ?</code> の1文）で行う</strong>。比較と更新の間に割り込まれないよう、取得して比較する方式は採らない。不一致なら作成した受注ごと巻き戻すため、結果は「何も作成されていない状態」になる</li>
+              <li><strong>与信チェック</strong>（共通ルール S7）。超過していても<strong>止めずに警告を表示し、超過額を記録</strong>する</li>
+              <li><strong>受注番号を採番</strong>する。番号が他の登録と重複した場合はやり直さず、全体を巻き戻す（この経路ではリトライが効かないため。共通ルール S2）</li>
+              <li><strong>受注ヘッダと明細を作成</strong>する（下の<a href="#carry-over">更新するカラム</a>のとおり）</li>
+              <li><strong>ステータス履歴の1行目を追記</strong>する</li>
+              <li><strong>見積のステータスを3（受注確定）へ更新</strong>する。ここで手順2の競合を検知した場合は、手順4〜6で作成した受注・明細・履歴も含めて全体を巻き戻す</li>
+            </ol>
+          </td>
+          <td><strong>作成された受注詳細</strong>へ移動し「見積から受注を作成しました。」（超過時は警告も表示）</td>
+        </tr>
+        <tr>
+          <td class="col-main">受注を作成する（入力エラー）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>変換画面へ戻り、入力値を保持してエラーを表示</td>
+        </tr>
+        <tr>
+          <td class="col-main">受注を作成する（条件不成立・競合・受注番号の重複）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>見積詳細へ戻り、理由を示すエラーを表示（受注番号の重複は「もう一度変換してください」と案内する）</td>
+        </tr>
+        <tr><td class="col-main">戻る</td><td>常時</td><td>何も作成・更新しない</td><td>見積詳細</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>変換直後の受注は「作成中」である。</strong> 変換と受注確定は別の操作で、受注を確定させるには受注詳細で「受注確定」を押す。
+      変換の時点でも与信チェックを行うのは、超過に気づかないまま受注を作ってしまうのを防ぐため。
+    </div>
+  </section>
+
+  <section id="carry-over">
+    <h2>変換で更新するカラム</h2>
+
+    <h3>受注ヘッダ（新しく作成する）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>orders.company_id</code></td><td>ログインユーザーの会社ID</td></tr>
+        <tr><td class="col-main"><code>orders.order_no</code></td><td><strong>同一会社・同一年月の最大番号 ＋ 1</strong>（<code>SO</code> ＋ 年月6桁 ＋ 連番4桁。共通ルール S2）</td></tr>
+        <tr><td class="col-main"><code>orders.quotation_id</code></td><td><strong>変換元の見積のID</strong></td></tr>
+        <tr><td class="col-main"><code>orders.customer_id</code><br><code>orders.staff_id</code></td><td><strong>見積の値をコピー</strong></td></tr>
+        <tr><td class="col-main"><code>orders.order_date</code><br><code>orders.delivery_date</code><br><code>orders.delivery_address_id</code></td><td><strong>変換画面での入力値</strong></td></tr>
+        <tr><td class="col-main"><code>orders.status</code></td><td><strong>1（作成中）</strong></td></tr>
+        <tr><td class="col-main"><code>orders.subtotal_amount</code><br><code>orders.tax_amount</code><br><code>orders.total_amount</code></td><td><strong>見積のヘッダ金額をコピー</strong>（明細をそのままコピーするため、計算し直しても同じ値になる。同一であることを明示的に保証する）</td></tr>
+        <tr><td class="col-main"><code>orders.credit_exceeded_amount</code></td><td><strong>超過していればその額</strong>。超過していない場合と与信限度額が0（未設定）の場合は<strong>空</strong></td></tr>
+        <tr><td class="col-main"><code>orders.version</code></td><td><strong>1</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>受注明細（見積明細の行数ぶん作成する）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>order_details.order_id</code></td><td>作成した受注ヘッダのID</td></tr>
+        <tr>
+          <td class="col-main"><code>order_details.line_no</code><br><code>order_details.detail_type</code><br><code>order_details.product_id</code><br><code>order_details.product_name</code><br><code>order_details.unit</code><br><code>order_details.quantity</code><br><code>order_details.unit_price</code><br><code>order_details.discount_amount</code><br><code>order_details.tax_category</code><br><code>order_details.tax_rate</code><br><code>order_details.amount</code></td>
+          <td><strong>見積明細の同じカラムをそのままコピー</strong>する。<strong>単価も税率も取り直さない</strong>（下記参照）。<strong>区分もそのまま引き継ぐ</strong>ため、値引き行・備考行は受注でも同じ区分で残る</td>
+        </tr>
+        <tr><td class="col-main"><code>order_details.shipped_quantity</code><br><code>order_details.invoiced_quantity</code></td><td>いずれも<strong>0</strong>（区分2（値引き）・区分3（備考）の行は出荷の対象外のため、004以降も0のまま）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ステータス履歴（1行追記する）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>order_status_histories.order_id</code></td><td>作成した受注のID</td></tr>
+        <tr><td class="col-main"><code>order_status_histories.from_status</code></td><td><strong>空</strong>（新規作成のため）</td></tr>
+        <tr><td class="col-main"><code>order_status_histories.to_status</code></td><td><strong>1（作成中）</strong></td></tr>
+        <tr><td class="col-main"><code>order_status_histories.changed_by</code></td><td>操作したユーザー</td></tr>
+        <tr><td class="col-main"><code>order_status_histories.changed_at</code></td><td>操作日時</td></tr>
+      </tbody>
+    </table>
+
+    <h3>見積（更新する）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>quotations.status</code></td><td><strong>2（提示済）→ 3（受注確定）</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.version</code></td><td><strong>現在値 ＋ 1</strong></td></tr>
+        <tr><td class="col-main">上記以外</td><td><strong>変更しない</strong>（提示日・提示版数・明細・金額はそのまま残す）</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>単価と税率を取り直さない理由。</strong> 得意先へ提示した金額で契約が成立するため、価格が変わっていても<strong>提示額を優先する</strong>。
+      受注日が見積日と異なっても、単価・税率は見積時点の値のままになる。
+    </div>
+  </section>
+
+  <section id="split-order">
+    <h2>1つの見積から作れる受注は1件</h2>
+    <ul class="rules">
+      <li>変換すると見積のステータスが3（受注確定）になり、再変換の条件（2（提示済）であること）を満たさなくなるため、<strong>1つの見積から作れる受注は1件</strong>になる。</li>
+      <li><strong>分割受注（1つの見積を複数回に分けて受注する運用）は003では実装しない</strong>（付録D9）。DB設計書上は見積と受注が1対多の構造になっているが、運用としては1件に限る。</li>
+      <li><strong>分割が必要な場合は<a target="_blank" href="design_quotation.html#quotation-duplicate">見積の複製</a>で対応する</strong>。内容をコピーした見積を作り、それぞれ数量を調整してから受注へ変換する。</li>
+      <li>分割受注を正面から実装する場合に必要になるもの：<strong>見積明細に受注済数量の列</strong>、<strong>見積ステータスに「一部受注」</strong>、<strong>変換画面で明細ごとの受注数を指定させる仕組み</strong>、<strong>残数の管理と全量受注時の自動遷移</strong>。設計の複雑さが1段上がり、DB設計書の変更を伴う。対象業務で分割発注が日常的に発生する場合はこの方式への変更を検討する。</li>
+    </ul>
+  </section>
+
+  <section id="direct-order">
+    <h2>見積を経ない受注（直接受注）</h2>
+    <ul class="rules">
+      <li>すべての受注が見積を経由するとは限らない。常連の得意先からの定型的な注文など、<strong>見積を作らずに受注を起票する運用</strong>に対応する（学習資料の「見積→受注の関連はオプショナル」）。</li>
+      <li>直接受注は<a target="_blank" href="design_order.html#order-form">受注入力フォーム</a>の新規作成から行い、<code>orders.quotation_id</code> が<strong>空</strong>の受注として作成される。</li>
+      <li>単価は<strong>受注日を対象日として価格から取得する</strong>（変換の場合と違い、参照する見積が無いため）。</li>
+    </ul>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この操作での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#document-number">S2 伝票番号の採番</a></td><td><code>SO</code>＋年月＋連番4桁</td><td>変換時に受注番号を採番</td></tr>
+        <tr><td><a target="_blank" href="design.html#amount-calculation">S3 金額計算</a></td><td>計算順序・スナップショット</td><td>金額の引き継ぎ（取り直さない）</td></tr>
+        <tr><td><a target="_blank" href="design.html#status-management">S4 ステータスと遷移</a></td><td>見積 2（提示済）→3（受注確定）、受注の履歴1行目</td><td>変換時の状態変更と履歴記録</td></tr>
+        <tr><td><a target="_blank" href="design.html#locking">S6 排他制御</a></td><td>競合検知</td><td>変換時に見積の競合を確認</td></tr>
+        <tr><td><a target="_blank" href="design.html#credit-check">S7 与信チェック</a></td><td>使用額の定義、超過時の記録</td><td>変換時のチェックと警告表示、超過額の記録</td></tr>
+        <tr><td><a target="_blank" href="design.html#permissions">S10 権限</a></td><td><code>quotation.view</code> ＋ <code>order.create</code></td><td>変換操作の可否</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 003_quotation_order ／ 見積→受注変換 画面仕様
+</footer>
+
+</body>
+</html>

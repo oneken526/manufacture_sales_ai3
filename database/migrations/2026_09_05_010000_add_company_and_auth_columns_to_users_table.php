@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             // companiesテーブルは002マスタ管理で作成されるため、FK制約は002実装時に追加する。
-            $table->unsignedBigInteger('company_id')->after('id');
+            $table->unsignedBigInteger('company_id')->after('id')->comment('会社ID');
             // staffテーブルも002マスタ管理で作成されるため、FK制約は002実装時に追加する。
             $table->unsignedBigInteger('staff_id')->nullable()->after('company_id');
-            $table->boolean('is_active')->default(true)->after('password');
+            $table->boolean('is_active')->default(true)->after('password')->comment('退職フラグ');
             $table->softDeletes();
 
             $table->index('company_id');

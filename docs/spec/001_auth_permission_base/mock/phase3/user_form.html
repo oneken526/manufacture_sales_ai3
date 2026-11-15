@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>モック／ユーザー詳細・入力フォーム</title>
-<link href="../../../common.css" rel="stylesheet">
-<link href="../../../mock-common.css" rel="stylesheet">
+<link href="../../../../common.css" rel="stylesheet">
+<link href="../../../../mock-common.css" rel="stylesheet">
 <style>
   /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
   .mock-shell { max-width: 860px; }
@@ -78,13 +78,13 @@
       <div>
         <label class="field-label">状態</label>
         <div style="display: flex; gap: 16px;">
-          <div class="checkbox-row"><input type="radio" name="active" checked><label>有効</label></div>
-          <div class="checkbox-row"><input type="radio" name="active"><label>無効</label></div>
+          <label class="checkbox-row"><input type="radio" name="active" checked>有効</label>
+          <label class="checkbox-row"><input type="radio" name="active">無効</label>
         </div>
       </div>
       <div>
         <label class="field-label">担当者としての計上</label>
-        <div class="checkbox-row"><input type="checkbox" checked><label>担当者として計上する（見積書・受注書等の担当者候補になる）</label></div>
+        <label class="checkbox-row"><input type="checkbox" checked>担当者として計上する（見積書・受注書等の担当者候補になる）</label>
       </div>
     </div>
   </div>
@@ -92,9 +92,9 @@
   <div class="mock-card" style="margin-bottom: 24px;">
     <p class="section-title">割り当てロール（複数選択可）</p>
     <div style="display: flex; flex-wrap: wrap; gap: 16px;">
-      <div class="checkbox-row"><input type="checkbox" checked><label>システム管理者</label></div>
-      <div class="checkbox-row"><input type="checkbox"><label>営業マネージャー</label></div>
-      <div class="checkbox-row"><input type="checkbox"><label>営業担当</label></div>
+      <label class="checkbox-row"><input type="checkbox" checked>システム管理者</label>
+      <label class="checkbox-row"><input type="checkbox">営業マネージャー</label>
+      <label class="checkbox-row"><input type="checkbox">営業担当</label>
     </div>
   </div>
 

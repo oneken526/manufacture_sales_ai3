@@ -20,7 +20,9 @@ class RolePermission extends Pivot
 
     protected $table = 'role_permissions';
 
-    public $timestamps = false;
+    // role_permissions/user_rolesはcreated_atのみを持ちupdated_at列が無いため、
+    // UPDATED_ATをnullにしてcreated_atだけを自動設定させる。
+    const UPDATED_AT = null;
 
     protected $fillable = [
         'role_id',

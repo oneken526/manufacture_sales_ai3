@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PasswordResetLinkController extends Controller
@@ -21,16 +20,12 @@ class PasswordResetLinkController extends Controller
         $request->validate(['email' => ['required', 'email']]);
 
         // is_active=falseのユーザーには送らない（ログイン不可のアカウントを復旧させないため）。
-        $status = Password::sendResetLink(
+        Password::sendResetLink(
             $request->only('email') + ['is_active' => true]
         );
 
-        if ($status !== Password::RESET_LINK_SENT) {
-            throw ValidationException::withMessages([
-                'email' => trans($status),
-            ]);
-        }
-
-        return back()->with('status', trans($status));
+        // 送信結果は画面に出し分けない。「ユーザーが見つかりません」「送信制限中」のいずれも
+        // アカウントの存在・在籍状況を判別する手がかりになるため、成否にかかわらず同じ文言を返す。
+        return back()->with('status', trans('passwords.sent'));
     }
 }

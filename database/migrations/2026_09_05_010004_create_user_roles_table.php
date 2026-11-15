@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('user_roles', function (Blueprint $table) {
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('role_id')->constrained('roles')->cascadeOnDelete();
-            $table->timestamp('created_at')->nullable();
+            $table->foreignId('user_id')->comment('ユーザーID')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('role_id')->comment('ロールID')->constrained('roles')->cascadeOnDelete();
+            $table->timestamp('created_at')->nullable()->comment('作成日時');
 
             $table->primary(['user_id', 'role_id']);
         });

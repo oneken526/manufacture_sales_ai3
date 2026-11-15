@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>003 見積・受注管理 仕様書（総覧）</title>
+<link href="../../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 003 quotation_order</p>
+  <h1>003 見積・受注管理 仕様書（総覧）</h1>
+  <p class="desc">
+    販売管理の中核となる伝票——見積と受注——を作る最初の機能グループ。
+    <a target="_blank" href="../002_master_data/design.html">002マスタ管理</a>で整えた得意先・商品・価格を「使う側」として、
+    <a target="_blank" href="../000_common_design_base/design.html#amount-calculation">000のS3金額計算ルール</a>・
+    <a target="_blank" href="../000_common_design_base/design.html#status-management">S4ステータス表現/排他制御</a>を初めて実装に落とす。
+    001・002が扱ってきたマスタのCRUDと異なり、<strong>ヘッダ＋明細の同時入力・金額計算・ステータス遷移・伝票間の変換</strong>という
+    伝票固有の型をここで確立し、004出荷以降がそれを踏襲する。
+  </p>
+</header>
+
+<main>
+
+  <section id="document-set">
+    <h2>この仕様書の構成</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      003の仕様書は<strong>4つのファイルすべてで1つの正本</strong>を構成する。画面ごとの項目と操作は機能別のファイルにあり、
+      本ファイル（総覧）は<strong>画面をまたぐ共通ルール</strong>と<strong>決定の記録</strong>を持つ。
+      spec化・coding_plan作成・レビューの際は<strong>4ファイルすべてを読むこと</strong>。
+    </p>
+    <table>
+      <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">design.html<br><span class="slug">（本ファイル）</span></td>
+          <td>対象範囲・決定事項サマリ・画面一覧・共通ルール（S2〜S11）・横断注意・実装計画への引き継ぎ・付録（決定の記録）</td>
+        </tr>
+        <tr>
+          <td class="col-main"><a target="_blank" href="design_quotation.html">design_quotation.html</a></td>
+          <td><strong>見積機能の画面仕様</strong>：一覧・詳細・入力フォーム・複製の画面項目と操作</td>
+        </tr>
+        <tr>
+          <td class="col-main"><a target="_blank" href="design_order.html">design_order.html</a></td>
+          <td><strong>受注機能の画面仕様</strong>：一覧・詳細・入力フォームの画面項目と操作</td>
+        </tr>
+        <tr>
+          <td class="col-main"><a target="_blank" href="design_conversion.html">design_conversion.html</a></td>
+          <td><strong>見積→受注変換の画面仕様</strong>：変換条件・変換画面・引き継ぐ値・直接受注</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      学習資料との照合結果は <code>coverage_check.md</code> に記録している（design.html 本体・spec・coding_plan には記載しない。進行ルール2）。
+    </div>
+
+    <h3>目次</h3>
+    <ul class="rules">
+      <li><a href="#decision-summary">決定事項サマリ</a>（12件を1表で。詳細と根拠へのリンク付き）</li>
+      <li><a href="#scope">S0. 対象範囲・非対象</a></li>
+      <li><a href="#screens">S1. 画面一覧</a> → 詳細は機能別ファイル</li>
+      <li><a href="#document-number">S2. 伝票番号の採番</a> ／ <a href="#amount-calculation">S3. 金額計算</a> ／ <a href="#status-management">S4. ステータスと遷移</a></li>
+      <li><a href="#conversion">S5. 見積から受注への変換</a> ／ <a href="#locking">S6. 排他制御・明細の更新</a> ／ <a href="#credit-check">S7. 与信チェック</a></li>
+      <li><a href="#search">S8. 検索・一覧の実装方針</a> ／ <a href="#handover-in">S9. 先行グループからの申し送り</a> ／ <a href="#permissions">S10. 権限</a></li>
+      <li><a href="#doc-updates">S11. DB設計書・仕様書の更新</a> ／ <a href="#cross-cutting">横断注意</a> ／ <a href="#handover">実装計画への引き継ぎメモ</a></li>
+      <li><a href="#decisions">付録：決定の記録（D1〜D13）</a></li>
+    </ul>
+  </section>
+
+  <section id="decision-summary">
+    <h2>決定事項サマリ</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      003で確定した13件の判断。<strong>すべてユーザー確認済みで、未確定の論点は無い</strong>。
+      「詳細」は規則が書かれている節、「根拠」は選んだ理由と却下した案を記した付録を指す。
+    </p>
+    <table>
+      <thead><tr><th>#</th><th>決定</th><th>詳細</th><th>根拠</th></tr></thead>
+      <tbody>
+        <tr><td class="num">D1</td><td class="col-main">金額は<strong>税抜合計・消費税額・税込合計の3列</strong>で保存する</td><td><a href="#amount-calculation">S3</a></td><td><a href="#d1">D1</a></td></tr>
+        <tr><td class="num">D2</td><td class="col-main">値引きは<strong>行値引きと値引き行</strong>で表す。伝票全体の値引き列は持たない。<strong>値引き行は税区分を持たず、税率ごとに按分する</strong>（2026-11-01 改訂）</td><td><a href="#amount-calculation">S3</a></td><td><a href="#d2">D2</a></td></tr>
+        <tr><td class="num">D3</td><td class="col-main">受注に<strong>納期・納品先</strong>を持たせる</td><td><a href="#doc-updates">S11</a>／<a target="_blank" href="design_order.html">受注</a></td><td><a href="#d3">D3</a></td></tr>
+        <tr><td class="num">D4</td><td class="col-main">明細に<strong>商品名・単位・税区分・税率</strong>を固定保存する</td><td><a href="#amount-calculation">S3</a></td><td><a href="#d4">D4</a></td></tr>
+        <tr><td class="num">D5</td><td class="col-main">伝票番号は<strong>接頭辞＋年月＋連番4桁</strong>（<code>Q2026090001</code>）</td><td><a href="#document-number">S2</a></td><td><a href="#d5">D5</a></td></tr>
+        <tr><td class="num">D6</td><td class="col-main">見積は履歴テーブルを持たず、<strong>提示日・失注理由</strong>を列で残す</td><td><a href="#status-management">S4</a></td><td><a href="#d6">D6</a></td></tr>
+        <tr><td class="num">D7</td><td class="col-main"><strong>楽観ロックの <code>version</code> と提示版数 <code>revision_no</code> を分ける</strong></td><td><a href="#locking">S6</a></td><td><a href="#d7">D7</a></td></tr>
+        <tr><td class="num">D8</td><td class="col-main">与信超過は<strong>止めずに警告し、超過額を記録する</strong></td><td><a href="#credit-check">S7</a></td><td><a href="#d8">D8</a></td></tr>
+        <tr><td class="num">D9</td><td class="col-main">1見積→1受注のみ。分割は<strong>見積の複製</strong>で対応する</td><td><a target="_blank" href="design_conversion.html#split-order">変換</a></td><td><a href="#d9">D9</a></td></tr>
+        <tr><td class="num">D10</td><td class="col-main"><strong>Alpine.jsを導入</strong>する（003が最初の導入者）</td><td><a href="#cross-cutting">横断注意</a></td><td><a href="#d10">D10</a></td></tr>
+        <tr><td class="num">D11</td><td class="col-main">検索パネルを共通部品化し、<strong>既存9画面も置き換える</strong></td><td><a href="#search">S8</a></td><td><a href="#d11">D11</a></td></tr>
+        <tr><td class="num">D12</td><td class="col-main">受注確定後の編集は<strong>「作成中へ戻す」を経由</strong>させる</td><td><a href="#status-management">S4</a></td><td><a href="#d12">D12</a></td></tr>
+        <tr><td class="num">D13</td><td class="col-main">明細行に<strong>区分（商品／値引き／備考）</strong>を持たせ、値引き行を商品マスタに作らない</td><td><a href="#amount-calculation">S3</a></td><td><a href="#d13">D13</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="scope">
+    <h2>S0. 対象範囲・非対象</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">対象</div>
+        <p>見積（ヘッダ＋明細）のCRUDと複製・受注（ヘッダ＋明細）のCRUD・見積から受注への変換・ステータス遷移制御と受注ステータス履歴の記録・金額計算（行値引き／税率別集計／端数処理）・伝票番号の採番・楽観ロックの実装・与信チェック・検索/一覧/詳細画面・検索パネルの共通部品化と既存9画面の置き換え・003で追加する権限コード。先行グループからの申し送り3件（S9）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">非対象</div>
+        <p>在庫引当と出荷登録は004（受注ステータスの「引当済」以降へ遷移させる処理は004が担当し、003は遷移可否の定義のみ行う）。請求・入金は005。見積書・受注確認書のPDF出力は006（003は画面表示まで）。受注確定に承認を挟むフローは007。会社間取引は008。EDIによる受注取込は009。売上集計は010。返品・取消伝票。</p>
+      </div>
+    </div>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      対象テーブルの詳細カラムは
+      <a target="_blank" href="../../db/quotations.html">quotations</a>,
+      <a target="_blank" href="../../db/quotation_details.html">quotation_details</a>,
+      <a target="_blank" href="../../db/orders.html">orders</a>,
+      <a target="_blank" href="../../db/order_details.html">order_details</a>,
+      <a target="_blank" href="../../db/order_status_histories.html">order_status_histories</a>
+      を正とする（本仕様書では転記しない）。ただし<strong>003で列を追加する</strong>ため、追加内容はS11にまとめ、実装後の仕様書同期フェーズで各ページへ反映する。
+    </p>
+  </section>
+
+  <section id="screens">
+    <h2>S1. 画面一覧</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      画面の型は<a target="_blank" href="../000_common_design_base/design.html#screen-patterns">000のS2画面パターン規約</a>と、
+      001が確定させた「一覧 →（詳細ボタン）→ 詳細（読み取り専用）→ 編集」の導線・「削除操作は詳細画面に集約」に従う。
+      <strong>各画面の項目と操作は機能別ファイルに定義する</strong>（下表のリンク先）。
+    </p>
+    <table>
+      <thead><tr><th>画面</th><th>URL</th><th>権限</th><th>仕様の場所</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">見積一覧</td><td><code>/quotations</code></td><td><code>quotation.view</code></td><td><a target="_blank" href="design_quotation.html#quotation-index">見積 → 見積一覧</a></td></tr>
+        <tr><td class="col-main">見積詳細</td><td><code>/quotations/{id}</code></td><td><code>quotation.view</code></td><td><a target="_blank" href="design_quotation.html#quotation-show">見積 → 見積詳細</a></td></tr>
+        <tr><td class="col-main">見積入力フォーム</td><td><code>/quotations/create</code>／<code>/{id}/edit</code></td><td><code>quotation.create</code>／<code>update</code></td><td><a target="_blank" href="design_quotation.html#quotation-form">見積 → 入力フォーム</a></td></tr>
+        <tr><td class="col-main">見積の複製</td><td>（詳細画面からの操作）</td><td><code>quotation.create</code></td><td><a target="_blank" href="design_quotation.html#quotation-duplicate">見積 → 複製</a></td></tr>
+        <tr><td class="col-main">見積→受注変換</td><td><code>/quotations/{id}/convert</code></td><td><code>quotation.view</code>＋<code>order.create</code></td><td><a target="_blank" href="design_conversion.html#convert-screen">変換</a></td></tr>
+        <tr><td class="col-main">受注一覧</td><td><code>/orders</code></td><td><code>order.view</code></td><td><a target="_blank" href="design_order.html#order-index">受注 → 受注一覧</a></td></tr>
+        <tr><td class="col-main">受注詳細</td><td><code>/orders/{id}</code></td><td><code>order.view</code></td><td><a target="_blank" href="design_order.html#order-show">受注 → 受注詳細</a></td></tr>
+        <tr><td class="col-main">受注入力フォーム</td><td><code>/orders/create</code>／<code>/{id}/edit</code></td><td><code>order.create</code>／<code>update</code></td><td><a target="_blank" href="design_order.html#order-form">受注 → 入力フォーム</a></td></tr>
+      </tbody>
+    </table>
+
+    <h3>明細行の動的追加・削除（見積・受注 共通）</h3>
+    <ul class="rules">
+      <li><strong>Alpine.jsで実装する</strong>（D10）。<code>npm install alpinejs</code> で依存を追加し、<code>resources/js/app.js</code> で起動する。既にViteを使っているためビルド設定の変更は不要。</li>
+      <li><strong>画面側（JS）に消費税・端数処理の計算を持たせない</strong>。行金額（数量 × 単価 ＋ 行値引き（0以下））と、得意先が未選択のときの税抜の小計まではAlpineが即時表示する。<strong>税率ごとの集計・消費税・端数処理を含む金額は必ずサーバー側で計算する</strong>（000のS5。JS側に計算ロジックを複製しない）。入力中の消費税額・税込合計は、入力内容をサーバーへ送って保存と同じ計算で試算した結果を表示する（S3「入力中の金額の試算」。2026-10-15 ユーザー判断）。</li>
+      <li><strong>行の識別</strong>：明細行のフォーム名には行のインデックスではなく<strong>明細ID（新規行は空）</strong>を持たせ、差分更新の対応付けに使う（S6）。<code>line_no</code> は画面の並び順から保存時にサーバーが振り直す。</li>
+      <li><strong>得意先・商品は入力して絞り込んで選ぶ</strong>：件数が多くセレクトでは探しにくいため、入力欄にコードまたは名称の一部を入力して候補を絞り込み、1つを選ぶ形にする（↑↓で候補を移動しEnterで確定、Escで取り消し）。候補にない文字列は値にしない。選択肢の範囲（有効なもの＋編集時は無効化された現在値を「（無効）」付きで残す）とサーバー側の検証はセレクトのときと同じ。見積・受注の入力フォームで共通（2026-10-11 ユーザー判断）。担当者・納品先は件数が少ないためセレクトのまま。</li>
+      <li><strong>既存のインラインスクリプトは書き換えない</strong>：サイドメニューの開閉と採番ボタンは動作確認済みのため移植しない。新規に書く動的処理からAlpineで統一する。</li>
+    </ul>
+  </section>
+
+  <section id="document-number">
+    <h2>S2. 伝票番号の採番</h2>
+    <ul class="rules">
+      <li><strong>番号体系</strong>：<code>{接頭辞}{YYYYMM}{連番4桁}</code>。見積は <code>Q</code>、受注は <code>SO</code>（例：<code>Q2026090001</code> / <code>SO2026090001</code>）。連番は<strong>会社ごと・年月ごと</strong>にリセットする。上限は1社・1か月あたり9,999件（D5）。<strong>年月は伝票の日付から採る</strong>（見積は見積日、受注は受注日。見積から変換した受注も受注日）。登録した日ではなく伝票の日付にそろえるのは、<code>Q202609</code> の前方一致検索と見積日・受注日の範囲検索が同じ月を指し、月次リセット・005の締め請求とも整合するため（2026-10-06 ユーザー判断）。</li>
+      <li><strong>採番のタイミング</strong>：新規保存時にサーバーが確定させる。入力フォームでは「（保存時に採番されます）」と表示し、入力させない。編集時に番号は変わらない。</li>
+      <li><strong>採番方式</strong>：伝票を保存するトランザクション内で、同一会社・同一年月の既存最大番号を <code>MAX()</code> で求めて +1 する。<strong>採番専用テーブルは作らない</strong>。</li>
+      <li><strong>同時実行時の重複対策</strong>：<code>quotation_no</code> / <code>order_no</code> の<strong>UNIQUE制約を最終的な担保</strong>とし、重複エラーが発生した場合は<strong>採番からやり直して1回だけリトライ</strong>する。リトライしても失敗した場合は業務エラーとして扱う。</li>
+      <li><strong>外側のトランザクションの内側で採番する経路ではリトライが効かない</strong>：見積→受注変換（S5）は、変換条件の再確認・与信チェック・受注の作成・見積のステータス更新を1つのトランザクションで行うため、採番もその内側で行う。MySQLの既定の分離レベル（REPEATABLE READ）では、トランザクション内の読み取りは最初に読んだ時点の状態を見続けるため、採番からやり直しても他の利用者が先に確定させた番号が見えず、同じ番号を再び求めて重複する。この場合は<strong>全体を巻き戻し</strong>（何も作成されない）、「もう一度変換してください」と案内する。利用者がもう一度操作すれば新しいトランザクションで採番されるため成功する。最新の番号を行ロックで読む方式は、同じ会社の登録同士の待ち合わせやデッドロックの恐れを持ち込むため採らない（同時実行で番号が重なることはまれで、失敗しても安全側に倒れるため。2026-10-08 ユーザー判断）。004の出荷登録のように、在庫引当などと同じトランザクションの内側で採番する経路も同じ扱いになる見込み。</li>
+      <li><strong>削除済み伝票の番号は再利用しない</strong>：最大値の走査対象に削除済みを含める（002のコード再利用禁止と同じ考え方）。</li>
+      <li><strong>共通化</strong>：見積・受注で同一のロジックになるため<strong>伝票共通の採番の仕組み</strong>（接頭辞だけを伝票ごとに定義する）として1箇所に置く。004の出荷番号・005の請求番号/入金番号も同じ形になるため、<strong>最初から後続グループが使える形で作る</strong>。</li>
+      <li><strong>マスタのコード採番の仕組みは流用しない</strong>。画面からの採番ボタンも設けず、マスタの採番ボタンが対象とするマスタの一覧へ伝票を追加しない（理由はD5）。</li>
+    </ul>
+  </section>
+
+  <section id="amount-calculation">
+    <h2>S3. 金額計算</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      <a target="_blank" href="../000_common_design_base/design.html#amount-calculation">000のS3</a>が定めた計算順序を実装に落とす。
+      <strong>順序は変更しない。</strong>ここで確立した計算は005請求・006帳票でも同じ結果を再現する必要がある。
+    </p>
+
+    <h3>計算順序</h3>
+    <table>
+      <thead><tr><th>順</th><th>処理</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">行金額</td><td><code>数量 × 単価 ＋ 行値引き額</code>（税抜。行値引き額は0以下のマイナスで持つ。2026-11-01 ユーザー判断）。<strong>得意先の端数処理方式で円単位へ丸めて</strong>（2026-11-01 ユーザー判断。2026-10-05 の「小数2桁」を改訂）明細の金額へ保存し、以降の集計は丸めた行金額で行う。区分1（商品）・区分2（値引き）の行を対象とし、区分3（備考）は金額0とする</td></tr>
+        <tr><td class="num">2</td><td class="col-main">税率ごとの集計・値引きの按分</td><td>区分1（商品）の明細を<strong>明細が保持する税区分・税率</strong>でグルーピングし、行金額を合計する。商品マスタを参照し直さない。区分3（備考）は税区分を持たないため集計に含めない。<br><strong>区分2（値引き）の行は税区分を持たず、値引き行の合計を税率ごとの合計（行値引きのあと）の金額比で按分し、各税率の合計から引く</strong>（2026-11-01 ユーザー判断。D2）。按分の決まりは下の「値引き」を参照</td></tr>
+        <tr><td class="num">3</td><td class="col-main">税率ごとの消費税</td><td>税率ごとの合計金額に対して<strong>1回だけ</strong>消費税を計算する。行ごとに計算して積み上げてはならない</td></tr>
+        <tr><td class="num">4</td><td class="col-main">端数処理</td><td>税率ごとの消費税額に対して<strong>1回だけ</strong>丸める。方式は<strong>得意先マスタの端数処理方式</strong>（四捨五入／切り捨て／切り上げ）に従う</td></tr>
+        <tr><td class="num">5</td><td class="col-main">ヘッダへの保存</td><td><strong>税抜合計</strong>（行金額の総合計。値引き行を含む）・<strong>消費税額</strong>（税率ごとの消費税額の合計）・<strong>税込合計</strong>（税抜＋消費税）を保存する（D1）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>明細の区分</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      明細行は<strong>区分</strong>を持つ（D13）。見積書・受注確認書の明細表の1行ごとに付く区分で、見積・受注で同じ構成とする。
+      消費税の税区分（標準／軽減）とは<strong>別の列</strong>として併存する。
+    </p>
+    <table>
+      <thead><tr><th>値</th><th>区分</th><th>用途</th><th>金額計算</th><th>004の引当・出荷</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">商品</td><td>通常の明細行。商品マスタの商品を選び、数量・単価を入力する</td><td>対象</td><td>対象</td></tr>
+        <tr><td class="num">2</td><td class="col-main">値引き</td><td>伝票全体への値引きを1行として表す。商品は選ばず、品名を入力して単価をマイナスで入れる。税区分は選ばず、税率ごとに按分する</td><td>対象</td><td><strong>対象外</strong></td></tr>
+        <tr><td class="num">3</td><td class="col-main">備考</td><td>金額を持たない説明行。見積書・受注確認書の品名欄に文章だけを印字する</td><td><strong>対象外</strong></td><td><strong>対象外</strong></td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>項目</th><th>1 商品</th><th>2 値引き</th><th>3 備考</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品（<code>product_id</code>）</td><td>必須</td><td>NULL</td><td>NULL</td></tr>
+        <tr><td class="col-main">品名（<code>product_name</code>）</td><td>商品マスタの商品名を写す</td><td>入力（<strong>任意</strong>。空なら空文字で保存）</td><td>入力（<strong>任意</strong>。備考の本文。空なら空文字で保存）</td></tr>
+        <tr><td class="col-main">単位（<code>unit</code>）</td><td>商品マスタの単位を写す</td><td>空</td><td>空</td></tr>
+        <tr><td class="col-main">税区分・税率</td><td>商品マスタの税区分を写し、税率を焼き付ける</td><td><strong>どちらもNULL</strong>（税率ごとに按分する。2026-11-01 ユーザー判断）</td><td><strong>どちらもNULL</strong></td></tr>
+        <tr><td class="col-main">数量</td><td>入力（0より大きい。<strong>量り売りでない商品は整数</strong>。2026-11-01 ユーザー判断）</td><td>1固定</td><td>0</td></tr>
+        <tr><td class="col-main">単価</td><td>入力（<strong>0以上</strong>）</td><td>入力（<strong>0未満</strong>）</td><td>0</td></tr>
+        <tr><td class="col-main">行値引き</td><td>入力（<strong>0以下の整数</strong>（マイナス）かつ −行値引き ≦ 数量 × 単価）</td><td>0固定</td><td>0</td></tr>
+        <tr><td class="col-main">金額</td><td>数量 × 単価 ＋ 行値引き</td><td>数量 × 単価（マイナスになる）</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>商品行が1行以上必要</strong>。値引き行・備考行だけの伝票は保存できない。</li>
+      <li><strong>数量に小数を入れられるのは量り売りの商品だけ</strong>（2026-11-01 ユーザー判断）。量り売りかどうかは商品マスタの量り売りフラグで決める（002）。量り売りでない商品の行に小数の数量が送られたら、保存のときの入力チェックで「量り売りでない商品の数量は整数で入力してください。」と止める。入力の欄では止めず（どの商品でも矢印で1ずつ増減し、小数も入力できる）、エラーは<strong>必須チェックと同じく保存したときにその行の下へ赤い文字で出す</strong>（ブラウザの吹き出しで止めるとエラーの出方がそろわないため。2026-11-01 ユーザー判断）。<strong>既存の明細は直さない</strong>：量り売りでない商品に小数の数量が入っている伝票は、次に編集して保存するときにこのエラーで気づける。見積から受注への変換は入力チェックを通らず明細をそのまま写すため、変換は止めない。</li>
+      <li>区分は<strong>行の並び順（<code>line_no</code>）に含まれる</strong>。備考行を商品行の間に差し込める。</li>
+      <li>区分の数値コードはバックエナムへ集約し、Bladeやコントローラーに数値を直書きしない（横断注意）。</li>
+      <li><strong>区分の値は後から追加できる</strong>（列と違い既存データの移行を伴わない）。小計行・見出し行は備考行と帳票側の表現で足りるため003では持たない（D13）。</li>
+    </ul>
+
+    <h3>値引き</h3>
+    <ul class="rules">
+      <li><strong>行値引きと値引き行の2つで表す</strong>（D2）。行ごとの値引きは明細の <code>discount_amount</code>（<strong>0以下のマイナス</strong>）を行金額に足す（値引き行の単価と同じく、値引きはマイナスで持つ。2026-11-01 ユーザー判断）。伝票全体への値引きは<strong>区分2（値引き）の明細行</strong>で表す。</li>
+      <li><strong>伝票全体への合計値引きは列として持たない</strong>。伝票全体の値引きは値引き行の金額として持つ。</li>
+      <li><strong>値引き行は税区分を持たず、税率ごとの商品の合計の金額比で按分する</strong>（2026-11-01 ユーザー判断。D2）。値引き行の <code>tax_category</code>・<code>tax_rate</code> は NULL で保存し、按分の結果は保存しない（保存済みの明細から同じ計算で毎回求める）。
+        <ul>
+          <li><strong>按分の比</strong>：税率ごとの商品の合計（行値引きのあと）の金額比。</li>
+          <li><strong>端数</strong>：金額の大きい税率に寄せる。金額の小さい税率の分は<strong>円単位で0の方向へ切り捨て</strong>、残りを金額の最も大きい税率へ入れる。金額が同じなら税区分の昇順（標準税率）を先にする。値引きに円未満があっても、按分した額の合計は値引きの合計に必ず一致する。</li>
+          <li><strong>値引き行が複数あるとき</strong>：すべて足してから1回で按分する（行ごとに按分すると、行の分け方で端数の寄り方が変わるため）。</li>
+          <li><strong>商品の合計が0以下のとき</strong>：比が決まらないため、全額を先頭の税率（金額が最も大きい税率）へ入れる。</li>
+          <li><strong>表示</strong>：金額欄の税率ごとの内訳は、按分した値引きを引いたあとの額（税率ごとの対価の額）を出し、値引きを按分した税率には「（値引き −249 円を含む）」を添える。明細の税区分の列は「按分」と表示する。</li>
+          <li>例：標準税率の商品 31,312円・軽減税率の商品 4,470円・値引き −2,000円 → 軽減税率 −2,000 × 4,470 ÷ 35,782 = −249.84 → <strong>−249円</strong>、標準税率は残りの <strong>−1,751円</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>行値引き額はマイナスで、その絶対値は「数量 × 単価」以下</strong>でなければならない（行金額を負にしない）。プラスの値は「行値引きはマイナスの金額で入力してください。」、超えるときは「行値引きは「数量 × 単価」を超えない額で入力してください（行の金額がマイナスになります）。」で止める。0と空は値引きなしとして通す。<strong>この制限は区分1（商品）の行にのみ適用する</strong>。値引き行は行金額が負になることが前提のため、行値引きを0固定として併用させない。</li>
+      <li><strong>伝票の税抜合計はマイナスにしない</strong>。値引き行の合計が商品行の合計を超える伝票は保存できない。</li>
+      <li><strong>受注の一部だけを請求する場合の値引きの扱いは005で決める</strong>：按分は受注全体の金額比で決まるため、一部出荷のあとの請求でどの時点・どの比で値引きを計上するかは005へ申し送る（<code>docs/spec/handover/005_invoice_payment/003_S3_discount_allocation.md</code>）。</li>
+      <li><strong>明細の数値の欄（数量・単価・行値引き）は、ブラウザの入力チェック（吹き出し）で止めない</strong>（2026-11-01 ユーザー判断）。入力の欄は矢印で1ずつ増減し、小数も手で入力できる（刻みや下限で送信を止めない）。値の正しさ（数量は0より大きく小数2桁まで・量り売りでない商品は整数、単価は小数2桁まで、行値引きは0以下の整数）は保存のときの入力チェックで確かめ、エラーは必須チェックと同じくその行の下に赤い文字で出す。吹き出しで止めると、エラーの出方が画面の赤い文字とそろわないため。数量・単価の小数2桁は金額列（DECIMAL(15,2)）に合わせた桁で、3桁目以降を受け付けると計算に使う値と保存値がずれる。</li>
+      <li><strong>行値引きは1円単位の整数で、マイナスで入力する</strong>（2026-10-15 ユーザー判断。符号は 2026-11-01 ユーザー判断で改訂：当初は0以上で入力してDBにもプラスで持ち、計算で引いていたが、値引き行の単価と同じくマイナスに揃え、入力・表示・DB をすべてマイナスにした。改訂時に既存の明細の符号を反転した）。日本円の取引では行値引きはほぼ整数で、入力・表示が単純になるため。DB の列（<code>discount_amount</code>）は小数2桁のまま変えず、入力だけを整数に制限している（後で小数が必要になっても、入力の制限を緩めるだけで戻せる）。単価は小数（0.01円）を入れられるため、行金額に端数が出る行（例 3,850 × 3.25円 = 12,512.50円）で、端数をそろえる値引き（12.50円引き）はできない。</li>
+    </ul>
+
+    <h3>明細のスナップショット</h3>
+    <ul class="rules">
+      <li>明細に <strong>商品名・単位・税区分・税率</strong>を保存する（D4）。単価は既にスナップショット対象。値引き行は税区分・税率を持たない（按分する。上記「値引き」）。</li>
+      <li><strong><code>product_name</code> は「明細の品名欄に印字する文字列」</strong>と位置づける。区分1（商品）は商品マスタの商品名を写し、区分2（値引き）・区分3（備考）は入力値をそのまま保存する。備考の本文が入るため<strong>200文字</strong>とし、商品マスタの商品名（100文字）と桁を揃えない。</li>
+      <li><strong>記録するタイミング</strong>：明細を保存する時点で、商品マスタの税区分を明細へ写し、<code>config/tax.php</code> の税率（税区分のバックエナムから取得）を税率列へ焼き付ける。</li>
+      <li><strong>効果</strong>：税率改定後に過去伝票を何度再計算しても保存済みの消費税額と同じ値が再現され、商品名の改称も過去の見積書・受注確認書の印字内容を変えない。<code>config/tax.php</code> は「新規伝票に適用する現行税率」を返す役目に限定される。</li>
+    </ul>
+
+    <h3>入力中の金額の試算</h3>
+    <ul class="rules">
+      <li><strong>入力中の金額はサーバーの同じ計算で試算して表示する</strong>（2026-10-15 ユーザー判断）。見積・受注の入力フォームで、明細・得意先・日付が変わるたびに、入力中の明細と選択中の得意先を <code>POST /document-totals</code>（<code>document-totals</code>） へ送り、<strong>保存のときと同じ計算</strong>で求めた税抜合計・税率ごとの内訳・消費税額・税込合計を、詳細画面と同じ金額欄の形で明細の枠の右下に表示する。<strong>保存はしない</strong>。画面側に計算を持たせない方針（000のS5）を保ったまま、入力中に税込の金額を見せるため。JS側に同じ計算を書く案は、計算が2か所に分かれるため採らない。<br>
+        <strong>行の金額も試算の値で出す</strong>（2026-11-01 ユーザー判断）：行金額は得意先の端数処理方式で円へ丸めるため、画面で掛け算した値（例 1.5 × 333.33 = 499.99）は保存値（切り捨ての得意先で 499）と食い違う。試算の応答で行ごとの金額も受け取り、各行の金額欄に出す。試算の応答を待つあいだと、得意先が未選択のときは、画面で掛け算した目安を出す。</li>
+      <li><strong>入力途中の行は計算から外す</strong>（商品が未選択、数量・単価が数値でないなど）。値引き行は単価が数値なら含め、保存と同じく按分する。<strong>計算できる商品行が1行も無いときは</strong>按分の先が無いため計算しない。エラーにはせず、入力の正しさは保存のときの入力チェックが確かめる。<strong>得意先が未選択のときは</strong>端数処理の方式が決まらないため消費税を計算せず、税抜の小計と「得意先を選ぶと消費税と税込合計を表示します」の案内を出す。</li>
+      <li><strong>送りすぎない・古い応答で戻らない</strong>：変更から300ms置いて送り、続けて変わったら前の予約を取り消す。最新の送信の応答だけを表示に使う。</li>
+    </ul>
+
+    <h3>実装上の注意</h3>
+    <ul class="rules">
+      <li><strong>浮動小数点で金額計算をしない</strong>。<code>decimal:2</code> キャストは<strong>文字列</strong>を返し（002の単価決定の処理の戻り値も文字列）、<code>float</code> 演算に通すと丸め誤差が混入する。加減乗除は <strong>BCMath</strong>（<code>bcmul</code> / <code>bcadd</code> / <code>bcsub</code>）で行い、結果を文字列のまま保持する。</li>
+      <li><strong>端数処理は端数処理方式のバックエナムに集約する</strong>。002では表示名・選択肢・値の一覧しか持たないため、<strong>003で丸め処理を追加</strong>し、呼び出し側で方式ごとの分岐を書かない。</li>
+      <li><strong>行金額も消費税も円単位に丸める</strong>（2026-11-01 ユーザー判断。2026-10-05 の「行金額は小数2桁へ丸める」を改訂）。端数処理はどちらも<strong>得意先の端数処理方式</strong>。消費税は税率ごとの合計に対して1回だけ円未満を処理し、行金額は数量 × 単価 ＋ 行値引き（0以下。数量・単価がともに小数2桁まで持てるため、積は最大4桁の小数）を行ごとに円へ丸める。<strong>単価は今までどおり小数2桁まで持てる</strong>。
+        <ul>
+          <li>理由：小数2桁のままだと、999.99円のような円未満の金額が明細・税抜合計・税込合計に残り、請求に使う保存値と画面の見え方がずれる。日本円の販売管理では行ごとに円へ丸めるのが一般的で、インボイス制度が「税率ごとに1回」と決めているのは消費税の端数処理だけのため、行金額を丸めても問題ない。</li>
+          <li>丸めた行金額を合計するため、保存した明細金額の合計とヘッダの税抜合計が常に一致する（丸めずに集計すると、列へ保存する時点でDBが暗黙に丸め、両者がずれ得る）。金額列（DECIMAL(15,2)）の桁は変えず、小数部は .00 になる。</li>
+          <li>保存済みの伝票は計算し直さない（D1）。改訂の時点で、有効な伝票に円未満の税抜合計を持つものは無かった。</li>
+        </ul>
+      </li>
+      <li><strong>マイナス金額は絶対値に対して丸め、符号を戻す</strong>（2026-10-05 ユーザー判断）。切り捨て＝0の方向、切り上げ・四捨五入＝0から離れる方向。値引き行だけで税率グループの合計が負になった場合に、同額のプラス行と結果が鏡像になり打ち消し合うようにするため。数学的な floor / ceil（切り捨て＝−∞方向）は採らない。</li>
+      <li><strong>計算ロジックは金額計算専用のクラスへ切り出す</strong>。見積・受注・005請求が同じ計算を必要とするため、コントローラーやモデルに書かない。</li>
+      <li><strong>金額計算へ渡すのは課税対象の行だけ</strong>。区分3（備考）は税区分を持たず金額計算の対象外のため、計算クラスへ渡す前に除外する。渡すと金額サマリに「標準10%対象 0円・消費税 0円」という意味のない内訳が増える。<strong>計算クラス側は区分を見ない</strong>（渡された行を計算する役割に限定し、伝票の構造を知らせない）。値引き行は<strong>税区分・税率を持たない行</strong>として渡し、計算クラスはそれを按分する値引きとして扱う（2026-11-01）。</li>
+      <li><strong>保存のたびに再計算する</strong>。画面から送られた金額は信用せず、明細の数量・単価・値引き額からサーバーが計算し直した値を保存する。</li>
+    </ul>
+  </section>
+
+  <section id="status-management">
+    <h2>S4. ステータスと遷移</h2>
+
+    <h3>数値コードで保持する（000のS4の記述を修正する）</h3>
+    <div class="note-box">
+      <a target="_blank" href="../000_common_design_base/design.html#status-management">000のS4</a>は「ステータスは文字列コード（<code>draft</code> 等）で保持する」と書いているが、
+      同じ000の引き継ぎメモは<strong>数値コード列をバックエナムに集約する</strong>としており、DB設計書も <strong>TINYINT UNSIGNED</strong>、002も全て数値コード＋バックエナムで実装済み。
+      <strong>003は数値コード＋バックエナムで実装し、000のS4の当該記述を修正する</strong>（S11）。
+    </div>
+
+    <h3>見積のステータス</h3>
+    <table>
+      <thead><tr><th>値</th><th>名称</th><th>遷移できる先</th><th>備考</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">作成中</td><td>2（提示済）</td><td>新規作成時の初期値。編集・削除が可能。失注にはできない（下記）</td></tr>
+        <tr><td class="num">2</td><td class="col-main">提示済</td><td>1（作成中へ戻す）／ 3（受注確定）／ 4（失注）</td><td>得意先へ提示した状態。<strong>編集不可</strong>（直すときは作成中へ戻して編集し、再提示して版を上げる。提示した内容と画面を一致させ、期限切れを有効期限だけ延ばして再提示なしに変換する抜け道をふさぐため。2026-11-03 ユーザー判断）。受注へ変換できるのはこの状態のみ</td></tr>
+        <tr><td class="num">3</td><td class="col-main">受注確定</td><td>なし（終端）</td><td>受注へ変換された。編集・削除とも不可</td></tr>
+        <tr><td class="num">4</td><td class="col-main">失注</td><td>2（提示済へ戻す）</td><td>誤操作からの復帰のみ許可。受注確定からは戻せない</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>失注にできるのは2（提示済）だけで、1（作成中）からは失注にできない</strong>（2026-10-25 ユーザー判断）。失注は「提示した提案が断られた」ことの記録とし、受注率・失注理由の分析（D6）を提示した見積だけで数えるため。社内で取りやめた作成中の見積は削除で扱う（作成中は削除できる）。作成中から失注にできると、「失注を取り消す」で提示済へ戻したときに、提示日が空・提示版数0の「提示済」ができてしまう。</li>
+    </ul>
+
+    <h3>受注のステータス</h3>
+    <table>
+      <thead><tr><th>値</th><th>名称</th><th>遷移できる先</th><th>担当グループ</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">作成中</td><td>2（受注確定）／ 6（キャンセル）</td><td>003</td></tr>
+        <tr><td class="num">2</td><td class="col-main">受注確定</td><td>1（作成中へ差し戻し）／ 3（引当済）／ 6（キャンセル）</td><td>2（受注確定）→1（作成中）・2（受注確定）→6（キャンセル）は003、2（受注確定）→3（引当済）は004</td></tr>
+        <tr><td class="num">3</td><td class="col-main">引当済</td><td>4（一部出荷）／ 5（出荷完了）</td><td>004</td></tr>
+        <tr><td class="num">4</td><td class="col-main">一部出荷</td><td>5（出荷完了）</td><td>004</td></tr>
+        <tr><td class="num">5</td><td class="col-main">出荷完了</td><td>なし（終端）</td><td>—</td></tr>
+        <tr><td class="num">6</td><td class="col-main">キャンセル</td><td>なし（終端）</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>確定済みの受注を編集するには、いったん「作成中へ戻す」（2（受注確定）→1（作成中））</strong>（D12）。受注確定のまま内容を書き換えられる設計にはしない。</li>
+      <li><strong>キャンセルは引当前のみ</strong>：作成中・受注確定からのみキャンセルできる。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため004以降の担当とし、003では遷移表に含めない。</li>
+      <li><strong>003が実際に動かせるのは 1（作成中）→2（受注確定）／1（作成中）→6（キャンセル）／2（受注確定）→1（作成中）／2（受注確定）→6（キャンセル） の4つのみ</strong>。3（引当済）以降への遷移は004が実装するが、<strong>遷移表そのものは003で全状態分を定義する</strong>（004は呼び出す側になる）。</li>
+      <li><strong>遷移テーブルの実装</strong>：遷移可否はステータスのバックエナム内へ集約し、コントローラーに <code>if</code> を散らさない。不正な遷移は業務エラーとして扱い、例外ではなくエラーメッセージ付きのリダイレクトで返す。</li>
+    </ul>
+
+    <h3>ステータス履歴</h3>
+    <ul class="rules">
+      <li><strong>受注のステータス変更は必ず <code>order_status_histories</code> に記録する</strong>。新規作成時（作成中への初期設定）は変更前を NULL として1行目を記録する。更新はせず追記のみ（監査証跡）。</li>
+      <li><strong>記録漏れを防ぐ実装にする</strong>：ステータスを変更する経路を<strong>1つのメソッドに集約</strong>し、その中で「遷移可否の検証 → ステータス更新 → 履歴の追記」を同一トランザクションで行う。004・005・007も同じメソッドを呼ぶ。</li>
+    </ul>
+
+    <h3>見積の提示日・失注理由</h3>
+    <ul class="rules">
+      <li><strong>見積にはステータス履歴テーブルを設けない</strong>（D6）。かわりに次の列を持つ。</li>
+      <li><code>presented_date</code>（提示日）：<strong>「提示済」へ遷移した時点で当日日付を自動セット</strong>する。再提示した場合は<strong>最新の提示日で上書きする</strong>。</li>
+      <li><code>revision_no</code>（提示版数、DEFAULT 0）：<strong>「提示済」へ遷移するたびに +1</strong> する。初回提示で 1、未提示は 0。006の見積書へ「第N版」として印字する（S6も参照）。</li>
+      <li><code>lost_reason</code>（失注理由）：<strong>「失注」へ遷移する操作のときに選択を必須</strong>とする。失注理由のバックエナム（1:価格 / 2:納期 / 3:競合他社 / 4:仕様不一致 / 5:案件中止 / 9:その他）に集約し、002の規約どおり表示名・選択肢・値の一覧を揃える。失注から提示済へ戻した場合はNULLへ戻す。</li>
+      <li><code>lost_note</code>（失注理由の補足）：自由記述。<strong>「その他」を選んだ場合に入力必須</strong>とする。</li>
+      <li>これにより010で<strong>受注率・提示から受注までのリードタイム・失注理由の傾向</strong>を分析できる。</li>
+    </ul>
+  </section>
+
+  <section id="conversion">
+    <h2>S5. 見積から受注への変換</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      画面項目・操作・引き継ぐ値の詳細は<a target="_blank" href="design_conversion.html">design_conversion.html</a>に定義する。ここでは要点のみ示す。
+    </p>
+    <ul class="rules">
+      <li><strong>変換できる条件</strong>：ステータスが<strong>提示済</strong>／<strong>有効期限が切れていない</strong>／まだ受注へ変換されていないこと。画面のボタンの出し分けとサーバー側の検証を必ず一致させる。</li>
+      <li><strong>変換画面</strong>で受注固有の項目（受注日・納期・納品先）を入力させる。見積の内容（得意先・担当者・明細）は変更させない。</li>
+      <li><strong>単価を再取得しない</strong>：得意先へ提示した金額で契約が成立するため、価格マスタが変わっていても提示額を優先する。</li>
+      <li><strong>処理は同一トランザクション</strong>：変換条件の再確認 → 与信チェック（S7）→ 受注番号の採番（S2）→ 受注ヘッダ・明細の作成 → ステータス履歴の1行目 → 見積のステータスを「受注確定」へ。途中で失敗した場合は見積のステータスも元に戻す。</li>
+      <li><strong>1つの見積から作れる受注は1件</strong>（D9）。分割受注は実装せず、<a target="_blank" href="design_quotation.html#quotation-duplicate">見積の複製</a>で対応する。</li>
+      <li><strong>見積を経ない直接受注</strong>にも対応する（変換元の見積を持たない受注。学習資料の「見積→受注はオプショナル」）。</li>
+    </ul>
+  </section>
+
+  <section id="locking">
+    <h2>S6. 排他制御・明細の更新</h2>
+    <ul class="rules">
+      <li><strong>楽観ロックの共通の仕組みを003で実装する</strong>。001がトレイトの雛形（中身が空）を用意し「具体的な実装は003のcoding_plan作成時に行う」とコメントを残している。003が <code>version</code> 列を持つ最初のグループになる。</li>
+      <li><strong>楽観ロックの方式</strong>：編集画面の表示時点の <code>version</code> を hidden で保持し、更新時に <code>UPDATE ... WHERE id = ? AND version = ?</code> を発行して<strong>更新行数が0なら競合とみなす</strong>。更新成功時に +1 する。「取得して比較してから更新する」方式は比較と更新の間に別トランザクションが割り込めるため採らない。</li>
+      <li><strong>競合時の扱い</strong>：更新を行わず「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」というエラーで詳細画面へ戻す。<strong>入力値は破棄する</strong>（古い前提で作られた入力を復元すると、競合に気づかないまま再送信しかねない）。</li>
+      <li><strong>適用対象</strong>：見積・受注のヘッダ更新・ステータス変更・見積からの変換。<strong>明細だけの変更でもヘッダの <code>version</code> を進める</strong>（伝票は1つの単位として扱う）。</li>
+      <li><strong>悲観ロックは003では使わない</strong>：000のS4が悲観ロックを求めているのは在庫引当であり、その実装は004の担当。003は在庫に触れない。</li>
+    </ul>
+
+    <h3>version と revision_no の役割（DB設計書の記述を修正する）</h3>
+    <div class="note-box">
+      <a target="_blank" href="../../db/quotations.html">quotations</a>のDB設計書は <code>version</code> を「版数管理と楽観ロックを兼ねる」としているが、
+      この兼用は<strong>設計として成立しない</strong>ため003で2列に分離する（D7）。
+      <strong><code>version</code> は楽観ロック専用</strong>（画面に表示しない）、<strong><code>revision_no</code> は提示版数</strong>（S4で更新、006の見積書へ印字）と役割を分ける。DB設計書の当該記述も修正する（S11）。
+    </div>
+
+    <h3>明細の差分更新</h3>
+    <ul class="rules">
+      <li>編集時に<strong>明細を全削除して作り直さない</strong>。<code>order_details</code> は004の <code>shipment_details</code>・<code>inventory_allocations</code> から<strong>明細行のIDで参照される</strong>ため、IDが変わると出荷・引当との紐付けが失われる。</li>
+      <li><strong>対応付け</strong>：フォームが送る明細IDで既存行と突き合わせ、<strong>IDがある行は更新・送られてこなかった既存行は削除・IDが空の行は新規挿入</strong>する。<code>line_no</code> は画面の並び順に従ってサーバーが1から振り直す（<strong><code>line_no</code> は表示順であって行を識別するキーではない</strong>）。</li>
+      <li><strong>削除の制限</strong>：出荷済数または請求済数が0でない明細行は削除・数量減少ができない。003の時点では常に0のため制限が効くのは004以降だが、<strong>判定は003で実装しておく</strong>。</li>
+      <li>明細テーブルは <code>h_*</code> 履歴の対象外（000のS6）のため、一括削除がイベントを発火させない問題（002の履歴記録の仕組みの制約）はここでは起きない。ただし上記の参照整合の理由から差分更新は必須。</li>
+    </ul>
+  </section>
+
+  <section id="credit-check">
+    <h2>S7. 与信チェック</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      002から「<code>customers.credit_limit</code> は列として保持するのみ。与信限度額と売掛金残高を比較する与信チェックは003の担当」と申し送られている（S9）。
+    </p>
+    <ul class="rules">
+      <li><strong>003時点の与信使用額の定義</strong>：<strong>キャンセル以外の未完了受注の税込合計金額の合計</strong>（ステータス2（受注確定）〜5（出荷完了）。1（作成中）と6（キャンセル）は除く）。本来は「売掛金残高（請求済・未入金）＋未請求の受注残」だが、<code>invoices</code> / <code>payments</code> は005で実装されるため受注ベースで代替する。</li>
+      <li><strong>005で拡張する</strong>：算出を1つのメソッドに集約しておき、005が<strong>そのメソッドの中身だけを差し替えれば済む</strong>形にする（005への申し送り済み）。</li>
+      <li><strong>チェックするタイミング</strong>：受注を<strong>確定</strong>するとき（1（作成中）→2（受注確定））と、<strong>見積から受注へ変換</strong>するとき。見積の作成・提示ではチェックしない（契約が成立していないため）。差し戻して再確定した場合も 1（作成中）→2（受注確定） を通るため<strong>変更後の金額であらためてチェックが走る</strong>。</li>
+      <li><strong>超過時の扱い</strong>：<strong>警告を表示したうえで登録は可能</strong>とする（ブロックしない）。警告文には<strong>与信限度額・現在の使用額・今回の受注額・超過額</strong>を具体的に示す（D8）。</li>
+      <li><strong>超過して確定した事実を記録する</strong>：<code>orders.credit_exceeded_amount</code>（確定時点の超過額、NULL可）へ保存する。超過せずに確定した場合と与信限度額が未設定の場合はNULL。再確定時は新しい値で上書きする。
+        <ul>
+          <li><strong>誰が・いつ通したかは追加で持たない</strong>。受注確定の際に履歴へ <code>changed_by</code> / <code>changed_at</code> 付きで1行記録されるため（S4）、既存の履歴から分かる。</li>
+          <li><strong>超過額を保存するのは後から再計算できないため</strong>。与信使用額は他の受注の状態変化で常に動くので、確定した瞬間の超過額はその時点にしか確定できない。</li>
+          <li><strong>抽出は受注一覧の「与信超過のみ」</strong>で行う。専用画面は作らない。</li>
+        </ul>
+      </li>
+      <li><strong>与信限度額が未設定（0）の得意先はチェックしない</strong>。002では未設定と「限度額0円」を区別できないため、0は「与信管理の対象外」とみなす。</li>
+      <li><strong>表示</strong>：得意先を選択した時点で入力フォームに<strong>与信限度額と現在の使用額</strong>を表示する（確定操作まで気づけない状態にしない）。あわせて、入力中の明細の<strong>税込合計</strong>（S3「入力中の金額の試算」で求めた値）を加えた<strong>残り／超過</strong>も表示する。残り／超過の額もサーバーが計算し、受注確定時に記録する超過額と同じ計算になる（2026-10-15 ユーザー判断。以前は税抜の小計で目安を出していたため、記録される税込の超過額と食い違っていた）。試算の結果が届くまでは「計算中…」と出し、明細が無いときは税込合計0円として残りを出す。与信限度額が未設定（0）の得意先では表示しない。見積→受注変換の確認画面には、与信限度額・現在の使用額・今回の受注額・超過額を並べる。</li>
+      <li><strong>007との関係</strong>：承認を必須とする<strong>事前統制</strong>は007の担当。003が行うのは記録による<strong>事後統制</strong>までとし、権限による超過の可否制御（例 <code>order.credit_override</code>）は作らない。</li>
+    </ul>
+  </section>
+
+  <section id="search">
+    <h2>S8. 検索・一覧の実装方針</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      学習資料の <code>search_filter</code> トピックに対応する節。002までのマスタ検索は単純な等価・あいまい検索が中心だったが、
+      003で<strong>範囲検索・複数選択（IN）</strong>が初めて本格的に必要になる。各画面の具体的な検索条件は機能別ファイルに定義する。
+    </p>
+    <ul class="rules">
+      <li><strong>未入力条件は絞り込まない</strong>：全ての条件は任意入力とし、入力された条件のみをクエリビルダへ追加する。002が確立したクエリパラメータで受け取り <code>if</code> で条件を積む形を踏襲する（クエリビルダがバインド変数を使うため、SQLインジェクションの懸念は構造的に解消されている）。</li>
+      <li><strong>範囲検索は片側のみでも成立させる</strong>：日付の from / to はそれぞれ独立した条件として扱う（<code>BETWEEN</code> を1つの条件として扱わない）。</li>
+      <li><strong>ステータスは複数選択（IN）</strong>：チェックボックスで複数選択させ <code>whereIn</code> で絞る。未選択時は絞り込まない。既定では<strong>終了状態（キャンセル・失注）を除外</strong>し、チェックで含められるようにする。</li>
+      <li><strong>伝票番号は前方一致</strong>：<code>LIKE '番号%'</code>。中間一致はインデックスが効かないため使わない。得意先名での検索は<strong>得意先の選択</strong>で行う。</li>
+      <li><strong>ページネーション</strong>：1ページ20件。ページを移っても検索条件のクエリパラメータを引き継ぐ。<code>ORDER BY</code> には必ず一意列（<code>id</code>）を含め、ページ間で行が重複・欠落しないようにする。覚えたページが削除などで最後のページを超えたときは、空のページを出さず<strong>最後のページを出す</strong>（2026-11-03 ユーザー判断）。</li>
+      <li><strong>検索条件の保持</strong>（2026-11-03 ユーザー判断で改訂。改訂前は「クエリパラメータで保持し、セッションには保存しない」）：
+        <ul>
+          <li>検索条件は今までどおり GET のクエリパラメータで送り、Blade側はクエリパラメータを直接読む。</li>
+          <li>あわせて、一覧ごと（ルート名ごと）に<strong>検索条件とページ位置をセッションへ覚える</strong>。条件を付けずに一覧を開いたとき（詳細の「一覧に戻る」、保存・削除のあとの一覧への移動など）は、覚えた条件で開く。そのため、一覧へ戻る経路を1つずつ直さなくても前の条件に戻る。</li>
+          <li><strong>覚えた条件を初期化するのは、サイドメニューから一覧を開いたときだけ</strong>（サイドメニューの一覧のリンクに <code>?reset=1</code> を付ける）。</li>
+          <li>覚えるのはログイン中のセッションだけで、ログアウトすると消える。ほかのユーザーの一覧には影響しない。一覧ごとに独立して覚える（見積一覧の条件は受注一覧に影響しない）。</li>
+          <li><strong>「クリア」は画面の入力だけを初期の値に戻す</strong>（送信しない）。一覧の結果と覚えた条件は「検索」を押すまで変わらない。初期の値は各入力部品が持つ（例：見積一覧のステータスは作成中・提示済・受注確定にチェック）。</li>
+          <li>対象は、001・002・003 のすべての一覧（ユーザー・ロール・権限、会社・拠点・倉庫・得意先・商品・価格・在庫、見積・受注）。</li>
+        </ul>
+      </li>
+      <li><strong>得意先・商品の条件は入力して絞り込んで選ぶ</strong>：入力フォーム（S1）と同じく、コードまたは名称の一部を入力して候補を絞り込み、1つを選ぶ。候補の範囲は従来のセレクトと同じで、無効化・削除済みも含める。候補は「コード 名称」で表示し、無効化されたものに「（無効）」、削除済みに「（削除済み）」を付ける。空欄は「指定なし（絞り込まない）」。候補リストが閉じているときのEnterで検索する。送信名・クエリパラメータは変えない。見積・受注の一覧に加え、002の価格マスタ（得意先・商品。「全得意先共通のみ」も候補に残す）・在庫（商品）の一覧も同じにする（2026-10-12 ユーザー判断）。</li>
+      <li><strong>会社スコープ</strong>：<code>quotations</code> / <code>orders</code> は <code>company_id</code> を持ち会社による自動の絞り込みを適用するため、コントローラーに会社IDの条件を書かない。明細テーブルは <code>company_id</code> を持たないため<strong>必ず親の伝票を経由して取得する</strong>。</li>
+    </ul>
+
+    <h3>検索パネルの共通部品化と既存9画面の置き換え</h3>
+    <ul class="rules">
+      <li><strong>検索パネル（<code>x-search-panel</code>）と入力部品（テキスト・セレクト・日付範囲・チェックボックス群）をBladeコンポーネント化</strong>し、<strong>既存9画面も置き換えて11画面を統一する</strong>（D11）。対象は会社・拠点・倉庫・得意先・商品・価格・在庫・ユーザー・ロールの一覧（<code>permissions</code> は検索フォームを持たないため対象外）。</li>
+      <li><strong>着手順序</strong>：部品はフェーズ1で作り、003の見積・受注の2画面で実際に使って形を固めてから既存9画面の置き換えに入る（未検証の部品をいきなり11画面へ適用すると手戻りが大きい）。</li>
+      <li><strong>デグレ確認が必須</strong>：001・002の完成済みコードへ手を入れるため、9画面の検索が従来どおり動くこと（各条件での絞り込み・条件の保持・クリア・ページング）を確認する。マスタ参照制限の共通化（S9）と同じ性質のため、確認をまとめられるよう近接したフェーズに置く。</li>
+    </ul>
+  </section>
+
+  <section id="handover-in">
+    <h2>S9. 先行グループからの申し送り</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      <a target="_blank" href="../handover/003_quotation_order/">docs/spec/handover/003_quotation_order/</a> に積まれた3件を確認し、全て本仕様書へ取り込んだ（進行ルール9）。
+    </p>
+
+    <h3>① 伝票から参照されているマスタの削除・コード変更の制限（002 Q1）</h3>
+    <ul class="rules">
+      <li><strong>削除の制限</strong>：<code>quotations</code> / <code>orders</code> / <code>quotation_details</code> / <code>order_details</code> から参照されている <code>customers</code> / <code>products</code> は<strong>削除できない</strong>。<strong>削除は拒否し、エラーメッセージで「無効にする」操作を案内する</strong>（002の商品フォームに表示済みの案内と一致させる）。<strong>削除済み（ソフトデリート）の伝票も参照として数える</strong>。伝票は記録として残り得意先・商品を参照し続けるため（002のコード再利用禁止と同じく、削除済みの行も含めて整合を守る）。案内の文面は、商品が「販売を終了する場合は削除ではなく『無効にする』を使ってください。」（商品フォームの案内と同文）、得意先が「取引を終了する場合は削除ではなく『無効にする』を使ってください。」。商品が伝票と在庫レコードの両方から参照されている場合は<strong>伝票側（無効化の案内）を先に出す</strong>。在庫の削除を先に案内すると、在庫を消した後でまた伝票で拒否されるため。</li>
+      <li><strong>コード変更の制限</strong>：<strong>伝票から参照されている場合のみ、<code>code</code> の変更を禁止する</strong>（参照が無いうちは自由に変更できる）。判定はUpdate系FormRequestで行い、「伝票（見積・受注）から参照されているため、得意先コード（商品コード）は変更できません。」の入力エラーにする。伝票はIDで参照しているためコードを変えても紐付けは切れないが、帳票・連携先・利用者はコードで得意先・商品を特定しているため、取引が始まった後に変わると過去の伝票と突き合わせられなくなる。</li>
+      <li><strong>共通化（5箇所目を作る前に）</strong>：002の時点で「参照件数を数えて削除を拒否する」処理が会社・事業所・倉庫・商品の各マスタ画面の<strong>4箇所</strong>にあり、003の得意先・商品が5箇所目・6箇所目になる。<strong>「ラベル =&gt; リレーション」の定義を返すだけで判定とメッセージ生成を共通化する仕組み</strong>へ寄せ、<strong>002の4箇所もこれに合わせて書き換える</strong>。件数を示す必要がない場合も有無の確認ではなく件数を数える形に揃え、メッセージで件数を案内する。</li>
+      <li><strong>共通化に混ぜないもの</strong>：件数を数えない拒否（倉庫の残存在庫による無効化拒否・在庫レコードの数量0判定・自分自身の削除拒否）は判定の形が違うため、同じ仕組みに押し込まない。</li>
+    </ul>
+
+    <h3>② 単価決定ロジックの呼び出し（002 S4）</h3>
+    <ul class="rules">
+      <li><strong>002の単価決定の処理（商品・得意先・対象日を渡すと単価を返す。決まらなければ空）を呼ぶ</strong>。同じロジックを003で再実装しない。適用順（対象日に有効なレコード → <code>priority</code> 降順 → <code>valid_from</code> 降順 → <code>id</code> 降順 → 該当なしなら <code>products.standard_price</code>）は002で確定済み。</li>
+      <li><strong>対象日</strong>：見積は<strong>見積日</strong>、受注は<strong>受注日</strong>を渡す。日付や得意先を変更した場合は単価の再取得を確認する。</li>
+      <li><strong>画面からの取得口</strong>：明細行で商品を選んだ時点に単価を自動セットするため、<code>GET /unit-price</code>（<code>unit-price</code>）を設ける。商品・得意先・対象日を受け取り、単価（決まらなければ空）と商品名・単位・税区分を返す。得意先と対象日が画面上で変わるため事前に全組み合わせを埋め込めず、サーバーに問い合わせる形にした。見積・受注で共通の1本とし（マスタの自動採番 <code>code-numbering</code> と同じ置き方）、価格を引く操作のため権限は <code>price.view</code> で判定する。</li>
+      <li><strong>戻り値は文字列</strong>（<code>decimal:2</code> キャスト）。<code>float</code> に変換せずBCMathで扱う（S3）。</li>
+      <li><strong>単価が取得できなかった場合は0を入れず、ユーザーに入力を促す</strong>（0円での登録を防ぐ）。</li>
+    </ul>
+
+    <h3>③ 与信チェックの実装（002 spec 非対象）</h3>
+    <ul class="rules">
+      <li>S7のとおり実装する。002は与信限度額の入力・表示と0以上の検証まで実装済みで、003は<strong>比較して警告する側</strong>を担当する。</li>
+    </ul>
+  </section>
+
+  <section id="permissions">
+    <h2>S10. 権限</h2>
+    <ul class="rules">
+      <li>002と同じく権限コードのバックエナムへ追加し、権限の初期データ投入が permissions テーブルへ同期する。命名は「リソース.操作」を維持する。<strong>追加時は権限の説明文にも必ず対応する分岐を足す</strong>（網羅必須のため漏れるとエラーになる）。</li>
+      <li><strong>追加する権限コード（8件）</strong>：<code>quotation.view</code> / <code>quotation.create</code> / <code>quotation.update</code> / <code>quotation.delete</code>、<code>order.view</code> / <code>order.create</code> / <code>order.update</code> / <code>order.delete</code>。</li>
+      <li><strong>粒度を増やさない</strong>：「受注へ変換」は <code>quotation.view</code> ＋ <code>order.create</code>、「複製」は <code>quotation.create</code>、「ステータス変更（提示・失注・受注確定・キャンセル・差し戻し）」は対象伝票の <code>update</code> で判定する。操作ごとの権限コードを作らない。</li>
+      <li><strong>ロール編集画面</strong>：権限コードのバックエナムが持つリソースごとのグループ定義に <code>quotation</code> / <code>order</code> のグループを追加する（Blade側はこの配列をループしているため画面の改修は不要）。</li>
+      <li><strong>サイドメニュー</strong>：サイドメニューの定義に<strong>「販売管理」グループ</strong>を追加し、見積・受注を並べる。</li>
+      <li><strong>初期ロールへの割り当て</strong>（ロールの初期データ投入を更新）：
+        <ul>
+          <li><strong>システム管理者</strong>：権限コードのバックエナムの全件を付与しているため<strong>自動で追随</strong>する（変更不要）。</li>
+          <li><strong>営業担当</strong>：見積・受注の <code>view</code> / <code>create</code> / <code>update</code>。</li>
+          <li><strong>営業マネージャー</strong>：営業担当に加えて <code>quotation.delete</code> / <code>order.delete</code>。</li>
+          <li><strong>経理担当</strong>：<code>order.view</code>（請求の根拠として受注を参照するため。005で請求権限が加わる）。</li>
+          <li><strong>倉庫担当</strong>：<code>order.view</code>（出荷作業に受注内容の参照が必要。004で出荷権限が加わる）。</li>
+          <li><strong>部長</strong>：002と同じく権限0件のまま（承認権限は007で付与する）。</li>
+        </ul>
+      </li>
+      <li><strong>金額の試算の取得口</strong>（<code>POST /document-totals</code>（<code>document-totals</code>））：見積・受注の入力フォームで共用するため、<code>quotation.create</code> / <code>quotation.update</code> / <code>order.create</code> / <code>order.update</code> の<strong>どれか</strong>があれば使える。得意先・商品は会社による自動の絞り込みで探すため、他社の得意先IDを送ると計算せず、他社の商品IDの行は計算から外れる。CSRF は他のフォームと同じく守る（2026-10-15）。</li>
+      <li>コントローラー内でのロールの直接比較は禁止（001・002と同じ）。権限コードの有無で判定する。</li>
+    </ul>
+  </section>
+
+  <section id="doc-updates">
+    <h2>S11. DB設計書・仕様書の更新</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      進行ルール6「実装時に判明した詳細は該当のテーブル設計書を更新して最新化する」に従い、実装完了後の仕様書同期フェーズで以下を反映する。
+    </p>
+
+    <h3>列の追加・変更</h3>
+    <table>
+      <thead><tr><th>テーブル</th><th>追加・変更する列</th><th>根拠</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">quotations</td>
+          <td><code>subtotal_amount</code>（税抜合計）<br><code>tax_amount</code>（消費税額）を追加。<br><code>total_amount</code> の定義を<strong>税込合計</strong>と明記</td>
+          <td><a href="#d1">D1</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">quotations</td>
+          <td><code>presented_date</code>（提示日）<br><code>revision_no</code>（提示版数）<br><code>lost_reason</code>（失注理由）<br><code>lost_note</code>（失注理由の補足）を追加。<br><code>version</code> の説明を<strong>楽観ロック専用</strong>へ修正</td>
+          <td><a href="#d6">D6</a>／<a href="#d7">D7</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">quotation_details</td>
+          <td><code>detail_type</code>（明細区分）<br><code>product_name</code>（品名・200文字）<br><code>unit</code>（単位）<br><code>discount_amount</code>（行値引き額）<br><code>tax_category</code>（税区分・<strong>NULL可</strong>）<br><code>tax_rate</code>（適用税率・<strong>NULL可</strong>）を追加。<br><code>product_id</code> を <strong>NULL可</strong>へ変更（値引き行・備考行は商品を持たない）</td>
+          <td><a href="#d2">D2</a>／<a href="#d4">D4</a>／<a href="#d13">D13</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">orders</td>
+          <td><code>subtotal_amount</code>・<code>tax_amount</code> を追加。<code>total_amount</code> を税込合計と明記。<br><code>delivery_date</code>（納期）<br><code>delivery_address_id</code>（納品先・NULL可）<br><code>credit_exceeded_amount</code>（確定時点の与信超過額・NULL可）を追加</td>
+          <td><a href="#d1">D1</a>／<a href="#d3">D3</a>／<a href="#d8">D8</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">order_details</td>
+          <td><code>detail_type</code>・<code>product_name</code>（200文字）・<code>unit</code>・<code>discount_amount</code>・<code>tax_category</code>（NULL可）・<code>tax_rate</code>（NULL可）を追加。<code>product_id</code> を <strong>NULL可</strong>へ変更（quotation_details と同じ構成にする）</td>
+          <td><a href="#d2">D2</a>／<a href="#d4">D4</a>／<a href="#d13">D13</a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>記述の修正</h3>
+    <ul class="rules">
+      <li><strong><code>docs/db/quotations.html</code></strong>：<code>version</code> の説明から「版数管理を兼ねる」を削除して<strong>楽観ロック専用</strong>とし、業務上の版数は <code>revision_no</code> が担う旨を業務ルール欄へ記載する。</li>
+      <li><strong><code>docs/db/orders.html</code></strong>：関連テーブルに <code>customer_delivery_addresses</code> を追加する。004の出荷は<strong>受注の納品先を初期値として引き継ぐ</strong>旨を業務ルールへ追記する。</li>
+      <li><strong><code>docs/db/quotation_details.html</code> / <code>order_details.html</code></strong>：スナップショット対象を「商品名・単位・単価・税区分・税率」に修正する。あわせて<strong>明細区分</strong>を追加し、<code>product_id</code> を NULL可へ変更する旨と、区分ごとの各列の扱い（S3の表）を業務ルール欄へ記載する（D13）。</li>
+      <li><strong><code>docs/spec/000_common_design_base/design.html</code> のS4</strong>：「ステータスは文字列コードで保持する」を<strong>数値コード＋バックエナム</strong>へ修正する（S4）。</li>
+      <li><strong><code>docs/spec/index.html</code></strong>：003の行を更新する（design.html作成時に実施済み）。</li>
+    </ul>
+  </section>
+
+  <section id="cross-cutting">
+    <h2>横断注意</h2>
+    <ul class="rules">
+      <li>モデル・コントローラー・FormRequest・Blade・マイグレーション・シーダー・Duskテストの書き方は<strong>001・002が確立したパターンを踏襲する</strong>。特に「<code>company_id</code> を fillable に含めない」「1項目ずつ明示代入する」「<code>index/create/show/edit/destroy</code> はコントローラー冒頭で認可を確認し、<code>store/update</code> はFormRequestで認可を確認する」「業務的な拒否は例外ではなく、エラーメッセージ付きのリダイレクトにする」は必ず守る。</li>
+      <li><strong>伝票は <code>h_*</code> 履歴テーブルを持たない</strong>（000のS6の対象は001・002のマスタ系12テーブル）。受注の追跡は <code>order_status_histories</code> が担い、見積は提示日・失注理由の列が担う（S4）。</li>
+      <li><strong>金額を <code>float</code> で扱わない</strong>（S3）。<code>decimal</code> キャストが返す文字列をそのままBCMathで計算する。</li>
+      <li><strong>明細テーブルは <code>company_id</code> を持たない</strong>ため会社による自動の絞り込みを適用できない。002の納品先と同じく<strong>必ず親の伝票を経由して取得</strong>し、ネストしたルートにはスコープ付きルートモデルバインディングを使う。</li>
+      <li><strong>ステータス・税区分・失注理由などの数値コードはバックエナムに集約</strong>し、Bladeやコントローラーに数値を直書きしない（000・002の方針）。</li>
+      <li><strong>004以降が参照する前提を壊さない</strong>：<code>order_details</code> のIDは出荷・引当から参照される。段階別数量（出荷済数・請求済数）は003では常に0だが、<strong>列の表示・整合チェックは003で実装しておく</strong>。</li>
+      <li><strong>Alpine.jsの導入が003の前提</strong>（D10）：<code>npm install alpinejs</code> と <code>resources/js/app.js</code> での起動を行う。既存のインラインスクリプト2件は書き換えず、<strong>新規に書く動的処理からAlpineで統一する</strong>。導入後も金額の正式計算はサーバー側のみが行う。</li>
+    </ul>
+  </section>
+
+  <section id="handover">
+    <h2>実装計画への引き継ぎメモ</h2>
+    <ul class="rules">
+      <li>フェーズ分割は次を想定する（最終的な分割はcoding_plan作成時に決定）：
+        <ol>
+          <li><strong>伝票の共通基盤</strong>：見積・受注のステータスと失注理由のバックエナム、楽観ロックの実装、伝票の採番、金額計算、端数処理方式への丸め処理追加、Alpine.jsの導入、<strong>検索パネルのコンポーネント</strong>。後続の全フェーズが依存するため最初に置く。</li>
+          <li><strong>見積</strong>：テーブル（列追加を含む）・モデル・一覧/詳細/入力フォーム・ステータス遷移・複製。</li>
+          <li><strong>受注</strong>：テーブル・モデル・画面・ステータス遷移・<code>order_status_histories</code> の記録。</li>
+          <li><strong>見積→受注変換と与信チェック</strong>：両方の伝票が揃ってから。</li>
+          <li><strong>既存コードへの波及</strong>：マスタ参照制限と参照件数チェックの共通化（S9。002の4箇所の書き換え）と、<strong>検索パネルの既存9画面への置き換え</strong>（S8）。どちらも001・002の完成済みコードへ手を入れるため、<strong>デグレ確認をまとめて行えるよう1つのフェーズにまとめる</strong>。</li>
+          <li><strong>仕様書同期</strong>：S11のDB設計書更新と000のS4修正。</li>
+        </ol>
+      </li>
+      <li><strong>権限コードの追加</strong>は見積・受注の各フェーズで該当分を追加する。サイドメニューへの「販売管理」グループ追加はフェーズ2で行う。</li>
+      <li><strong>共通化の候補が3つある</strong>：①検索パネルのBladeコンポーネント（S8）②参照件数チェック（S9。既に4箇所ある）③伝票番号の採番（004・005も同じ形になる）。</li>
+      <li><strong>テスト</strong>：002にはDuskテストが無く（001分のみ）、Feature/Unitテストも雛形のまま。金額計算・ステータス遷移・採番は<strong>画面操作を伴わない純粋なロジック</strong>で、境界値（税率混在・端数・値引きが行金額と同額・期限当日）の検証が重要になるため、<strong>003ではDuskだけでなくFeature/Unitテストの追加を検討する</strong>。</li>
+      <li><strong>既存コードへの波及分のデグレ確認</strong>：検索パネルの置き換え（9画面）と参照件数チェックの共通化（4箇所）は001・002の完成済みコードを書き換える。検証時は<strong>「今回の変更で動作が変わる部分（A群）」と「変わっていないことの確認＝デグレ（B群）」を分け</strong>、9画面の検索が従来どおり動くことをB群として網羅する。<strong>002の動作確認が並行して実施されており、003の実装完了後に再テストを行う前提</strong>のため、その再テスト範囲にこのB群を含める。</li>
+      <li><strong>後続グループへの申し送り（作成済み）</strong>：004へ5件（納期・納品先の引き継ぎ／ステータス遷移の集約メソッド／明細IDの参照前提と編集制限／出荷予定数量の再確認／<strong>値引き行・備考行は引当・出荷の対象外</strong>）、005へ3件（与信使用額の差し替え／<strong>出荷を伴わない値引き行・備考行の請求での扱い</strong>／<strong>一部出荷のあとの請求での値引きの按分と計上</strong>（2026-11-01 追加））、006へ3件（見積書への提示版数の印字／<strong>明細区分ごとの印字</strong>／<strong>過去の版の見積書の保管（提示と出力・保存の関係）</strong>（2026-11-02 追加））、007へ1件（与信超過時の承認）。</li>
+      <li><strong>003では解決しない論点を1件残す</strong>：税区分が<strong>標準10%・軽減8%の2つだけ</strong>で、非課税・不課税・輸出免税が無い（002で決まった範囲）。明細区分では解決しない税区分側の論点で、国内の製造業・販売では2つで足りることが多いため003では触らない。商品券の販売や輸出が業務に入る場合は税区分の拡張が必要になる。</li>
+      <li><strong>010への情報共有</strong>（必須の申し送りではない）：003が提示日・失注理由を記録するため、010で<strong>受注率・提示から受注までのリードタイム・失注理由の傾向</strong>を分析できる。</li>
+    </ul>
+  </section>
+
+  <section id="decisions">
+    <h2>付録：決定の記録（D1〜D13）</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      003で確定した判断について、<strong>背景・選んだ理由・却下した案</strong>を記録する。
+      本文（S0〜S11・機能別ファイル）は「何を作るか」に絞り、「なぜそうしたか」はここに集約している。
+      後のセッションが同じ論点を蒸し返さないための記録であり、<strong>方針を変える場合はこの記録を更新すること</strong>。
+    </p>
+
+    <h3 id="d1">D1. 金額は税抜・消費税・税込の3列で保存する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：<code>quotations</code> / <code>orders</code> には <code>total_amount</code> の1列しかなく、消費税額を保存する場所が無かった。一方000のS3は「税率ごとに消費税を1回計算し、税率ごとの合計に対して1回だけ端数処理する」と定めている。</li>
+      <li><strong>選んだ理由</strong>：000のS3が「参照のたびに都度再計算しない」としており、005請求・006帳票が同じ額を再現する必要があるため、確定時に計算した結果を保存するのが整合的。</li>
+      <li><strong>却下した案</strong>：①税抜のみ保存し税額は都度計算 → 端数処理設定が変わると過去伝票の金額が変動する。②消費税計算を005へ先送り → 見積書・受注確認書に税込金額を出せず、006の設計時に再検討が必要になる。</li>
+    </ul>
+
+    <h3 id="d2">D2. 値引きは行値引きと値引き行で表し、値引き行は税率ごとに按分する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：000のS3は「行値引き／合計値引きを消費税計算より前に適用する」と計算順序に含めているが、DB設計書に値引き列が無かった。</li>
+      <li><strong>選んだ理由</strong>：行値引きは明細に税区分が付いているため、値引後の金額をそのまま税率ごとの合計へ振り分けられ、000のS3の計算順序に素直に乗る。伝票全体の値引きは、合計値引きの列ではなく<strong>値引き行（マイナス金額の明細行）</strong>で表す。</li>
+      <li><strong>当初の決定（2026-11-01 に改訂）</strong>：値引き行に税区分を入力させ、その税率の合計から引くとしていた（按分を不要にするため）。</li>
+      <li><strong>改訂（2026-11-01 ユーザー判断）</strong>：値引き行の税区分をなくし、<strong>税率ごとの商品の合計（行値引きのあと）の金額比で按分する</strong>。端数は金額の小さい税率を円単位で0の方向へ切り捨て、残りを金額の最も大きい税率へ寄せる（同じ金額なら税区分の昇順）。値引き行が複数あるときはすべて足してから1回で按分する。
+        <ul>
+          <li>改訂の理由：伝票全体の値引きは、本来どの税率の商品に対する値引きかを決められない。入力する人に税区分を選ばせると、同じ値引きでも選び方で消費税額が変わり、選び間違いにも気づけない。金額比で按分すれば、値引きが伝票の中身に比例して各税率に掛かり、誰が入力しても同じ消費税額になる。</li>
+          <li>当初に挙げていた論点の決め方：①按分の比は税率ごとの金額比、②端数は金額の大きい税率へ寄せる、③按分の結果は保存せず、保存済みの明細から同じ計算で毎回求める（明細の値引き行の金額・ヘッダの税抜合計・消費税額・税込合計は保存する。D1）、④005・006は同じ計算を使えば同じ按分を再現できる。</li>
+        </ul>
+      </li>
+      <li><strong>却下した案</strong>：①合計値引きの列をヘッダに持つ案 → 値引き行で表せるうえ、明細と同じ並びで見積書・受注確認書に印字できる値引き行の方が扱いやすい。②値引き行の税区分を入力させる案（当初の決定）→ 上の改訂の理由のとおり。③端数を常に標準税率へ寄せる案 → 軽減税率の商品が大半の伝票で、少額の標準税率の側に端数が集まる。金額の大きい税率に寄せる方が、按分の結果が金額比に近くなる。</li>
+      <li><strong>残る論点</strong>：按分は受注全体の金額比で決まるため、一部出荷のあとの請求で値引きをどう計上するかは005で決める（申し送り：<code>docs/spec/handover/005_invoice_payment/003_S3_discount_allocation.md</code>）。</li>
+    </ul>
+
+    <h3 id="d3">D3. 受注に納期・納品先を持たせる</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：学習資料は受注ヘッダの項目として「納期・納品先」を挙げているが、<code>orders</code> には両方とも列が無く、納品先は <code>shipments</code> 側にしか存在しなかった。</li>
+      <li><strong>選んだ理由</strong>：納期は得意先との約束事項で受注時点で決まるもの、納品先も受注時に確定するのが実務。004の出荷登録では受注の納品先を初期値として引き継ぎ、分割出荷で届け先が分かれる場合は出荷側で変更できるようにする。</li>
+      <li><strong>却下した案</strong>：①納期のみ追加し納品先は出荷時に指定 → 得意先の既定納品先があるため運用は回るが、受注時点の合意が残らない。②どちらも追加しない → 学習資料との差分として残り、納期を管理できない。</li>
+    </ul>
+
+    <h3 id="d4">D4. 明細に商品名・単位・税区分・税率を固定保存する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：<code>quotation_details</code> の業務ルール欄は「商品名・単価をスナップショット保持する」と書いているのに、カラム一覧には <code>unit_price</code> しか無く、方針とカラム定義が食い違っていた。000のS1も「明細系テーブルは発生時点の値をスナップショット保持する（非正規化を許容する）」と定めている。</li>
+      <li><strong>選んだ理由</strong>：①商品名を改称すると、過去に得意先へ出した見積書を再発行したときに印字内容が変わってしまう。②税区分を改定すると過去伝票の税額が再計算で変わり、D1で保存した消費税額と食い違って「どちらが正か」が判定できなくなる。③<strong>税区分だけでは足りない</strong>——税区分は「制度上どの区分か」という不変の属性、税率は「その時点で何%か」という時間で変わる値であり、片方から他方を一意に導けない。税率 <code>0.08</code> を見ても軽減税率8%か2019年改定前の旧標準税率8%か判別できない。④<strong>税率だけでも足りない</strong>——006の適格請求書での軽減税率対象の表示、010の税区分別集計、009の会計連携の仕訳区分は税区分を必要とする。⑤単位も帳票に印字され、マスタ変更で変わりうる。</li>
+      <li><strong>却下した案</strong>：①税区分のみ追加 → 税率改定で過去伝票の再計算値が変わる。②単価のみスナップショット（現状維持）→ 業務ルール欄の記述を誤りとして削除することになり、000のS1の方針にも反する。</li>
+    </ul>
+
+    <h3 id="d5">D5. 伝票番号は接頭辞＋年月＋連番4桁</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：伝票番号の体系が決まっていなかった。マスタにはコード採番の仕組み（接頭辞＋4桁の通し番号、候補値を出してユーザーが編集）があるが、伝票にそのまま流用できるかを判断する必要があった。</li>
+      <li><strong>選んだ理由</strong>：①<strong>年月を含める</strong>と発行月が読めるうえ、S8の前方一致検索で <code>Q202609</code> と打てば月単位で絞れる（中間一致を使わずに済む）。②<strong>会社ごとにリセットする</strong>のは、全社通し番号にすると番号の飛び方から他社の取引量が推測できてしまうため（マルチ会社対応の観点）。③<strong>月次リセット</strong>にすると番号が短く保てる。上限は1社・1か月あたり9,999件（1日あたり約450件）。④005の締め請求が月単位で動くため、月次リセットが後続グループと整合する。</li>
+      <li><strong>マスタのコード採番の仕組みを流用しない理由</strong>：①次のコードを求める処理は該当接頭辞のコードを<strong>全件PHPへ読み込んで</strong>最大値を求めるため、件数が桁違いになる伝票では性能が持たない。②マスタコードは固定接頭辞＋通し番号で、年月を含む形と噛み合わない（接頭辞は固定値で定義する作りのため、年月を含めて動的に変えられない）。③マスタコードは「候補値を出してユーザーが編集する」思想だが、伝票番号は保存時にシステムが確定させるべきもの。</li>
+      <li><strong>却下した案</strong>：①年次リセット → 年9,999件が上限になり、番号から発行月が読めない。②通し番号 → 桁が増え続け、日付情報が無い。③日付入り（<code>Q20260920001</code>）→ 1日あたりの件数が少ない業務向けで、番号が長くなる。④採番専用テーブル → DB設計書の36テーブル構成を増やすうえ、カウンタ行のロックが同時実行を直列化する。</li>
+    </ul>
+
+    <h3 id="d6">D6. 見積は履歴テーブルを持たず、提示日・失注理由を列で残す</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：受注には <code>order_status_histories</code> があるが、見積には相当するテーブルがDB設計書に存在しない。全36テーブルを先行設計した000の時点で、履歴を持つのは受注だけという判断がされていた。</li>
+      <li><strong>選んだ理由</strong>：見積は契約が成立する前の提案段階で金銭債権が発生せず、内部統制上の追跡要求は受注以降に集中する。一方で<strong>営業分析の観点では失注情報に価値がある</strong>——「提示した見積のうち何%が受注になったか」「提示から受注までどのくらいかかるか」「失注理由は価格か納期か」は販売管理システムでよく求められる。<strong>履歴は後から遡って埋められない</strong>ため、伝票を作り始める003の時点で記録を開始する必要がある。全遷移の履歴は持たず、業務的に意味のある2点（いつ提示したか・なぜ失注したか）だけを列として残すのが費用対効果に見合う。</li>
+      <li><strong>却下した案</strong>：①何も持たない → 後から受注率を出したくなっても過去分は遡れない。②<code>quotation_status_histories</code> を追加 → 全遷移を追跡でき受注と対称になるが、テーブルが36→37に増え、見積の4状態に対して過剰。</li>
+      <li><strong>補足</strong>：<code>lost_note</code>（自由記述）を <code>lost_reason</code> と併せて持つのは、「その他」を選んだ場合の中身が集計上のブラックボックスになるのを防ぐため。</li>
+      <li><strong>失注は提示済からのみ</strong>（2026-10-25 ユーザー判断）：失注を「提示した提案が断られた」ことの記録に限る。作成中のまま失注にできると、受注率（提示した見積のうち何%が受注になったか）の分母に提示していない見積が混ざり、失注理由の傾向も社内の取りやめで薄まる。社内で取りやめた作成中の見積は削除する。</li>
+    </ul>
+
+    <h3 id="d7">D7. version（楽観ロック）と revision_no（提示版数）を分ける</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：<code>docs/db/quotations.html</code> は <code>version</code> を「版数管理と楽観ロックを兼ねる」としていた。</li>
+      <li><strong>選んだ理由</strong>：この兼用は<strong>設計として成立しない</strong>。楽観ロックは競合検知のため「保存のたびに必ず上げる」ことが絶対条件だが、版数として意味を持たせると「この誤字修正で版数を上げるべきか」という判断が入り込み、<strong>上げない選択をした時点で競合検知が壊れる</strong>（2人が同時に修正すると片方の変更が黙って消える）。仮に毎回上げると、得意先が「第2版」と認識しているものがシステム上は <code>4</code> になり、見積書への印字と食い違う。2列に分ければ両方の要件を満たせ、コストは1列の追加のみ。</li>
+      <li><strong>却下した案</strong>：①DB設計書どおり兼用する → 上記のとおり破綻する。②<code>version</code> を楽観ロック専用とし版数は持たない → コストは下がるが、改訂のたびに版数を明記して送る運用（建設・個別受注型の製造など）に対応できない。D6で提示日を記録するタイミングが決まっているため、同じタイミングで <code>revision_no</code> を +1 する追加コストはごく小さい。</li>
+    </ul>
+
+    <h3 id="d8">D8. 与信超過は止めずに警告し、超過額を記録する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：002から与信チェックの実装が申し送られた。超過時にブロックするかどうかを決める必要があった。</li>
+      <li><strong>選んだ理由（止めない）</strong>：与信超過は営業判断で通すことが日常的にある（大口顧客の一時的な超過、入金予定が確実、担保がある等）。一律ブロックすると業務が止まるだけでなく、現場が<strong>「与信限度額を一時的に引き上げる」という抜け道</strong>を使い始め、限度額マスタが形骸化してかえって実態が見えなくなる。加えて003の与信使用額は受注ベースの暫定値（005で売掛金残高ベースへ差し替える）であり、精度の低い数字でブロックするのは危険。</li>
+      <li><strong>選んだ理由（記録する）</strong>：警告だけでは「誰が超過を承知で通したのか」「現在どれだけ超過受注を抱えているか」が残らず、警告が読まれなくなる。<code>credit_exceeded_amount</code> に超過額を保存すれば事後の把握ができる。誰が・いつ通したかはステータス履歴から分かるため追加で持たない。超過額を保存するのは、与信使用額が他の受注の状態変化で常に動き、確定した瞬間の超過額はその時点にしか確定できないため（D4の税率スナップショットと同じ理由）。</li>
+      <li><strong>却下した案</strong>：①警告のみで記録しない → 上記の問題が残る。②特定の権限を持つ人だけ超過を通せる（<code>order.credit_override</code>）→ 007の承認ワークフローと役割が重複し、2つの事前統制が並存する。③ブロックする → 業務が回らない。</li>
+      <li><strong>抽出方法</strong>：専用画面は作らず、受注一覧に「与信超過のみ」のチェックボックスを1つ追加する。</li>
+    </ul>
+
+    <h3 id="d9">D9. 1見積→1受注のみとし、分割は複製で対応する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：DB設計書上は <code>quotations : orders</code> が1対多で、構造としては複数の受注をぶら下げられる。分割受注（1つの見積を複数回に分けて受注する運用）を実装するかを決める必要があった。</li>
+      <li><strong>選んだ理由</strong>：分割受注を正面から実装すると、見積側に「どこまで受注済みか」を追跡する仕組みが必要になる——<strong>見積明細に受注済数量の列</strong>、<strong>ステータスに「一部受注」</strong>、<strong>変換画面で明細ごとの受注数を指定させる仕組み</strong>、<strong>残数の管理と全量受注時の自動遷移</strong>、<strong>残りが失注した場合の扱い</strong>。設計の複雑さが1段上がり、DB設計書の変更を伴う。一方<strong>見積の複製</strong>なら、DB変更なしで分割に対応できるうえ、「前回と同じ内容で見積を出す」「類似案件の見積を作る」という日常的な用途にも効くため、分割受注専用の機能にならない。</li>
+      <li><strong>却下した案</strong>：①分割受注を正面から実装 → 上記のコスト。対象業務で分割発注が日常的に発生する場合はこちらへ切り替える。②複製機能を作らず1見積1受注のみ → 分割が必要なとき10品目の見積を打ち直すことになり現実的でない（当初案にはこの穴があった）。</li>
+      <li><strong>残る制約</strong>：複製で作られた見積は複製元へのリンクを持たないため、1つの商談を分割した2件の見積は010の分析で別々に数えられる。受注率そのものは歪まないが、商談単位の集計はできない。</li>
+    </ul>
+
+    <h3 id="d10">D10. Alpine.jsを003で導入する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：000のS5は「フロントエンドはBlade + Alpine.js。明細行の追加削除・自動金額計算プレビューはAlpineで実装する」と技術選定しており、横断注意も「技術選定は各グループで再選定しない」としている。しかし002までの実装にAlpineは入っていない（<code>package.json</code> に依存が無く、既存JSはサイドメニュー開閉と採番ボタンのインラインスクリプトのみ）。001・002の画面はすべて単票フォームで必要が無かったためで、<strong>003が最初の導入者</strong>になる。</li>
+      <li><strong>選んだ理由</strong>：003で初めて「ヘッダ＋明細」の画面が登場し、行の動的な追加・削除と金額の即時表示が必要になる。素のJavaScriptで実装すると、<code>&lt;template&gt;</code> の複製に加えて<strong>行ごとの <code>name</code> 属性のインデックス振り直し</strong>・削除時の番号の詰め直し・新規行へのイベント再バインドが必要で、インデックスの振り直し漏れが典型的なバグ源になる。同じものを004の出荷明細・005の請求明細でも書くことになる。また000の技術選定を003の都合で覆すと、後続グループがどちらで書くべきか分からなくなる（覆す場合は000のS5自体の修正が必要）。</li>
+      <li><strong>却下した案</strong>：素のJavaScriptで実装する（既存の採番ボタンと同じ <code>data-*</code> ＋イベント委譲のパターン）→ 依存は増えないが上記の実装コストとバグリスクを負う。</li>
+      <li><strong>明細の行の並べ替えには Alpine 公式のプラグイン @alpinejs/sort を使う</strong>（2026-11-02 ユーザー依頼）：中で SortableJS を使い、ハンドルのドラッグで並べ替える。自前でドラッグ＆ドロップを書くより短く、タッチ操作にも対応する。版は Alpine 本体に合わせる。</li>
+      <li><strong>既存分は書き換えない</strong>：サイドメニュー開閉と採番ボタンは動作確認済みのため移植せず、新規に書く動的処理からAlpineで統一する。将来その画面を改修する機会に寄せる。</li>
+    </ul>
+
+    <h3 id="d11">D11. 検索パネルを共通部品化し、既存9画面も置き換える</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：002までに9つの一覧画面が<strong>同じ検索フォームのマークアップをコピーして持っている</strong>（共通コンポーネントが無く、見た目は <code>.claude/design-standards.md</code> の規約で揃えている）。003で2画面増えて11画面になり、004以降も一覧は増え続ける。CLAUDE.mdは「類似コードが既に1箇所以上ある場合は、2箇所目を作る前に共通化を提案する」としている。</li>
+      <li><strong>選んだ理由</strong>：003が必要とする<strong>日付範囲</strong>と<strong>複数選択（チェックボックス群）</strong>は002までの画面に無く、共通化するかどうかに関わらず003で作る必要がある。したがって部品にする追加コストは小さい。既存9画面の置き換えについては、<strong>002の動作確認が並行して実施されており、003の実装完了後に再テストを行う</strong>前提が得られたため、デグレを検出できる見込みが立った。</li>
+      <li><strong>却下した案</strong>：①003の2画面だけに適用し既存9画面はそのまま → 新旧混在が残り、004以降がどちらで書くべきか迷う。②共通化しない → 11画面のコピーになり、004以降でさらに増える。</li>
+      <li><strong>着手順序の制約</strong>：部品はフェーズ1で作り、003の2画面で実際に使って形が固まってから既存9画面へ広げる。未検証の部品をいきなり11画面へ適用すると、設計を直したくなったときの手戻りが大きい。</li>
+    </ul>
+
+    <h3 id="d12">D12. 受注確定後の編集は「作成中へ戻す」を経由させる</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：確定済みの受注に対して得意先から変更依頼が入るのは日常的で、編集を一切禁止するとキャンセルして作り直す運用になり番号が飛ぶ。一方、確定のまま自由に編集できると問題がある。</li>
+      <li><strong>選んだ理由</strong>：伝票には内容変更の履歴が無い（000のS6が伝票ヘッダを <code>h_*</code> の対象外としている）ため、確定済みの受注を直接編集できると<strong>誰がいつ何を変えたかが残らない</strong>。さらに与信チェックが走るのは確定操作のときだけなので、<strong>100本で確定してから200本に書き換えれば与信チェックを一度も通らない</strong>——D8で決めた記録の仕組みがこの経路では効かなくなる。差し戻し方式なら、差し戻しと再確定が <code>order_status_histories</code> に自動で残り、再確定時に与信チェックも走り直す。<strong>新しい履歴テーブルを作らずに済み、遷移表に1本（2（受注確定）→1（作成中））足すだけ</strong>で実現できる。見積側で既に採っている「提示済→作成中へ戻せる」形とも揃う。</li>
+      <li><strong>却下した案</strong>：①確定のまま編集できる（当初案）→ 上記の2つの穴が残る。②確定後は編集不可でキャンセル→新規作成 → 実務が回らない。③確定のまま編集可＋内容変更の履歴テーブルを追加 → 監査としては最も厳密だが、000が伝票を履歴対象外と決めた方針を覆しテーブルが増える。</li>
+      <li><strong>残る手間</strong>：担当者の変更や備考の直しといった金額に関係ない修正でも差し戻しが必要になる。「ヘッダの一部は確定後も編集可」という折衷も可能だが、項目ごとの編集可否ルールを持つ分だけ実装が複雑になるため、まずは全項目で差し戻しを要求する単純なルールから始める。</li>
+      <li><strong>引当済以降</strong>：在庫の引当解除を伴うため 3（引当済）→1（作成中） は003の遷移表に含めず、必要性の判断を004へ申し送る。</li>
+    </ul>
+
+    <h3 id="d13">D13. 明細行に区分を持たせ、値引き行・備考行を商品マスタに作らない</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：D2が「伝票全体の値引きは値引き行（単価をマイナスにした明細行）で表現する」と決めていたが、<strong>どう入力するかが決まっていなかった</strong>。明細行は商品の選択が必須で、画面項目表の単価のバリデーションは「0以上」だったため、<strong>設計書どおりに実装すると値引き行を1行も登録できない</strong>状態だった（単価にマイナスを入れられない／行値引きの上限条件「数量 × 単価 以下」を値引き行では満たせない）。あわせて、金額を持たない説明行（備考）を明細に差し込みたいという要件が出た。</li>
+      <li><strong>選んだ理由</strong>：明細行に区分を持たせると、①<strong>004が値引き行・備考行を引当・出荷の対象外と1条件で判定できる</strong>（区分が無い場合、004は「単価がマイナスか」という暗黙のルールに頼ることになる）②値引き行・備考行で商品を選ばせずに済み、<strong>商品マスタに「値引き」という商品を登録しなくてよい</strong>（登録すると商品一覧・在庫・価格マスタにノイズとして並び、さらに税区分は商品マスタに1つしか持てないため税率ごとに値引き商品が必要になる）③値引き行を税区分を持たない行として表せるため、金額計算が「按分する値引き」を見分けられる（当初は値引き行の税区分を行で選ぶとしていたが、2026-11-01 に按分へ改訂。D2）。<strong>明細テーブルは003がこれから作るため、今なら列を足すコストが最小</strong>（004・005が明細行を参照し始めた後では高くつく）。003が追加する <code>product_name</code> / <code>tax_category</code> / <code>tax_rate</code> のスナップショット列が、商品を持たない行の器としてそのまま使える。</li>
+      <li><strong>却下した案</strong>：①<strong>商品マスタに「値引き」という商品を登録する</strong>（区分を持たない）→ 列は増えないが、004が値引き行を見分ける手段が「その商品が値引き用か」になり、結局どこかに区分が必要になる。商品一覧・在庫・価格マスタに値引きが商品として並び、税率ごとに値引き商品を用意する運用になる。②<strong>商品マスタに値引き区分の列を足す</strong> → 002の完成済みの商品マスタ（画面・一覧・履歴テーブル）に波及する。動作確認が並行して実施されているため避けた。③<strong>「単価がマイナスの行は引当・出荷の対象外」というルールだけを明文化する</strong>（列を増やさない）→ 最も安いが、区分が暗黙になり備考行を表現できない。</li>
+      <li><strong>区分の値</strong>：1（商品）／2（値引き）／3（備考）の3つから始める。<strong>区分の値は後から追加できる</strong>（列と違い既存データの移行を伴わない）ため、先回りして増やさない。検討して持たないことにしたもの——<strong>小計行</strong>（金額は計算で出せるため、保存すると「保存した小計」と「計算した小計」がずれる。帳票側の表現で足りる）、<strong>見出し行</strong>（備考行と扱いが同じ）、<strong>送料・諸経費</strong>（課税対象のため商品マスタに登録して商品行で表す方が自然）、<strong>割増・特急料金</strong>（単価プラスの商品行）、<strong>無償提供・サンプル</strong>（単価0の商品行）、<strong>合計に含めない参考案の行</strong>（「合計に含める／含めない」という軸が増え変換時の扱いも複雑になる。見積の複製で案ごとに分ける運用で足りる。D9と同じ考え方）。</li>
+      <li><strong>金額計算クラスには区分を持ち込まない</strong>：区分3（備考）は税区分を持たず計算の対象外のため、<strong>呼び出し側が除外して渡す</strong>。区分2（値引き）は税区分・税率を持たない行として渡し、計算クラスはそれを按分する値引きとして扱う（2026-11-01。D2）。計算クラスは「渡された行を計算する」役割に限定し、伝票の構造を知らせない。備考行を渡すと金額サマリに「標準10%対象 0円・消費税 0円」という意味のない内訳が増える。</li>
+      <li><strong>品名の列の扱い</strong>：<code>product_name</code> を「明細の品名欄に印字する文字列」と位置づけ、区分1では商品マスタの商品名を写し、区分2・3では入力値を保存する。備考の本文が入るため<strong>200文字</strong>とする。列名を中立な名前へ変える案もあったが、D4の決定記録と設計書9箇所・DB設計書の書き換えが発生するため、位置づけの明記で足りると判断した。備考専用の列を別に持つ案は、006の帳票が品名欄に出す値を区分ごとに切り替える必要が生じるため採らない。</li>
+      <li><strong>残る制約</strong>：区分2（値引き）と区分3（備考）は<strong>出荷を伴わない</strong>ため、005が請求を出荷実績から組む場合に請求へ乗る経路が無い。005へ申し送る。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 003_quotation_order ／ 作成日: 2026-09-20 ／ 構成変更: 2026-09-27
+</footer>
+
+</body>
+</html>

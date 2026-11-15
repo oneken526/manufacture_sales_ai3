@@ -24,17 +24,17 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕入発注依頼ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>発注要因となった受注明細（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象商品（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>発注依頼数量</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:依頼中 / 2:確認済）</td></tr>
-        <tr><td class="col-name">requested_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕入発注依頼ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td>発注要因となった受注明細</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>発注要因となった受注明細（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td>対象商品</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象商品（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td>発注依頼数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>発注依頼数量</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:依頼中 / 2:確認済）</td></tr>
+        <tr><td class="col-name">requested_at</td><td>依頼日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>依頼日時</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

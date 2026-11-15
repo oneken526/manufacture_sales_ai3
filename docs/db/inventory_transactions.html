@@ -24,17 +24,17 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">inventory_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
-        <tr><td class="col-name">transaction_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（1:入庫 / 2:出庫 / 3:引当 / 4:引当解除）</td></tr>
-        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
-        <tr><td class="col-name">reference_type</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>関連元区分（1:受注(order) / 2:出荷(shipment) / 3:棚卸調整(adjustment)）</td></tr>
-        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td></td><td>関連元ID</td></tr>
-        <tr><td class="col-name">occurred_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>発生日時</td></tr>
-        <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">inventory_id</td><td>在庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
+        <tr><td class="col-name">transaction_type</td><td>区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（1:入庫 / 2:出庫 / 3:引当 / 4:引当解除）</td></tr>
+        <tr><td class="col-name">quantity</td><td>数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
+        <tr><td class="col-name">reference_type</td><td>関連元区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>関連元区分（1:受注(order) / 2:出荷(shipment) / 3:棚卸調整(adjustment)）</td></tr>
+        <tr><td class="col-name">reference_id</td><td>関連元ID</td><td class="col-type">BIGINT</td><td></td><td>関連元ID</td></tr>
+        <tr><td class="col-name">occurred_at</td><td>発生日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>発生日時</td></tr>
+        <tr><td class="col-name">created_at</td><td>作成日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
       </tbody>
     </table>
   </section>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モック／権限一覧（参照専用）</title>
+<link href="../../../../common.css" rel="stylesheet">
+<link href="../../../../mock-common.css" rel="stylesheet">
+<style>
+  /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
+  .mock-shell { max-width: 1080px; }
+  .mock-card { padding: 0; }
+</style>
+</head>
+<body>
+
+<div class="mock-shell">
+
+  <div style="margin-bottom: 24px;">
+    <p class="mock-eyebrow">認証・権限基盤 ／ モック</p>
+    <h1 class="mock-h1">権限一覧</h1>
+  </div>
+
+  <div class="mode-note">
+    参照専用の画面。権限（<code>permissions</code>）はUIから新規作成・編集・削除できず、コード内で定義した権限コード一覧をシーダーで登録する運用（新規追加ボタン・操作列は表示しない）。
+  </div>
+
+  <div class="mock-card" style="overflow: hidden;">
+    <div style="padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: flex-end;">
+      <p style="margin: 0; font-size: 14px; color: var(--text-muted);">全9件</p>
+    </div>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; margin: 0; border-radius: 0; border: none; font-size: 14px; background: #ffffff;">
+        <thead>
+          <tr>
+            <th>権限コード</th>
+            <th>説明</th>
+            <th>割り当てロール</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">user.view</td>
+            <td>ユーザーの参照</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">user.create</td>
+            <td>ユーザーの新規作成</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">user.update</td>
+            <td>ユーザーの更新</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">user.delete</td>
+            <td>ユーザーの削除</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">role.view</td>
+            <td>ロールの参照</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">role.create</td>
+            <td>ロールの新規作成</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">role.update</td>
+            <td>ロールの更新</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">role.delete</td>
+            <td>ロールの削除</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+          <tr>
+            <td class="col-name">permission.view</td>
+            <td>権限一覧の参照</td>
+            <td><span class="badge-shared">システム管理者</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

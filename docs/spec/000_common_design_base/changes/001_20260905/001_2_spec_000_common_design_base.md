@@ -6,14 +6,14 @@
 ## 元データ
 - raw（正本）: `docs/spec/000_common_design_base/design.html`
 - 参照情報:
-  - `docs/db/index.html`（DB設計書一式、全37テーブル）
+  - `docs/db/index.html`（DB設計書一式、全36テーブル）
   - `.work/roadmap.html`（プロジェクト全体ロードマップ、機能グループ000〜010の定義）
   - `docs/maintenance-guidelines.md`（保守・改修ガイドライン）
 
 ## 方向性確認サマリ
 - 結論: この方向で進めてよい
 - 変更方向: 新規開発として、機能グループ001〜010が共通で前提とするデータモデル全体像・画面パターン・金額計算・ステータス/排他制御・技術選定・削除方針/変更履歴方針を確立する。
-- 主な対象: ER図全体像（テーブル間関係）、画面パターン規約、金額計算ルール、ステータス表現・排他制御方針、company_id/周辺連携スタブのスコープ方針、技術選定（フロントエンド/認可/帳票PDF）、削除方針（is_active/deleted_at併用）、変更履歴方針（h_接頭辞、マスタ13テーブル対象）。
+- 主な対象: ER図全体像（テーブル間関係）、画面パターン規約、金額計算ルール、ステータス表現・排他制御方針、company_id/周辺連携スタブのスコープ方針、技術選定（フロントエンド/認可/帳票PDF）、削除方針（is_active/deleted_at併用）、変更履歴方針（h_接頭辞、マスタ12テーブル対象）。
 - 主な非対象: 001〜010個別グループの機能実装、各テーブルの詳細カラム定義（`docs/db`側が正）。
 - 判断に必要な未確定: なし
 - 次工程: coding_planへ進める
@@ -51,7 +51,7 @@
 
 ### S1. ER図全体像
 #### 対象
-- データ: 全37テーブルのテーブル間関係（伝票フローの連鎖、マスタ系の関係）
+- データ: 全36テーブルのテーブル間関係（伝票フローの連鎖、マスタ系の関係）
 
 #### 変更内容
 - 変更前: なし（新規プロジェクト）
@@ -155,16 +155,16 @@
 
 ### S6. 削除方針・変更履歴方針
 #### 対象
-- データ: マスタ系12テーブル・伝票ヘッダ系5テーブルの`deleted_at`列。マスタ系13テーブルの`h_{table}`変更履歴。
+- データ: マスタ系11テーブル・伝票ヘッダ系5テーブルの`deleted_at`列。マスタ系12テーブルの`h_{table}`変更履歴。
 
 #### 変更内容
 - 変更前: なし
-- 変更後: `design.html#delete-and-history-policy`に記載の方針を採用する。（1）`is_active`（業務無効化）と`deleted_at`（Laravel標準SoftDeletes、実削除）を併用する。（2）001・002のマスタ系13テーブル（`inventories`除く）に`h_{table}`変更履歴テーブルを追加する。新規に別ファイルは作らず、対象テーブル自身の設計書ページ（`docs/db/{table}.html`）に追記する。
+- 変更後: `design.html#delete-and-history-policy`に記載の方針を採用する。（1）`is_active`（業務無効化）と`deleted_at`（Laravel標準SoftDeletes、実削除）を併用する。（2）001・002のマスタ系12テーブル（`inventories`除く）に`h_{table}`変更履歴テーブルを追加する。新規に別ファイルは作らず、対象テーブル自身の設計書ページ（`docs/db/{table}.html`）に追記する。
 
 #### 仕様
-- `deleted_at`付与対象：users, roles, permissions, companies, offices, staff, customers, customer_delivery_addresses, products, warehouses, inventories, prices（マスタ系12）、quotations, orders, shipments, invoices, payments（伝票ヘッダ系5）。
+- `deleted_at`付与対象：users（旧staff統合済み）, roles, permissions, companies, offices, customers, customer_delivery_addresses, products, warehouses, inventories, prices（マスタ系11）、quotations, orders, shipments, invoices, payments（伝票ヘッダ系5）。
 - `deleted_at`対象外：ログ・履歴系テーブル、中間テーブル（role_permissions, user_roles）、明細テーブル。
-- `h_{table}`付与対象：users, roles, permissions, role_permissions, user_roles, companies, offices, staff, customers, customer_delivery_addresses, products, warehouses, prices（計13）。`inventories`は`inventory_transactions`と役割が重複するため対象外。
+- `h_{table}`付与対象：users（旧staff統合済み）, roles, permissions, role_permissions, user_roles, companies, offices, customers, customer_delivery_addresses, products, warehouses, prices（計12）。`inventories`は`inventory_transactions`と役割が重複するため対象外。
 - `h_{table}`の汎用カラム：`id`（履歴ID）、`{table}_id`（対象行参照）、`action`（created/updated/deleted、中間テーブルはgranted/revoked）、`changed_by`（users）、`changed_at`、元テーブルの業務カラムのスナップショット。パスワード等の機微情報はスナップショットから除外する（`h_users`に`password`を含めない）。
 
 #### 根拠
@@ -179,7 +179,7 @@
 
 ## 実装計画への引き継ぎメモ
 - 本spec（000）自体は独自の画面・テーブルを持たないため、**000単独のcoding_planは作成しない**。ここで決めた横断的な土台（共通スコープ処理・排他制御ヘルパー・h_記録処理トレイト・Gate/Policy基盤等）は、実際に最初のテーブル・モデルを作る**001認証・権限基盤のcoding_planのフェーズ1**にまとめて組み込む。
-- h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_at＋業務カラムのスナップショット）は13テーブルで完全に同一パターンのため、個別モデルへの複製実装を避け、共通のモデルトレイト（Eloquentのcreated/updated/deletedイベントをフックする想定）に切り出す。001のcoding_plan作成時に実装方式を決定する。
+- h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_at＋業務カラムのスナップショット）は12テーブルで完全に同一パターンのため、個別モデルへの複製実装を避け、共通のモデルトレイト（Eloquentのcreated/updated/deletedイベントをフックする想定）に切り出す。001のcoding_plan作成時に実装方式を決定する。
 - 数値コード化したステータス・種別列（`orders.status`、`h_*.action`等）の意味は、DB設計書のコメントだけに頼るとマジックナンバー散在のリスクがあるため、PHPのバックエナムで1箇所に集約する。各グループのcoding_plan作成時に対象列ごとのenumを用意する。
 - company_idの共通スコープ処理の実装方式は、001認証・権限基盤のcoding_plan作成時に決定する。
 - 楽観ロック・悲観ロックの具体的なLaravel実装方法は、003（見積・受注管理）・004（出荷・在庫引当）のcoding_plan作成時に決定する。

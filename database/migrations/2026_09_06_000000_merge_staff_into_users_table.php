@@ -17,14 +17,14 @@ return new class extends Migration
 
             // 見積書等の担当者として計上するかどうかのフラグ。offices/staffは002未実装のため
             // office_idにFK制約は付与しない。
-            $table->boolean('is_staff')->default(false)->after('is_active');
-            $table->unsignedBigInteger('office_id')->nullable()->after('is_staff');
+            $table->boolean('is_staff')->default(false)->after('is_active')->comment('担当者計上フラグ');
+            $table->unsignedBigInteger('office_id')->nullable()->after('is_staff')->comment('拠点ID');
         });
 
         Schema::table('h_users', function (Blueprint $table) {
             $table->dropColumn('staff_id');
-            $table->boolean('is_staff')->nullable()->after('is_active');
-            $table->unsignedBigInteger('office_id')->nullable()->after('is_staff');
+            $table->boolean('is_staff')->nullable()->after('is_active')->comment('担当者計上フラグ');
+            $table->unsignedBigInteger('office_id')->nullable()->after('is_staff')->comment('拠点ID');
         });
     }
 

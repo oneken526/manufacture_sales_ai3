@@ -1,0 +1,14 @@
+{
+    "Reset your password": "パスワード再設定のご案内",
+    "You are receiving this email because we received a password reset request for your account.": "お客様のアカウントについて、パスワード再設定のリクエストを受け付けたためこのメールをお送りしています。",
+    "Reset Password": "パスワードを再設定する",
+    "This password reset link will expire in :count minutes.": "このパスワード再設定リンクは:count分後に有効期限が切れます。",
+    "If you did not request a password reset, no further action is required.": "パスワードの再設定に心当たりがない場合は、このメールを破棄してください。",
+    "Hello!": "こんにちは",
+    "Whoops!": "エラーが発生しました",
+    "Regards,": "今後ともよろしくお願いいたします。",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "「:actionText」ボタンが動作しない場合は、以下のURLをコピーしてブラウザのアドレス欄に貼り付けてください:",
+    "All rights reserved.": "All rights reserved.",
+    "Pagination Navigation": "ページ送り",
+    "Go to page :page": ":pageページ目へ"
+}

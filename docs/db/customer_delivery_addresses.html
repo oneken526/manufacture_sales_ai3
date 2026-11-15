@@ -24,16 +24,16 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>納品先ID</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先名</td></tr>
-        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先住所</td></tr>
-        <tr><td class="col-name">is_default</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>既定納品先フラグ</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>納品先ID</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">name</td><td>納品先名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先名</td></tr>
+        <tr><td class="col-name">address</td><td>納品先住所</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>納品先住所</td></tr>
+        <tr><td class="col-name">is_default</td><td>既定納品先フラグ</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>既定納品先フラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -63,7 +63,7 @@
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
-        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。このテーブルは<code>is_active</code>列を持たず、使わなくなった納品先は削除（<code>deleted_at</code>）で表現する。過去の出荷伝票は発生時点の住所をスナップショットで保持するため、削除しても伝票の内容は変わらない。</p>
       </div>
     </div>
   </section>
@@ -75,17 +75,17 @@
       新規に別ファイルは作らず、この設計書内に定義する。
     </p>
     <table>
-      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <thead><tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">customer_delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の納品先名</td></tr>
-        <tr><td class="col-name">address</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の納品先住所</td></tr>
-        <tr><td class="col-name">is_default</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の既定納品先フラグ</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">customer_delivery_address_id</td><td>納品先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID</td></tr>
+        <tr><td class="col-name">name</td><td>納品先名</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の納品先名</td></tr>
+        <tr><td class="col-name">address</td><td>納品先住所</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の納品先住所</td></tr>
+        <tr><td class="col-name">is_default</td><td>既定納品先フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の既定納品先フラグ</td></tr>
       </tbody>
     </table>
     <div class="note-box">

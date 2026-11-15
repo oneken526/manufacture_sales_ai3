@@ -24,12 +24,12 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>ロール（<a target="_blank" href="roles.html">roles</a>）。role_idとpermission_idの複合主キー</td></tr>
-        <tr><td class="col-name">permission_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>権限（<a target="_blank" href="permissions.html">permissions</a>）。role_idとpermission_idの複合主キー</td></tr>
-        <tr><td class="col-name">created_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
+        <tr><td class="col-name">role_id</td><td>ロールID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>ロール（<a target="_blank" href="roles.html">roles</a>）。role_idとpermission_idの複合主キー</td></tr>
+        <tr><td class="col-name">permission_id</td><td>権限ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span><span class="badge badge-fk">FK</span></td><td>権限（<a target="_blank" href="permissions.html">permissions</a>）。role_idとpermission_idの複合主キー</td></tr>
+        <tr><td class="col-name">created_at</td><td>作成日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
       </tbody>
     </table>
   </section>
@@ -64,15 +64,15 @@
     </p>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a target="_blank" href="roles.html">roles</a>.id）</td></tr>
-        <tr><td class="col-name">permission_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の権限（<a target="_blank" href="permissions.html">permissions</a>.id）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:granted（付与） / 2:revoked（剥奪））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">role_id</td><td>ロールID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a target="_blank" href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">permission_id</td><td>権限ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の権限（<a target="_blank" href="permissions.html">permissions</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:granted（付与） / 2:revoked（剥奪））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
       </tbody>
     </table>
     <div class="note-box">

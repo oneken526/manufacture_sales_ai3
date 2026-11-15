@@ -24,15 +24,15 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ロールID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。NULLは全社共通ロール、値ありは会社固有ロール</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ロール名（例：manager, staff, admin。コード的に扱う）</td></tr>
-        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>ロールの説明</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ロールID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。NULLは全社共通ロール、値ありは会社固有ロール</td></tr>
+        <tr><td class="col-name">name</td><td>ロール名</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ロール名（例：manager, staff, admin。コード的に扱う）</td></tr>
+        <tr><td class="col-name">description</td><td>ロールの説明</td><td class="col-type">VARCHAR(255)</td><td></td><td>ロールの説明</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -61,6 +61,10 @@
       <div class="policy-card">
         <div class="label">全社共通ロールと会社固有ロール</div>
         <p><code>company_id</code>がNULLのロールは全会社で共通利用される。会社固有の特殊ロールを設ける場合のみ<code>company_id</code>に値を設定する。</p>
+        <p>全社共通ロールは<strong>シーダー経由のみで作成</strong>し、UIからは新規作成できない（UIから作るロールは常に自社固有ロール）。また<strong>全社共通ロールは画面から削除できない</strong>。全社のユーザーに紐づくため、1社からの操作で他社の権限まで一斉に失われることを防ぐ。</p>
+        <p>002時点の全社共通ロールは<strong>6件</strong>。システム管理者（全権限）／営業担当（得意先の参照・作成・更新、商品・価格・在庫の参照）／営業マネージャー（営業担当に加えて得意先の削除、価格の作成・更新）／経理担当（005が担当。002時点は得意先・価格の参照のみ）／倉庫担当（004が担当。002時点は在庫レコードの管理と商品・倉庫の参照）／部長。</p>
+        <p><strong>「部長」は職能を持たない承認段階専用のロール</strong>で、002時点では権限を1件も持たない（このロールだけを持つユーザーは全画面403になるが、実装漏れではなく仕様どおりの状態）。承認権限は007で<a target="_blank" href="approval_authorities.html">approval_authorities</a>とともに付与する。経理部長・営業部長のように職能別へ分割はせず、職能ロールとの兼務（<a target="_blank" href="user_roles.html">user_roles</a>は多対多）で表す。</p>
+        <p>削除できない性質上、全社共通ロールは安易に増やさない。<strong>003以降で確実に使うことが機能グループ単位で確定しているものだけ</strong>をシーダーへ置き、それ以外は各社がロール管理画面から自社ロールとして作る。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
@@ -77,17 +81,17 @@
     </p>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a target="_blank" href="roles.html">roles</a>.id）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット（NULL可）</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
-        <tr><td class="col-name">description</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>description</code>のスナップショット</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">role_id</td><td>ロールID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のロール（<a target="_blank" href="roles.html">roles</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット（NULL可）</td></tr>
+        <tr><td class="col-name">name</td><td>ロール名</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
+        <tr><td class="col-name">description</td><td>ロールの説明</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>description</code>のスナップショット</td></tr>
       </tbody>
     </table>
     <div class="note-box">

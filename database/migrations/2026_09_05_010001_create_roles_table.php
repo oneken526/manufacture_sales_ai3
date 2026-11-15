@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('roles', function (Blueprint $table) {
-            $table->id();
+            $table->id()->comment('ID');
             // NULL = 全社共通ロール、値あり = 会社固有ロール。companiesテーブルは002で作成されるためFK制約は002実装時に追加する。
-            $table->unsignedBigInteger('company_id')->nullable();
-            $table->string('name', 50);
-            $table->string('description', 255)->nullable();
+            $table->unsignedBigInteger('company_id')->nullable()->comment('会社ID');
+            $table->string('name', 50)->comment('ロール名');
+            $table->string('description', 255)->nullable()->comment('ロールの説明');
             $table->timestamps();
             $table->softDeletes();
 

@@ -24,21 +24,27 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">quotation_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>見積番号</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積対象の得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
-        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a target="_blank" href="users.html">users</a>、<code>is_staff</code>がtrueの行）</td></tr>
-        <tr><td class="col-name">quotation_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>見積日</td></tr>
-        <tr><td class="col-name">valid_until</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>有効期限。この日を過ぎた見積は受注へ変換不可</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:提示済 / 3:受注確定 / 4:失注）</td></tr>
-        <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>見積合計金額（明細の集計値）</td></tr>
-        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。見積内容の版数管理と画面更新時の楽観ロックを兼ねる</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">quotation_no</td><td>見積番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, quotation_no)</td><td>見積番号。<code>Q</code>＋年月6桁＋連番4桁（例 <code>Q2026090001</code>）。年月は<strong>見積日</strong>から採り、連番は会社ごと・年月ごとにリセットするため、一意の範囲は会社内とする。削除済みの番号も再利用しない（003 design.html S2 / D5）</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積対象の得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">staff_id</td><td>担当者ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a target="_blank" href="users.html">users</a>、<code>is_staff</code>がtrueの行）</td></tr>
+        <tr><td class="col-name">quotation_date</td><td>見積日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>見積日</td></tr>
+        <tr><td class="col-name">valid_until</td><td>有効期限</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>有効期限。この日を過ぎた見積は受注へ変換不可</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:提示済 / 3:受注確定 / 4:失注）</td></tr>
+        <tr><td class="col-name">subtotal_amount</td><td>税抜合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>明細の金額（行金額）の総合計。保存のたびに明細から計算し直す（003で追加。D1）</td></tr>
+        <tr><td class="col-name">tax_amount</td><td>消費税額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>税率ごとに行金額を合計し、税率ごとに1回だけ消費税を計算して得意先の端数処理方式で丸めた額の合計。備考行は集計に含めない（003で追加。D1）</td></tr>
+        <tr><td class="col-name">total_amount</td><td>税込合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td><strong>税込合計</strong>（税抜合計＋消費税額）。参照時には再計算せず保存された値を表示する（003で定義を明確化。D1）</td></tr>
+        <tr><td class="col-name">presented_date</td><td>提示日</td><td class="col-type">DATE</td><td></td><td>「提示済」へ遷移した時点の当日日付。再提示した場合は最新の提示日で上書きする（003で追加。D6）</td></tr>
+        <tr><td class="col-name">revision_no</td><td>提示版数</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>「提示済」へ遷移するたびに＋1する。初回提示で1、未提示は0。006の見積書へ「第N版」として印字する（003で追加。D7）</td></tr>
+        <tr><td class="col-name">lost_reason</td><td>失注理由</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>失注理由（1:価格 / 2:納期 / 3:競合他社 / 4:仕様不一致 / 5:案件中止 / 9:その他）。失注へ遷移する操作で必須。失注から提示済へ戻した場合はNULLへ戻す（003で追加。D6）</td></tr>
+        <tr><td class="col-name">lost_note</td><td>失注理由の補足</td><td class="col-type">VARCHAR(500)</td><td></td><td>自由記述。失注理由が「その他」の場合は入力必須（003で追加。D6）</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。保存・ステータス変更のたびに必ず＋1する。画面には表示しない。業務上の版数（見積書の「第N版」）は<code>revision_no</code>が担う（003で役割を分離。D7）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -62,12 +68,16 @@
         <p><code>valid_until</code>を過ぎた見積は、<a target="_blank" href="orders.html">orders</a>への変換操作を業務ロジック側で拒否する。期限切れの見積を受注として確定させない。</p>
       </div>
       <div class="policy-card">
-        <div class="label">版数管理・楽観ロック</div>
-        <p>見積内容（明細・条件）の変更は<code>version</code>をインクリメントして管理する。同項目は画面での同時更新競合の検知（楽観ロック）にも流用する。</p>
+        <div class="label">楽観ロックと提示版数</div>
+        <p><code>version</code>は<strong>楽観ロック専用</strong>で、更新時に <code>UPDATE ... WHERE id = ? AND version = ?</code> を1文で発行し、更新行数が0なら競合とみなす。業務上の版数は<code>revision_no</code>が担い、「提示済」へ遷移するたびに＋1する。<code>version</code>を版数と兼ねると「この修正で版数を上げるか」の判断が入り込み、上げなかった時点で競合検知が壊れるため2列に分けている（003 design.html S6 / D7）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">単価のスナップショット</div>
-        <p>見積時点の単価は<a target="_blank" href="quotation_details.html">quotation_details</a>側に冗長保持し、商品マスタ（<a target="_blank" href="products.html">products</a>）の価格改定の影響を受けない。</p>
+        <div class="label">明細のスナップショット</div>
+        <p>見積時点の商品名・単位・単価・税区分・税率は<a target="_blank" href="quotation_details.html">quotation_details</a>側に冗長保持し、商品マスタ（<a target="_blank" href="products.html">products</a>）の改称・価格改定や税率改定の影響を受けない（003 D4）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">金額の3列</div>
+        <p>税抜合計・消費税額・税込合計は保存のたびに明細から計算し直し、参照時には再計算しない。浮動小数点を経由せず、十進の文字列のまま計算した値を入れる（003 design.html S3 / D1）。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>

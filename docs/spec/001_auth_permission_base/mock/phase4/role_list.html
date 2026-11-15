@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モック／ロール一覧・検索</title>
+<link href="../../../../common.css" rel="stylesheet">
+<link href="../../../../mock-common.css" rel="stylesheet">
+<style>
+  /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
+  .mock-shell { max-width: 1080px; }
+  .mock-card { padding: 0; }
+</style>
+</head>
+<body>
+
+<div class="mock-shell">
+
+  <div style="margin-bottom: 24px;">
+    <p class="mock-eyebrow">認証・権限基盤 ／ モック</p>
+    <h1 class="mock-h1">ロール管理</h1>
+  </div>
+
+  <div class="mock-card" style="padding: 20px 22px; margin-bottom: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div>
+        <label class="field-label">ロール名</label>
+        <input class="field-input" type="text" placeholder="例：営業担当">
+      </div>
+      <div>
+        <label class="field-label">種別</label>
+        <select class="field-select">
+          <option>すべて</option>
+          <option>全社共通</option>
+          <option>自社</option>
+        </select>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <a href="#" class="btn btn-gray">検索</a>
+      <a href="#" class="btn btn-secondary">クリア</a>
+    </div>
+  </div>
+
+  <div class="mock-card" style="overflow: hidden;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border);">
+      <a href="#" class="btn btn-orange">＋ 新規追加</a>
+      <p style="margin: 0; font-size: 14px; color: var(--text-muted);">全4件中 1&ndash;4件を表示</p>
+    </div>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; margin: 0; border-radius: 0; border: none; font-size: 14px; background: #ffffff;">
+        <thead>
+          <tr>
+            <th>操作</th>
+            <th>ロール名</th>
+            <th>種別</th>
+            <th>説明</th>
+            <th>権限数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='role_form.html'">詳細</button></td>
+            <td class="col-name">システム管理者</td>
+            <td><span class="badge-shared">全社共通</span></td>
+            <td>全機能にアクセス可能な管理者ロール</td>
+            <td>9件</td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='role_form.html'">詳細</button></td>
+            <td class="col-name">営業マネージャー</td>
+            <td><span class="badge-shared">全社共通</span></td>
+            <td>承認者を兼ねる営業マネージャーロール</td>
+            <td>0件</td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='role_form.html'">詳細</button></td>
+            <td class="col-name">営業担当</td>
+            <td><span class="badge-shared">全社共通</span></td>
+            <td>一般の営業担当者ロール</td>
+            <td>0件</td>
+          </tr>
+          <tr>
+            <td><button type="button" class="btn btn-gray btn-sm" onclick="location.href='role_form.html'">詳細</button></td>
+            <td class="col-name">サンプル商事・限定管理者</td>
+            <td><span class="badge-own">自社</span></td>
+            <td>自社のユーザー管理のみ許可する限定ロール</td>
+            <td>4件</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

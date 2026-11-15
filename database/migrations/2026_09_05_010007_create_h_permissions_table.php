@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('h_permissions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('permission_id')->constrained('permissions');
-            $table->unsignedTinyInteger('action'); // 1:created 2:updated 3:deleted
-            $table->foreignId('changed_by')->constrained('users');
-            $table->dateTime('changed_at');
-            $table->string('name', 100)->nullable();
-            $table->string('description', 255)->nullable();
+            $table->id()->comment('履歴ID');
+            $table->foreignId('permission_id')->comment('権限ID')->constrained('permissions');
+            $table->unsignedTinyInteger('action')->comment('変更種別'); // 1:created 2:updated 3:deleted
+            $table->foreignId('changed_by')->comment('変更者')->constrained('users');
+            $table->dateTime('changed_at')->comment('変更日時');
+            $table->string('name', 100)->nullable()->comment('権限コード');
+            $table->string('description', 255)->nullable()->comment('権限の説明');
         });
     }
 

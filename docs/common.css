@@ -59,7 +59,10 @@ h2 {
 h3 {
   font-size: 18px;
   color: var(--text);
-  margin: 0 0 8px;
+  margin: 32px 0 8px;
+}
+h2 + h3 {
+  margin-top: 0;
 }
 .policy-grid {
   display: grid;

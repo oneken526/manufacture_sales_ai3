@@ -24,18 +24,18 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕訳ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">reference_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元の種別（1:請求(invoice) / 2:入金(payment)）</td></tr>
-        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元のレコードID（reference_typeと組で参照）</td></tr>
-        <tr><td class="col-name">debit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>借方科目</td></tr>
-        <tr><td class="col-name">credit_account</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>貸方科目</td></tr>
-        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳金額</td></tr>
-        <tr><td class="col-name">entry_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳計上日</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>仕訳ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">reference_type</td><td>仕訳元の種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元の種別（1:請求(invoice) / 2:入金(payment)）</td></tr>
+        <tr><td class="col-name">reference_id</td><td>仕訳元のレコードID</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳元のレコードID（reference_typeと組で参照）</td></tr>
+        <tr><td class="col-name">debit_account</td><td>借方科目</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>借方科目</td></tr>
+        <tr><td class="col-name">credit_account</td><td>貸方科目</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span></td><td>貸方科目</td></tr>
+        <tr><td class="col-name">amount</td><td>仕訳金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳金額</td></tr>
+        <tr><td class="col-name">entry_date</td><td>仕訳計上日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>仕訳計上日</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

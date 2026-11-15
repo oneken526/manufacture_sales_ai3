@@ -24,16 +24,16 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認権限ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">role_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象ロール（<a target="_blank" href="roles.html">roles</a>）</td></tr>
-        <tr><td class="col-name">target_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（1:見積(quotation) / 2:受注(order)。approval_requests.target_typeと同じ番号体系）</td></tr>
-        <tr><td class="col-name">max_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>このロールが承認できる上限金額</td></tr>
-        <tr><td class="col-name">approval_level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>多段階承認における段階（1=一次承認等）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認権限ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">role_id</td><td>対象ロール</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象ロール（<a target="_blank" href="roles.html">roles</a>）</td></tr>
+        <tr><td class="col-name">target_type</td><td>承認対象の種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認対象の種別（1:見積(quotation) / 2:受注(order)。approval_requests.target_typeと同じ番号体系）</td></tr>
+        <tr><td class="col-name">max_amount</td><td>承認上限額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>このロールが承認できる上限金額</td></tr>
+        <tr><td class="col-name">approval_level</td><td>多段階承認における段階</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>多段階承認における段階（1=一次承認等）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

@@ -13,10 +13,16 @@ body {
   background: var(--bg-card);
 }
 
-/* ── ページ全体のレイアウト（左寄せ。max-widthは画面ごとにページ側で指定する） ── */
+/* ── ページ全体のレイアウト（左寄せ。最大幅は全画面 1280px。.claude/design-standards.md） ── */
 .mock-shell {
+  max-width: 1280px;
   margin: 0;
   padding: 32px 24px 64px 40px;
+}
+
+/* 入力欄の少ない入力フォームの本文（見出し・お知らせ・フォーム）を 860px に抑える。.mock-shell の中で本文を包む */
+.mock-narrow {
+  max-width: 860px;
 }
 
 .mock-eyebrow {
@@ -50,6 +56,10 @@ body {
 }
 
 /* ── ボタン（高さ36px固定。色は.claude/design-standards.mdの一覧に従う） ── */
+button {
+  cursor: pointer;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -72,8 +82,11 @@ body {
   padding: 0 12px;
 }
 
+/* 業務の流れを次へ進めるボタン（提示・受注へ変換・受注確定、004以降の引当・出荷確定など。青は「前へ進む」の意味だけに使う。2026-11-07） */
 .btn-primary { background: var(--accent); color: #ffffff; }
+/* キャンセル・戻るボタン、作成中へ差し戻すボタン、クリアボタン、入力補助ボタン（自動採番・行を追加など）（白地にグレーの枠） */
 .btn-secondary { background: #ffffff; color: var(--text-dim); border-color: var(--border); }
+/* 詳細画面へ遷移するボタン・流れを止める・戻すステータス変更（失注・失注を取り消す・キャンセル）・検索ボタン（塗りつぶしのグレー。戻るボタンと見分けるため白枠にしない。作成中へ差し戻すボタンは除く） */
 .btn-gray { background: var(--text-dim); color: #ffffff; border-color: var(--text-dim); }
 .btn-orange { background: #ea580c; color: #ffffff; border-color: #ea580c; }
 .btn-green { background: #16a34a; color: #ffffff; border-color: #16a34a; }
@@ -112,26 +125,71 @@ body {
   color: var(--text);
 }
 
-.checkbox-row {
+/* .checkbox-row自体を<label>要素にする（<input>をラベルの子要素として包み、クリック領域をテキストまで広げる） */
+label.checkbox-row {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-}
-
-.checkbox-row input {
-  width: 16px;
-  height: 16px;
-}
-
-.checkbox-row label {
   font-size: 14px;
   color: var(--text);
+  cursor: pointer;
+}
+
+/* ── チェックボックス・ラジオボタン（フルカスタム。ブラウザ標準の見た目を使わない） ── */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--border);
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+input[type="checkbox"] {
+  border-radius: 5px;
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  /* チェックマークはSVGで描画する（回転させたborderでの手作りは中心がずれやすいため使わない） */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3.5 8.5 6.5 11.5 12.5 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 13px 13px;
+}
+
+input[type="radio"] {
+  border-radius: 999px;
+}
+
+input[type="radio"]:checked {
+  border-color: var(--accent);
+}
+
+input[type="radio"]:checked::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--accent);
 }
 
 /* ── バッジ（高さ28px固定） ── */
 .badge-ok,
-.badge-off {
+.badge-off,
+.badge-shared,
+.badge-own {
   display: inline-flex;
   align-items: center;
   height: 28px;
@@ -145,6 +203,9 @@ body {
 
 .badge-ok { background: rgba(13, 148, 136, 0.1); color: var(--ok); }
 .badge-off { background: #eef1f5; color: var(--text-muted); }
+/* 種別バッジ（全社共通ロール／自社固有ロールの区別用）。有効/無効の意味は持たないため色はaccent系・中立系を使う */
+.badge-shared { background: var(--accent-dim); color: var(--accent); }
+.badge-own { background: #eef1f5; color: var(--text-dim); }
 
 /* ── ページネーション ── */
 .pager-link {

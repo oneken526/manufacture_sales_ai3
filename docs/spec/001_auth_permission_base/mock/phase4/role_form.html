@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モック／ロール詳細・入力フォーム</title>
+<link href="../../../../common.css" rel="stylesheet">
+<link href="../../../../mock-common.css" rel="stylesheet">
+<style>
+  /* この画面固有の上書きのみ。共通スタイルはdocs/mock-common.css参照 */
+  .mock-shell { max-width: 860px; }
+</style>
+</head>
+<body>
+
+<div class="mock-shell">
+
+  <a href="role_list.html" class="back-link">&larr; ロール一覧に戻る</a>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin: 12px 0 16px;">
+    <div>
+      <p class="mock-eyebrow">認証・権限基盤 ／ ロール管理</p>
+      <h1 class="mock-h1">ロール編集</h1>
+    </div>
+    <span class="badge-shared">全社共通</span>
+  </div>
+
+  <div class="mode-note">
+    このモックは「編集」時（全社共通ロール）の画面を示す。<strong>新規作成時</strong>は種別バッジが常に「自社」になり（UIからは全社共通ロールを作成できない）、
+    削除ボタンは表示しない。全社共通ロールはシーダーで投入されたもののみで、編集・権限の付け外しはUIから行える。
+  </div>
+
+  <div class="mock-card">
+    <p class="section-title">基本情報</p>
+
+    <div style="margin-bottom: 16px;">
+      <label class="field-label">ロール名 <span class="required-mark">*</span></label>
+      <input class="field-input" type="text" value="システム管理者">
+    </div>
+
+    <div>
+      <label class="field-label">説明</label>
+      <input class="field-input" type="text" value="全機能にアクセス可能な管理者ロール">
+    </div>
+  </div>
+
+  <div class="mock-card" style="margin-bottom: 24px;">
+    <p class="section-title">割り当て権限</p>
+    <p class="field-hint" style="margin: -8px 0 16px;">「編集」は作成・更新・削除の3つの権限をまとめて付与・剥奪する（DB上の権限コードは従来通り分かれたまま）。</p>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      <div>
+        <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-dim);">ユーザー管理</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+          <label class="checkbox-row"><input type="checkbox" checked>参照</label>
+          <label class="checkbox-row"><input type="checkbox" checked>編集（作成・更新・削除）</label>
+        </div>
+      </div>
+      <div>
+        <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-dim);">ロール管理</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+          <label class="checkbox-row"><input type="checkbox" checked>参照</label>
+          <label class="checkbox-row"><input type="checkbox" checked>編集（作成・更新・削除）</label>
+        </div>
+      </div>
+      <div>
+        <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-dim);">権限一覧</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+          <label class="checkbox-row"><input type="checkbox" checked>参照</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; gap: 8px;">
+      <a href="#" class="btn btn-red">保存する</a>
+      <a href="role_list.html" class="btn btn-gray">キャンセル</a>
+    </div>
+    <a href="#" class="btn btn-black">削除</a>
+  </div>
+
+</div>
+
+</body>
+</html>

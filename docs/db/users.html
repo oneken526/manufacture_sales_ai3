@@ -25,21 +25,21 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ユーザーID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ユーザー名（担当者として計上する場合は、伝票等に表示される氏名も兼ねる）</td></tr>
-        <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>メールアドレス（ログインID）</td></tr>
-        <tr><td class="col-name">password</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>パスワード（ハッシュ化して保存）</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（ログイン可否。論理削除。物理削除は行わない）</td></tr>
-        <tr><td class="col-name">is_staff</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>見積書・受注書等に担当者として計上するかどうかのフラグ</td></tr>
-        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属拠点（<a target="_blank" href="offices.html">offices</a>）。NULL可</td></tr>
-        <tr><td class="col-name">email_verified_at</td><td class="col-type">TIMESTAMP</td><td></td><td>メールアドレス確認日時</td></tr>
-        <tr><td class="col-name">remember_token</td><td class="col-type">VARCHAR(100)</td><td></td><td>ログイン状態記憶用トークン</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ユーザーID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">office_id</td><td>拠点ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>所属拠点（<a target="_blank" href="offices.html">offices</a>）。NULL可</td></tr>
+        <tr><td class="col-name">name</td><td>ユーザー名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>ユーザー名（担当者として計上する場合は、伝票等に表示される氏名も兼ねる）</td></tr>
+        <tr><td class="col-name">email</td><td>メールアドレス</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>メールアドレス（ログインID）</td></tr>
+        <tr><td class="col-name">password</td><td>パスワード</td><td class="col-type">VARCHAR(255)</td><td><span class="badge badge-req">NOT NULL</span></td><td>パスワード（ハッシュ化して保存）</td></tr>
+        <tr><td class="col-name">is_active</td><td>退職フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（ログイン可否。論理削除。物理削除は行わない）</td></tr>
+        <tr><td class="col-name">is_staff</td><td>担当者計上フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>見積書・受注書等に担当者として計上するかどうかのフラグ</td></tr>
+        <tr><td class="col-name">email_verified_at</td><td>メール確認日時</td><td class="col-type">TIMESTAMP</td><td></td><td>メールアドレス確認日時</td></tr>
+        <tr><td class="col-name">remember_token</td><td>ログイン記憶トークン</td><td class="col-type">VARCHAR(100)</td><td></td><td>ログイン状態記憶用トークン</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -88,20 +88,20 @@
     </p>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">user_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a target="_blank" href="users.html">users</a>.id）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
-        <tr><td class="col-name">email</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>email</code>のスナップショット</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_active</code>のスナップショット</td></tr>
-        <tr><td class="col-name">is_staff</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_staff</code>のスナップショット</td></tr>
-        <tr><td class="col-name">office_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>office_id</code>のスナップショット（NULL可）</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">user_id</td><td>ユーザーID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象のユーザー（<a target="_blank" href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（<a target="_blank" href="users.html">users</a>.id）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>company_id</code>のスナップショット</td></tr>
+        <tr><td class="col-name">office_id</td><td>拠点ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の<code>office_id</code>のスナップショット（NULL可）</td></tr>
+        <tr><td class="col-name">name</td><td>ユーザー名</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の<code>name</code>のスナップショット</td></tr>
+        <tr><td class="col-name">email</td><td>メールアドレス</td><td class="col-type">VARCHAR(255)</td><td></td><td>変更時点の<code>email</code>のスナップショット</td></tr>
+        <tr><td class="col-name">is_active</td><td>退職フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_active</code>のスナップショット</td></tr>
+        <tr><td class="col-name">is_staff</td><td>担当者計上フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の<code>is_staff</code>のスナップショット</td></tr>
       </tbody>
     </table>
     <div class="note-box">

@@ -24,14 +24,14 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷明細ID</td></tr>
-        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷ヘッダ（<a target="_blank" href="shipments.html">shipments</a>）</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>元の受注明細行（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>実出荷数量</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷明細ID</td></tr>
+        <tr><td class="col-name">shipment_id</td><td>出荷ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷ヘッダ（<a target="_blank" href="shipments.html">shipments</a>）</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td>受注明細ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>元の受注明細行（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
+        <tr><td class="col-name">quantity</td><td>実出荷数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>実出荷数量</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

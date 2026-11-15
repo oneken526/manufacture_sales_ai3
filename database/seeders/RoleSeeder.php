@@ -9,34 +9,138 @@ use App\Models\RolePermission;
 use Illuminate\Database\Seeder;
 
 /**
- * 初期ロールを作成する。具体的な権限割り当ては002以降の機能確定後に追加していく想定のため、
- * ここではシステム管理者に全権限（001時点で定義済みの権限コードのみ）を割り当てるに留める。
+ * 全社共通ロール（company_id = null）と、各ロールへの権限割り当てを作成する。
+ *
+ * UIからは自社ロールしか作れず、全社共通ロールはこのシーダー経由のみで作られる（001 spec Q1）。
+ * また全社共通ロールは画面から削除できない（RoleControllerが拒否する）ため、
+ * **003以降で確実に使うことが機能グループ単位で確定しているロールだけ**をここに置く。
+ * それ以外は各社がロール管理画面から自社ロールとして作る（002 spec S6 / issues done D9）。
+ *
  * 実行前にAuth::setUser()等で実行者（changed_by）を設定しておくこと。
  */
 class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        // 全社共通ロール（company_id = null）とする。会社固有ロールとして扱うべきかはspec Q1未確定のため、
-        // フェーズ4（ロール管理画面）で方針が固まり次第、この初期値も見直す。
-        $admin = Role::firstOrCreate(
-            ['name' => 'システム管理者', 'company_id' => null],
-            ['description' => '全機能にアクセス可能な管理者ロール']
-        );
+        foreach ($this->roleDefinitions() as $name => $definition) {
+            $role = $this->sharedRole($name, $definition['description']);
 
-        foreach (PermissionCode::cases() as $code) {
-            $permission = Permission::where('name', $code->value)->firstOrFail();
-            RolePermission::grant($admin->id, $permission->id);
+            $this->grantPermissions($role, $definition['permissions']);
         }
+    }
 
-        Role::firstOrCreate(
-            ['name' => '営業担当', 'company_id' => null],
-            ['description' => '一般の営業担当者ロール']
-        );
+    /**
+     * ロールごとの説明と、002時点で割り当てる権限。
+     *
+     * 営業マネージャーは「営業担当＋α」であり、007で部長へ権限が増える見込みもあるため、
+     * ロールごとに権限をベタ書きせず共通の配列へ差分を足す形にする（更新漏れを防ぐため）。
+     *
+     * @return array<string, array{description: string, permissions: array<int, PermissionCode>}>
+     */
+    private function roleDefinitions(): array
+    {
+        // 営業担当の権限。得意先は作成・更新まで行い、削除はマネージャーに限る。
+        // 商品・価格・在庫は参照のみ（価格の変更は値引きの統制に関わるためマネージャー以上）。
+        $salesStaff = [
+            PermissionCode::CustomerView,
+            PermissionCode::CustomerCreate,
+            PermissionCode::CustomerUpdate,
+            PermissionCode::ProductView,
+            PermissionCode::PriceView,
+            PermissionCode::InventoryView,
+            // 003 見積。作成・更新は営業担当が行い、削除はマネージャーに限る。
+            PermissionCode::QuotationView,
+            PermissionCode::QuotationCreate,
+            PermissionCode::QuotationUpdate,
+            // 003 受注。見積と同じく作成・更新は営業担当、削除はマネージャーに限る。
+            PermissionCode::OrderView,
+            PermissionCode::OrderCreate,
+            PermissionCode::OrderUpdate,
+        ];
 
-        Role::firstOrCreate(
-            ['name' => '営業マネージャー', 'company_id' => null],
-            ['description' => '承認者を兼ねる営業マネージャーロール']
-        );
+        return [
+            'システム管理者' => [
+                'description' => '全機能にアクセス可能な管理者ロール',
+                // 拠点・倉庫・会社の管理（company.manage_allを含む）はこのロールのみに与える。
+                'permissions' => PermissionCode::cases(),
+            ],
+            '営業担当' => [
+                'description' => '一般の営業担当者ロール',
+                'permissions' => $salesStaff,
+            ],
+            '営業マネージャー' => [
+                'description' => '承認者を兼ねる営業マネージャーロール',
+                'permissions' => array_merge($salesStaff, [
+                    PermissionCode::CustomerDelete,
+                    PermissionCode::PriceCreate,
+                    PermissionCode::PriceUpdate,
+                    PermissionCode::QuotationDelete,
+                    PermissionCode::OrderDelete,
+                ]),
+            ],
+            '経理担当' => [
+                'description' => '請求・入金を担当するロール',
+                // 請求・入金の機能は005で実装するため、002時点では参照のみ。
+                'permissions' => [
+                    PermissionCode::CustomerView,
+                    PermissionCode::PriceView,
+                    // 請求・入金は005だが、請求の元になる受注は003時点から参照できるようにする。
+                    PermissionCode::OrderView,
+                ],
+            ],
+            '倉庫担当' => [
+                'description' => '出荷・在庫を担当するロール',
+                // 数量の増減（入庫・出庫・引当）は004で実装するため、002時点では
+                // 在庫レコードの管理と、商品・倉庫の参照まで。
+                'permissions' => [
+                    PermissionCode::InventoryView,
+                    PermissionCode::InventoryCreate,
+                    PermissionCode::InventoryDelete,
+                    PermissionCode::ProductView,
+                    PermissionCode::WarehouseView,
+                    // 出荷・在庫引当は004だが、対象になる受注は003時点から参照できるようにする。
+                    PermissionCode::OrderView,
+                ],
+            ],
+            '部長' => [
+                'description' => '承認段階を表すロール（職能は持たない。経理部長等は職能ロールとの兼務で表す）',
+                // 002時点では権限0件。これは実装漏れではなく仕様どおりの状態で、
+                // このロールだけを持つユーザーは全画面403になる。
+                // 承認権限は007（承認ワークフロー）でapproval_authoritiesとともに付与する。
+                'permissions' => [],
+            ],
+        ];
+    }
+
+    /**
+     * 全社共通ロール（company_id = null）を冪等に作成する。
+     *
+     * company_idはRoleの$fillableに含めていない（他社IDの一括代入を防ぐため）ので、
+     * firstOrCreate等の一括代入ではなく明示的に代入する。
+     */
+    private function sharedRole(string $name, string $description): Role
+    {
+        $role = Role::whereNull('company_id')->where('name', $name)->first() ?? new Role();
+
+        $role->company_id = null;
+        $role->name = $name;
+        $role->description = $description;
+        $role->save();
+
+        return $role;
+    }
+
+    /**
+     * 権限を付与する。RolePermission::grant()がfirstOrCreateのため、再実行しても重複しない。
+     *
+     * @param  array<int, PermissionCode>  $codes
+     */
+    private function grantPermissions(Role $role, array $codes): void
+    {
+        foreach ($codes as $code) {
+            $permission = Permission::where('name', $code->value)->firstOrFail();
+
+            RolePermission::grant($role->id, $permission->id);
+        }
     }
 }

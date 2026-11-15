@@ -24,17 +24,17 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>売上サマリID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">year_month</td><td class="col-type">CHAR(7)</td><td><span class="badge badge-req">NOT NULL</span></td><td>集計対象年月（YYYY-MM形式）</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>、NULL可＝得意先横断の集計行）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>、NULL可＝商品横断の集計行）</td></tr>
-        <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上金額合計</td></tr>
-        <tr><td class="col-name">total_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上数量合計</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>売上サマリID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">year_month</td><td>集計対象年月</td><td class="col-type">CHAR(7)</td><td><span class="badge badge-req">NOT NULL</span></td><td>集計対象年月（YYYY-MM形式）</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>、NULL可＝得意先横断の集計行）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>、NULL可＝商品横断の集計行）</td></tr>
+        <tr><td class="col-name">total_amount</td><td>売上金額合計</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上金額合計</td></tr>
+        <tr><td class="col-name">total_quantity</td><td>売上数量合計</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>売上数量合計</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
     <p class="desc" style="margin-top:12px;">UNIQUE制約：<code>(company_id, year_month, customer_id, product_id)</code></p>

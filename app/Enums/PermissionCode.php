@@ -23,6 +23,73 @@ enum PermissionCode: string
 
     case PermissionView = 'permission.view';
 
+    // --- 002 マスタ管理（フェーズ1: 組織系マスタ） ---
+
+    // 会社マスタだけは操作の粒度が他と異なる。自社スコープでは会社は1件しか無く新規作成・削除が
+    // 存在しないため、create/update/deleteではなく view / manage / manage_all の3段とする。
+    case CompanyView = 'company.view';
+    case CompanyManage = 'company.manage';
+    case CompanyManageAll = 'company.manage_all';
+
+    case OfficeView = 'office.view';
+    case OfficeCreate = 'office.create';
+    case OfficeUpdate = 'office.update';
+    case OfficeDelete = 'office.delete';
+
+    case WarehouseView = 'warehouse.view';
+    case WarehouseCreate = 'warehouse.create';
+    case WarehouseUpdate = 'warehouse.update';
+    case WarehouseDelete = 'warehouse.delete';
+
+    // --- 002 マスタ管理（フェーズ2: 得意先マスタ） ---
+
+    // 納品先（customer_delivery_addresses）の操作も得意先の権限で判定する。
+    // 納品先は得意先に従属するデータであり、別々に権限を割り当てる要件が無いため。
+    case CustomerView = 'customer.view';
+    case CustomerCreate = 'customer.create';
+    case CustomerUpdate = 'customer.update';
+    case CustomerDelete = 'customer.delete';
+
+    // --- 002 マスタ管理（フェーズ3: 商品マスタ） ---
+
+    case ProductView = 'product.view';
+    case ProductCreate = 'product.create';
+    case ProductUpdate = 'product.update';
+    case ProductDelete = 'product.delete';
+
+    // --- 002 マスタ管理（フェーズ4: 価格マスタ） ---
+
+    case PriceView = 'price.view';
+    case PriceCreate = 'price.create';
+    case PriceUpdate = 'price.update';
+    case PriceDelete = 'price.delete';
+
+    // --- 002 マスタ管理（フェーズ5: 在庫の参照・在庫レコード管理） ---
+
+    // 在庫数量の更新（入庫・出庫・引当・棚卸調整）は004の担当のため、
+    // 002ではinventory.updateを定義しない。
+    case InventoryView = 'inventory.view';
+    case InventoryCreate = 'inventory.create';
+    case InventoryDelete = 'inventory.delete';
+
+    // --- 003 販売管理（フェーズ2: 見積） ---
+
+    // 複製は専用の権限を作らず quotation.create で判定する（新しい見積を1件作る操作のため）。
+    // 提示・失注・作成中へ戻すといったステータス変更は quotation.update で判定する。
+    case QuotationView = 'quotation.view';
+    case QuotationCreate = 'quotation.create';
+    case QuotationUpdate = 'quotation.update';
+    case QuotationDelete = 'quotation.delete';
+
+    // --- 003 販売管理（フェーズ3: 受注） ---
+
+    // 受注確定・作成中へ戻す・キャンセルといったステータス変更は order.update で判定する。
+    // 在庫引当・出荷は004、請求は005が別の権限を追加する。
+    case OrderView = 'order.view';
+    case OrderCreate = 'order.create';
+    case OrderUpdate = 'order.update';
+    case OrderDelete = 'order.delete';
+
     public function description(): string
     {
         return match ($this) {
@@ -35,6 +102,123 @@ enum PermissionCode: string
             self::RoleUpdate => 'ロールの更新',
             self::RoleDelete => 'ロールの削除',
             self::PermissionView => '権限一覧の参照',
+            self::CompanyView => '自社の会社情報の参照',
+            self::CompanyManage => '自社の会社情報の編集',
+            self::CompanyManageAll => '全会社の参照・新規作成・編集・削除',
+            self::OfficeView => '拠点の参照',
+            self::OfficeCreate => '拠点の新規作成',
+            self::OfficeUpdate => '拠点の更新',
+            self::OfficeDelete => '拠点の削除',
+            self::WarehouseView => '倉庫の参照',
+            self::WarehouseCreate => '倉庫の新規作成',
+            self::WarehouseUpdate => '倉庫の更新',
+            self::WarehouseDelete => '倉庫の削除',
+            self::CustomerView => '得意先の参照',
+            self::CustomerCreate => '得意先の新規作成',
+            self::CustomerUpdate => '得意先の更新',
+            self::CustomerDelete => '得意先の削除',
+            self::ProductView => '商品の参照',
+            self::ProductCreate => '商品の新規作成',
+            self::ProductUpdate => '商品の更新',
+            self::ProductDelete => '商品の削除',
+            self::PriceView => '価格の参照',
+            self::PriceCreate => '価格の新規作成',
+            self::PriceUpdate => '価格の更新',
+            self::PriceDelete => '価格の削除',
+            self::InventoryView => '在庫の参照',
+            self::InventoryCreate => '在庫レコードの新規作成',
+            self::InventoryDelete => '在庫レコードの削除',
+            self::QuotationView => '見積の参照',
+            self::QuotationCreate => '見積の新規作成・複製',
+            self::QuotationUpdate => '見積の更新・ステータス変更',
+            self::QuotationDelete => '見積の削除',
+            self::OrderView => '受注の参照',
+            self::OrderCreate => '受注の新規作成',
+            self::OrderUpdate => '受注の更新・ステータス変更',
+            self::OrderDelete => '受注の削除',
         };
+    }
+
+    /**
+     * ロール管理画面の「割り当て権限」をリソース単位で表示・更新するためのグループ定義。
+     * 「編集」は対応するcreate/update/deleteの権限コードをまとめて表す（DB上の権限コードは分割したまま）。
+     *
+     * `manage_all` は「自社の範囲を超えて全会社を操作できる」区分で、通常の「編集」とは独立して
+     * 割り当てる。会社マスタの company.manage_all を「編集」に含めてしまうと、自社の会社情報を
+     * 編集させたいだけで全会社の操作権限まで付与されてしまうため、区分を分けている。
+     *
+     * `manage_label` / `manage_all_label` はチェックボックスの表示名の上書き（省略時は既定の文言）。
+     *
+     * @return array<string, array{label: string, view: self, manage: array<int, self>, manage_label?: string, manage_all?: array<int, self>, manage_all_label?: string}>
+     */
+    public static function resourceGroups(): array
+    {
+        return [
+            'user' => [
+                'label' => 'ユーザー管理',
+                'view' => self::UserView,
+                'manage' => [self::UserCreate, self::UserUpdate, self::UserDelete],
+            ],
+            'role' => [
+                'label' => 'ロール管理',
+                'view' => self::RoleView,
+                'manage' => [self::RoleCreate, self::RoleUpdate, self::RoleDelete],
+            ],
+            'permission' => [
+                'label' => '権限一覧',
+                'view' => self::PermissionView,
+                'manage' => [],
+            ],
+            'company' => [
+                'label' => '会社マスタ',
+                'view' => self::CompanyView,
+                'manage' => [self::CompanyManage],
+                'manage_label' => '編集（自社のみ）',
+                'manage_all' => [self::CompanyManageAll],
+                'manage_all_label' => '全社管理（全会社の参照・作成・編集・削除）',
+            ],
+            'office' => [
+                'label' => '拠点マスタ',
+                'view' => self::OfficeView,
+                'manage' => [self::OfficeCreate, self::OfficeUpdate, self::OfficeDelete],
+            ],
+            'warehouse' => [
+                'label' => '倉庫マスタ',
+                'view' => self::WarehouseView,
+                'manage' => [self::WarehouseCreate, self::WarehouseUpdate, self::WarehouseDelete],
+            ],
+            'customer' => [
+                'label' => '得意先マスタ（納品先を含む）',
+                'view' => self::CustomerView,
+                'manage' => [self::CustomerCreate, self::CustomerUpdate, self::CustomerDelete],
+            ],
+            'product' => [
+                'label' => '商品マスタ',
+                'view' => self::ProductView,
+                'manage' => [self::ProductCreate, self::ProductUpdate, self::ProductDelete],
+            ],
+            'price' => [
+                'label' => '価格マスタ',
+                'view' => self::PriceView,
+                'manage' => [self::PriceCreate, self::PriceUpdate, self::PriceDelete],
+            ],
+            'inventory' => [
+                'label' => '在庫',
+                'view' => self::InventoryView,
+                // 数量の増減は004の担当のため、002の「編集」は在庫レコードの作成・削除のみ。
+                'manage' => [self::InventoryCreate, self::InventoryDelete],
+                'manage_label' => '編集（在庫レコードの作成・削除）',
+            ],
+            'quotation' => [
+                'label' => '見積',
+                'view' => self::QuotationView,
+                'manage' => [self::QuotationCreate, self::QuotationUpdate, self::QuotationDelete],
+            ],
+            'order' => [
+                'label' => '受注',
+                'view' => self::OrderView,
+                'manage' => [self::OrderCreate, self::OrderUpdate, self::OrderDelete],
+            ],
+        ];
     }
 }

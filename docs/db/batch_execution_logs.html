@@ -24,18 +24,18 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>バッチ実行ログID</td></tr>
-        <tr><td class="col-name">batch_name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>バッチ名（例：月次締め／在庫引当／入金消込）</td></tr>
-        <tr><td class="col-name">started_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始日時</td></tr>
-        <tr><td class="col-name">finished_at</td><td class="col-type">DATETIME</td><td></td><td>終了日時。実行中はNULL</td></tr>
-        <tr><td class="col-name">total_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数</td></tr>
-        <tr><td class="col-name">success_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数</td></tr>
-        <tr><td class="col-name">error_count</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:実行中 / 2:正常終了 / 3:異常終了）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>バッチ実行ログID</td></tr>
+        <tr><td class="col-name">batch_name</td><td>バッチ名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>バッチ名（例：月次締め／在庫引当／入金消込）</td></tr>
+        <tr><td class="col-name">started_at</td><td>開始日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始日時</td></tr>
+        <tr><td class="col-name">finished_at</td><td>終了日時</td><td class="col-type">DATETIME</td><td></td><td>終了日時。実行中はNULL</td></tr>
+        <tr><td class="col-name">total_count</td><td>処理対象件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数</td></tr>
+        <tr><td class="col-name">success_count</td><td>正常処理件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数</td></tr>
+        <tr><td class="col-name">error_count</td><td>エラー件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:実行中 / 2:正常終了 / 3:異常終了）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

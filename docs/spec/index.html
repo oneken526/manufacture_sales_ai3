@@ -12,7 +12,7 @@
   <p class="eyebrow">&gt;_ Spec Index</p>
   <h1>仕様書一覧</h1>
   <p class="desc">
-    販売管理アプリの機能グループ（000〜010）ごとの仕様書（design.html）と、そこから生成した橋渡しspecの一覧。
+    販売管理アプリの機能グループ（000〜010）ごとの仕様書（design.html）と、画面を動かして機能を学ぶ学習ガイドの一覧。
     グループの分割・依存関係の詳細は <a target="_blank" href="../../.work/roadmap.html">.work/roadmap.html</a> を参照。
     全テーブルのDB設計書は <a target="_blank" href="../db/index.html">docs/db/index.html</a> から確認できる。
   </p>
@@ -24,11 +24,15 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">DB設計書一覧</div>
-        <p>全37テーブルのカラム定義・関連テーブル・業務ルールは <a target="_blank" href="../db/index.html">docs/db/index.html</a> にまとめている。</p>
+        <p>全36テーブルのカラム定義・関連テーブル・業務ルールは <a target="_blank" href="../db/index.html">docs/db/index.html</a> にまとめている。</p>
       </div>
       <div class="policy-card">
         <div class="label">保守・改修ガイドライン</div>
         <p>既存実装への変更時に参照する開発プロセス規約は <a target="_blank" href="../maintenance-guidelines.md">docs/maintenance-guidelines.md</a>。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">先行グループからの申し送り</div>
+        <p>先行グループで確定した「後続グループで対応が必要な論点」は <a target="_blank" href="handover/README.md">docs/spec/handover/</a> に受け取りグループ別のフォルダで積んである（申し送り1件＝1ファイル）。<strong>新しいグループのdesign.html / specを作る前に、自グループのフォルダを必ず確認する</strong>（<a target="_blank" href="../../.work/roadmap.html">roadmap.html</a> 進行ルール9）。</p>
       </div>
     </div>
   </section>
@@ -41,7 +45,7 @@
           <th>グループ名</th>
           <th>ステータス</th>
           <th>仕様書（design.html）</th>
-          <th>橋渡しspec</th>
+          <th>学習ガイド</th>
         </tr>
       </thead>
       <tbody>
@@ -50,28 +54,28 @@
           <td class="group-name">共通設計基盤</td>
           <td><span class="badge badge-done">作成済み</span></td>
           <td><a class="row-link" target="_blank" href="000_common_design_base/design.html">design.html</a></td>
-          <td><a class="row-link" target="_blank" href="000_common_design_base/changes/001_20260905/001_2_spec_000_common_design_base.md">spec</a></td>
+          <td class="topics">—</td>
         </tr>
         <tr>
           <td class="num">001<span class="slug">auth_permission_base</span></td>
           <td class="group-name">認証・権限基盤</td>
           <td><span class="badge badge-done">作成済み</span></td>
           <td><a class="row-link" target="_blank" href="001_auth_permission_base/design.html">design.html</a></td>
-          <td><a class="row-link" target="_blank" href="001_auth_permission_base/changes/001_20260905/001_2_spec_001_auth_permission_base.md">spec</a></td>
+          <td class="topics">—</td>
         </tr>
         <tr>
           <td class="num">002<span class="slug">master_data</span></td>
           <td class="group-name">マスタ管理</td>
-          <td class="topics">未作成</td>
-          <td class="topics">—</td>
+          <td><span class="badge badge-done">作成済み</span></td>
+          <td><a class="row-link" target="_blank" href="002_master_data/design.html">design.html</a></td>
           <td class="topics">—</td>
         </tr>
         <tr>
           <td class="num">003<span class="slug">quotation_order</span></td>
           <td class="group-name">見積・受注管理</td>
-          <td class="topics">未作成</td>
-          <td class="topics">—</td>
-          <td class="topics">—</td>
+          <td><span class="badge badge-done">作成済み</span></td>
+          <td><a class="row-link" target="_blank" href="003_quotation_order/design.html">design.html</a><span class="slug">＋機能別3ファイル</span></td>
+          <td><a class="row-link" target="_blank" href="003_quotation_order/learning_guide.html">learning_guide.html</a></td>
         </tr>
         <tr>
           <td class="num">004<span class="slug">shipment_allocation</span></td>

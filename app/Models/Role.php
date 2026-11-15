@@ -2,37 +2,31 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasHistoryLog;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 
 class Role extends Model
 {
-    use HasHistoryLog, SoftDeletes;
+    use BelongsToCompany, HasHistoryLog, SoftDeletes;
 
+    /**
+     * roles.company_idはNULL=全社共通ロールを許容するため、絞り込みは
+     * 「自社 または 全社共通（NULL）」とする。自社分のみに絞ると初期ロールが一覧から消える。
+     */
+    protected static function companyScopeIncludesShared(): bool
+    {
+        return true;
+    }
+
+    // company_idは意図的にfillableへ含めない。リクエスト由来の一括代入で他社のIDを
+    // 指定されるのを防ぐため、コントローラー・シーダーで明示的に代入する。
     protected $fillable = [
-        'company_id',
         'name',
         'description',
     ];
-
-    protected static function booted(): void
-    {
-        // roles.company_idはNULL=全社共通ロールを許容するため、通常モデルの
-        // 「自社company_id一致」スコープ（BelongsToCompany）ではなく、
-        // 「自社 または 全社共通（NULL）」を対象にする専用スコープを使う。
-        static::addGlobalScope('company', function (Builder $builder) {
-            if (Auth::check()) {
-                $builder->where(function (Builder $query) {
-                    $query->where('roles.company_id', Auth::user()->company_id)
-                        ->orWhereNull('roles.company_id');
-                });
-            }
-        });
-    }
 
     /**
      * 読み取り専用の関連。付与・剥奪はRolePermission::create()/delete()を直接使う

@@ -42,32 +42,51 @@
 
   <section id="screens">
     <h2>S1. 画面一覧</h2>
+    <div class="note-box">
+      <strong>一覧の検索条件の保持</strong>（2026-11-03 ユーザー判断）：ユーザー・ロール・権限の一覧は、検索条件とページ位置を一覧ごとにセッションへ覚え、
+      詳細の「一覧に戻る」や保存・削除のあとに一覧へ戻ったときは前の条件で開く。初期化するのはサイドメニューから開いたときだけ。
+      「クリア」は画面の入力だけを初期の値に戻す。詳細は<a target="_blank" href="../003_quotation_order/design.html#search">003のS8「検索条件の保持」</a>。
+    </div>
 
     <h3>ログイン関連</h3>
     <ul class="rules">
       <li><strong>ログイン画面</strong>：メールアドレス＋パスワード。<a target="_blank" href="../000_common_design_base/design.html#screen-patterns">000のS2画面パターン規約</a>に準じるが、検索・一覧の型は適用しない単純フォーム。</li>
+      <li><strong>ログイン試行の制限</strong>：同一のメールアドレス＋IPの組で<strong>6回/分</strong>を上限とする。超過時はエラーページへ遷移させず、ログイン画面上に残り時間を含むメッセージを表示する。</li>
       <li><strong>パスワードリセット</strong>：Laravel標準のパスワードリセット機能（メールでリセットリンク送信）を利用する。</li>
+      <li><strong>パスワードリセット申請時の応答</strong>：メールアドレスの登録有無・在籍状況にかかわらず<strong>同一の文言</strong>を返す（「登録されている場合は送信しました」の形）。応答の出し分けはアカウントの存在・在籍を判別する手がかりになるため行わない。申請・再設定とも回数制限をかける。</li>
       <li><strong>ログアウト</strong>：セッション破棄のみ。</li>
     </ul>
 
     <h3>ユーザー管理画面</h3>
     <ul class="rules">
-      <li>一覧・検索：氏名・メールアドレス・所属会社・有効/無効での絞り込み（000のS2検索パターンに準じる）。</li>
-      <li>詳細・入力フォーム：氏名・メール・所属会社・所属拠点・「担当者として計上する」フラグ（<code>is_staff</code>）・割り当てロール（複数選択）を編集する。パスワード・パスワード（確認）は新規作成時・編集時とも同じフォーム内で入力する。新規作成時は必須、編集時は任意項目とし、編集時に空欄のまま保存した場合は既存のパスワードを変更しない。</li>
-      <li>担当者マスタ（旧staff）は001実装時にusersへ統合した。<code>is_staff</code>がtrueのユーザーのみ、見積書・受注書等の担当者候補として選択できる（詳細は<a target="_blank" href="../../db/users.html">docs/db/users.html</a>参照）。</li>
+      <li>一覧・検索：氏名・メールアドレス・在籍/退職での絞り込み（000のS2検索パターンに準じる）。</li>
+      <li><strong>詳細</strong>：氏名・メール・在籍/退職・担当者としての計上・割り当てロールを<strong>読み取り専用</strong>で表示する。パスワードはハッシュ値も含め一切表示しない。一覧の「詳細」ボタンからこの画面へ遷移し、ここから編集画面へ進む。<strong>削除操作はこの詳細画面に集約する</strong>（入力フォーム側には置かない）。</li>
+      <li><strong>入力フォーム</strong>：氏名・メール・「退職フラグ」（チェックボックス）・「担当者として計上する」フラグ（<code>is_staff</code>）・割り当てロール（複数選択）を編集する。パスワード・パスワード（確認）は新規作成時・編集時とも同じフォーム内で入力する。新規作成時は必須、編集時は任意項目とし、編集時に空欄のまま保存した場合は既存のパスワードを変更しない。<strong>この画面を開くには更新権限が必要</strong>で、参照権限だけのユーザーは詳細画面までしか進めない（S2参照）。</li>
+      <li><strong>退職フラグの表示</strong>：DB上は<code>is_active</code>（有効/無効フラグ）のままだが、画面上は「退職フラグ」チェックボックスとして表現する（チェックON＝退職済み＝<code>is_active=false</code>）。一覧の状態列・絞り込み、編集画面上部のバッジも「在籍／退職」表記に統一する（「有効／無効」という一般的な表記より、退職者管理という業務の実態に合わせた）。</li>
+      <li><strong>所属会社（<code>company_id</code>）</strong>：画面上では選択・変更させず、常にログインユーザー自身の<code>company_id</code>を自動設定する（一覧の絞り込み・列にも表示しない）。<strong>002実装時に「選択式にはしない」ことを確定した</strong>（001の時点では「002実装後に選択可能にする」想定だったが、テナント分離の原則上ユーザーは自社のユーザーしか作成・編集できないため、選択させる意味がない）。他社ユーザーの管理が必要になるのは008マルチ会社応用機能であり、そこで改めて検討する。詳細は<a target="_blank" href="../002_master_data/design.html#handover-001">002のS7</a>を参照。</li>
+      <li><strong>所属拠点（<code>office_id</code>）</strong>：<strong>002実装時に選択式へ変更済み</strong>。自社の有効な拠点から選ぶセレクトボックス（未選択可）とし、既に紐づいている拠点が無効化されている場合はその拠点だけ選択肢に残す。001の時点ではoffices（002）未実装のため選択肢を用意できず、フォーム上は編集不可・常にNULLで保存していた。</li>
+      <li>担当者マスタ（旧staff）は001実装時にusersへ統合した。<code>is_staff</code>がtrueのユーザーのみ、見積書・受注書等の担当者候補として選択できる（詳細は<a target="_blank" href="../../db/users.html">docs/db/users.html</a>参照）。一覧の「担当者」列は、統合後は同じ行の<code>is_staff</code>を指すため、trueなら本人の氏名、falseなら「（担当者ではない）」と表示する。</li>
       <li>削除：<code>deleted_at</code>によるソフトデリート。削除済みユーザーはログイン不可にする。</li>
-      <li>画面イメージのモック：<a target="_blank" href="mock/user_list.html">一覧・検索</a> ／ <a target="_blank" href="mock/user_form.html">詳細・入力フォーム</a></li>
+      <li><strong>退職扱いにした場合のセッション</strong>：<code>is_active=false</code>にしたユーザーは、新規ログインを拒否するだけでなく、<strong>既にログイン中のセッションも次のリクエストで無効化する</strong>（退職手続き後もブラウザを開いたままなら操作を継続できてしまうため）。削除（<code>deleted_at</code>）の場合は<code>SoftDeletes</code>により認証解決の時点で対象外となるため、この再確認は不要。</li>
+      <li><strong>自分自身への操作の制限</strong>：ログイン中のユーザーは、<strong>自分自身を退職扱いにすることも削除することもできない</strong>。いずれもログイン不可となり、画面からの復旧手段が無いため（他の管理者に操作を依頼する運用とする）。</li>
+      <li>画面イメージのモック：<a target="_blank" href="mock/phase3/user_list.html">一覧・検索</a> ／ <a target="_blank" href="mock/phase3/user_form.html">詳細・入力フォーム</a>（モックは会社を跨いだ担当者連携を想定した旧staff構成の名残りが一部残っており、実装は上記の確定内容を優先する）</li>
     </ul>
 
     <h3>ロール管理画面</h3>
     <ul class="rules">
-      <li>一覧・詳細・入力フォーム：ロール名・説明・割り当て権限（複数選択チェックボックス）を編集する。</li>
-      <li>ロールはCRUD可能（会社固有ロールと全社共通ロールの両方を許容、<a target="_blank" href="../../db/roles.html">roles</a>参照）。</li>
+      <li>一覧：ロール名・種別・説明・権限数を表示し、ロール名と種別（全社共通／自社）で絞り込む。</li>
+      <li><strong>詳細</strong>：ロール名・説明・種別・割り当て権限を<strong>読み取り専用</strong>で表示する。ユーザー管理と同様、一覧の「詳細」ボタンからこの画面へ遷移し、ここから編集画面へ進む。<strong>削除操作もこの詳細画面に集約する</strong>。</li>
+      <li><strong>入力フォーム</strong>：ロール名・説明・割り当て権限（複数選択チェックボックス）を編集する。<strong>この画面を開くには更新権限が必要</strong>（S2参照）。</li>
+      <li>ロールはCRUD可能（会社固有ロールと全社共通ロールの両方を許容、<a target="_blank" href="../../db/roles.html">roles</a>参照）。ただし全社共通ロールの削除のみ不可（下記）。</li>
+      <li><strong>全社共通ロールと会社固有ロールの区別（spec Q1確定）</strong>：UIから新規作成するロールは常に自社固有ロール（<code>company_id</code>はログインユーザー自身の会社を自動設定、選択不可）とする。全社共通ロール（<code>company_id</code>がNULL、初期ロール）はシーダー経由のみで作成し、UIからは新規作成できない。一覧・詳細では「全社共通／自社」の種別バッジで区別する。編集・権限の割り当ては全社共通ロールも含めて可能。<strong>ただし全社共通ロールは削除できない</strong>（全社のユーザーに紐づくため、1社からの操作で他社の権限まで一斉に失われることを防ぐ）。自社ロールは従来どおり削除できる。</li>
+      <li><strong>割り当て権限のチェックボックス単位</strong>：<a target="_blank" href="../../db/permissions.html">permissions</a>の権限コード（<code>{リソース}.view</code>/<code>.create</code>/<code>.update</code>/<code>.delete</code>）は分割したまま（S2の粒度を維持）だが、UI上はリソース単位（ユーザー管理／ロール管理／権限一覧）で「参照」「編集（作成・更新・削除をまとめる）」の最大2チェックボックスにまとめる。「編集」チェックボックスのON/OFFは、対応する<code>.create</code>/<code>.update</code>/<code>.delete</code>の3権限をまとめて付与・剥奪する（実装時はコントローラー側で1つのチェックボックス値を複数の権限コードへ展開する）。権限一覧画面には<code>.create</code>等が存在しないため「参照」のみとする。</li>
+      <li>画面イメージのモック：<a target="_blank" href="mock/phase4/role_list.html">一覧・検索</a> ／ <a target="_blank" href="mock/phase4/role_form.html">詳細・入力フォーム</a></li>
     </ul>
 
     <h3>権限一覧画面</h3>
     <ul class="rules">
       <li><strong>参照専用</strong>。権限（<a target="_blank" href="../../db/permissions.html">permissions</a>）はUIから新規作成せず、コード内で定義した権限コード一覧をシーダーで登録する運用とする（S2参照）。一覧画面ではどのロールに割り当てられているかを確認できればよい。</li>
+      <li>画面イメージのモック：<a target="_blank" href="mock/phase4/permission_list.html">一覧（参照専用）</a></li>
     </ul>
   </section>
 
@@ -78,9 +97,17 @@
       以下の具体的なパターンで実装する。
     </p>
     <ul class="rules">
-      <li><strong>権限コードの定義元はコード側</strong>：`order.view`・`order.create`・`order.approve`のような権限コードは、PHPのenumまたは設定配列で一覧管理し、それを正としてシーダーが<a target="_blank" href="../../db/permissions.html">permissions</a>テーブルへ同期する。UIから自由な文字列で権限を新規作成することはしない。</li>
-      <li><strong>判定の一元化</strong>：<code>Gate::before()</code>で「ログインユーザーが対象の権限コードを持っているか」を判定する共通処理を1箇所に実装し、`$user->can('order.create')`のような呼び出しをコントローラー・Bladeから使えるようにする。個別のPolicyクラスは、権限コードの有無だけでは表現できない複雑な認可（例：自分が担当する得意先の受注のみ承認できる、等）にのみ追加する。</li>
+      <li><strong>権限コードの定義元はコード側</strong>：`order.view`・`order.create`・`order.approve`のような権限コードは、<strong>PHPのenum（<code>App\Enums\PermissionCode</code>）</strong>で一覧管理し、それを正としてシーダーが<a target="_blank" href="../../db/permissions.html">permissions</a>テーブルへ同期する（001実装時にenumを採用）。UIから自由な文字列で権限を新規作成することはしない。</li>
+      <li><strong>判定の一元化</strong>：<code>Gate::before()</code>で「ログインユーザーが対象の権限コードを持っているか」を判定する共通処理を1箇所に実装し、`$user->can('order.create')`のような呼び出しをコントローラー・Bladeから使えるようにする。実装場所は<strong><code>app/Providers/AppServiceProvider::boot()</code></strong>（Laravel 11以降は<code>AuthServiceProvider</code>が標準生成されないため、そちらは作成していない）。個別のPolicyクラスは、権限コードの有無だけでは表現できない複雑な認可（例：自分が担当する得意先の受注のみ承認できる、等）にのみ追加する。</li>
       <li><strong>コントローラー内でのroleの直接比較は禁止</strong>（CLAUDE.mdの方針通り）。必ず権限コードベースの判定を経由する。</li>
+      <li><strong>操作可否の条件</strong>：権限コードの有無だけでは表現しきれない条件を、001では以下のとおり実装する（詳細は<a href="#screens">S1</a>参照）。
+        <ul>
+          <li>入力フォーム（<code>edit</code>）を開くには<strong>更新権限</strong>が必要。参照権限だけのユーザーは詳細画面までしか進めない。</li>
+          <li><strong>全社共通ロールは削除できない</strong>（削除権限を持っていても不可）。</li>
+          <li><strong>自分自身の退職扱い・削除はできない</strong>。</li>
+          <li>退職扱い（<code>is_active=false</code>）になったユーザーは、<strong>リクエストごとに再確認</strong>してセッションを無効化する。</li>
+        </ul>
+      </li>
     </ul>
   </section>
 
@@ -93,11 +120,16 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">company_id共通スコープ</div>
-        <p>Eloquentのグローバルスコープ（またはトレイト）で、ログインユーザーのcompany_idに自動的に絞り込む仕組みを実装する。001の全モデル（User/Role/Permission等）から適用を開始する。</p>
+        <p><code>App\Models\Concerns\BelongsToCompany</code>トレイトが<strong>グローバルスコープ<code>company</code></strong>を登録し、ログインユーザーのcompany_idへ自動的に絞り込む。002以降のモデルは<code>use BelongsToCompany;</code>と書くだけでよく、呼び出し側での書き忘れが起きない。</p>
+        <p><strong>Userだけは再入ガードが要る</strong>：認証解決（<code>EloquentUserProvider::retrieveById()</code>）も<code>newQuery()</code>を使うためスコープが発火し、その中で素朴に<code>Auth::user()</code>を呼ぶと無限再帰する（<code>SessionGuard::user()</code>は取得完了までキャッシュしないため）。解決済みかを<code>Auth::hasUser()</code>で判定する高速パスと、未解決時のみstaticフラグで再入を検知する2段構えで回避している。認証クエリ自体は会社で絞ってはいけないため、再入時は絞り込まないのが正しい挙動。</p>
+        <p><strong>Roleは例外</strong>：<code>company_id</code>がNULL＝全社共通ロールを許容するため、<code>companyScopeIncludesShared()</code>をtrueで上書きし「自社 <em>または</em> 全社共通（NULL）」を対象にする。<strong>Permissionは非適用</strong>（<code>company_id</code>列を持たない全社共通マスタのため）。</p>
+        <p>意図的に他社データを扱う場合は<code>withoutGlobalScope('company')</code>を使う。独自の回避策は作らない。</p>
       </div>
       <div class="policy-card">
         <div class="label">h_記録処理の共通トレイト</div>
-        <p><a target="_blank" href="../../db/users.html">h_users</a>等13テーブル分の記録処理を、created/updated/deletedのEloquentモデルイベントをフックする共通トレイト（<code>HasHistoryLog</code>想定）として実装する。001のUser/Role/Permission/RolePermission/UserRoleモデルから適用する。</p>
+        <p><a target="_blank" href="../../db/users.html">h_users</a>等13テーブル分の記録処理を、created/updated/deletedのEloquentモデルイベントをフックする共通トレイト（<code>HasHistoryLog</code>）として実装する。001のUser/Role/Permission/RolePermission/UserRoleモデルから適用する。</p>
+        <p><strong>中間テーブルは明示的に記録する</strong>：<code>role_permissions</code>/<code>user_roles</code>は<code>attach()</code>/<code>detach()</code>/<code>sync()</code>ではEloquentのモデルイベントが発火せず履歴が漏れる。そのためピボットモデル（<code>RolePermission</code>/<code>UserRole</code>）の<code>create()</code>/<code>delete()</code>を直接使う運用とし、付与・剥奪の両方を記録する。<code>created_at</code>も記録対象（<code>updated_at</code>列が無いため<code>const UPDATED_AT = null;</code>で<code>created_at</code>のみ自動設定する）。</p>
+        <p><code>h_users</code>のスナップショットに<code>password</code>は含めない。</p>
       </div>
       <div class="policy-card">
         <div class="label">SoftDeletesの適用</div>
@@ -106,6 +138,7 @@
       <div class="policy-card">
         <div class="label">排他制御ヘルパー</div>
         <p>001自体には楽観ロック対象の`version`列を持つテーブルは無いため、共通ヘルパーの雛形のみこのフェーズで用意し、実際の適用は003見積・受注管理から行う。</p>
+        <p>配置は<code>app/Models/Concerns/HasOptimisticLock.php</code>（トレイト）。Eloquentモデルに<code>use</code>される性質が<code>BelongsToCompany</code>・<code>HasHistoryLog</code>と同じため、同じディレクトリへ揃えた。003で保存時のバージョン比較・競合検知を実装する際、ロジックがモデルの責務を超えると判断した時点で<code>app/Support/</code>へサービスクラスとして切り出してよい。</p>
       </div>
     </div>
   </section>
@@ -113,7 +146,7 @@
   <section id="seed-data">
     <h2>S4. 初期データ</h2>
     <ul class="rules">
-      <li>初期ロール例：システム管理者、営業担当、営業マネージャー（承認者）。具体的な権限割り当ては002以降の機能が確定してから追加していく想定とし、001の時点では枠組みと最小限のロールのみ用意する。</li>
+      <li>初期ロール：001の時点では枠組みと最小限のロール（システム管理者、営業担当、営業マネージャー）のみを用意し、具体的な権限割り当ては002以降の機能が確定してから追加していく想定とした。<strong>002実装時にこの想定を実行し、初期ロールを6件へ拡張したうえで各ロールへ権限を割り当てた</strong>（以降は002の決定が上位）。追加したのは経理担当（005の担当）・倉庫担当（004の担当）・部長。<strong>「部長」は職能を持たない承認段階専用ロール</strong>で、経理部長・営業部長のように職能別へ分割せず職能ロールとの兼務で表す。そのため002時点では権限を1件も持たず、このロールだけを持つユーザーは全画面403になるが、これは仕様どおりの状態である（承認権限は007で <code>approval_authorities</code> とともに付与する）。なお全社共通ロールは上記Q1のとおり画面から削除できないため、<strong>003以降で確実に使うことが確定しているものだけ</strong>をシーダーへ置き、それ以外は各社が自社ロールとして作る。詳細は<a target="_blank" href="../002_master_data/design.html#permissions">002のS6</a>を参照。</li>
       <li>初期ユーザー：システム管理者ロールを持つ最初の1ユーザーをシーダーで作成する（開発・動作確認用）。</li>
     </ul>
   </section>
@@ -137,7 +170,8 @@
   <section id="open-questions">
     <h2>不明点 / 確認事項</h2>
     <ul class="rules">
-      <li>Q1: ロールは「全社共通ロール」と「会社固有ロール」を併存させる設計（<a target="_blank" href="../../db/roles.html">roles.company_id</a>がNULL可）だが、UI上でこの2種類をどう区別して表示・作成させるかは未定。coding_plan作成時に決定する。</li>
+      <li><strong>Q1（解消済み）</strong>: ロールは「全社共通ロール」と「会社固有ロール」を併存させる設計（<a target="_blank" href="../../db/roles.html">roles.company_id</a>がNULL可）だが、UI上でこの2種類をどう区別して表示・作成させるかが未定だった。<br>
+        → <strong>UIから新規作成するロールは常に自社固有ロール</strong>（<code>company_id</code>はログインユーザー自身の会社を自動設定、選択不可）とし、全社共通ロールはシーダー経由のみで作成する。一覧・詳細では「全社共通／自社」の種別バッジで区別する。編集・権限の割り当ては全社共通ロールも含めて可能だが、<strong>全社共通ロールの削除のみ不可</strong>とする。詳細は<a href="#screens">S1のロール管理画面</a>を参照。</li>
     </ul>
   </section>
 

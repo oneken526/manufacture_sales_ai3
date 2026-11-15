@@ -12,12 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('h_user_roles', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users');
-            $table->foreignId('role_id')->constrained('roles');
-            $table->unsignedTinyInteger('action'); // 1:granted 2:revoked
-            $table->foreignId('changed_by')->constrained('users');
-            $table->dateTime('changed_at');
+            $table->id()->comment('履歴ID');
+            $table->foreignId('user_id')->comment('ユーザーID')->constrained('users');
+            $table->foreignId('role_id')->comment('ロールID')->constrained('roles');
+            $table->unsignedTinyInteger('action')->comment('変更種別'); // 1:granted 2:revoked
+            $table->foreignId('changed_by')->comment('変更者')->constrained('users');
+            $table->dateTime('changed_at')->comment('変更日時');
         });
     }
 

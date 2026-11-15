@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>003 見積管理 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 003 quotation_order ／ 見積</p>
+  <h1>見積管理 画面仕様</h1>
+  <p class="desc">
+    見積の一覧・詳細・入力フォーム・複製について、<strong>画面にどの項目が並び、どの操作でどのカラムがどう更新されるか</strong>を定める。
+    金額計算・ステータス遷移・採番といった画面をまたぐ規則は
+    <a target="_blank" href="design.html">総覧（design.html）</a>の共通ルールに置き、ここでは参照する。
+  </p>
+</header>
+
+<main>
+
+  <section id="overview">
+    <h2>この文書の読み方</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">基本情報</div>
+        <p>各画面の先頭に置く。ルート・画面ファイル・必要な権限・その画面を開ける条件の<strong>正</strong>はここ。全8画面の索引は<a target="_blank" href="design.html#screens">総覧のS1</a>にある。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">画面項目</div>
+        <p>項目ごとに<strong>送信名・対応するカラム・種類・必須・初期値・バリデーション</strong>を示す。バリデーションは条件を日本語で書く（実装のルール名は書かない）。「表示のみ」はユーザーが直接編集できない項目。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">操作と処理</div>
+        <p>操作ごとに「<strong>表示条件</strong>（いつ画面に出るか）」「<strong>更新するカラムと更新内容</strong>」「<strong>完了後の遷移</strong>」を示す。表示条件を満たさない操作は画面に出さず、直接リクエストされた場合もサーバー側で拒否する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#quotation-index">見積一覧</a> — 条件で絞り込んで見積を探す</li>
+      <li><a href="#quotation-show">見積詳細</a> — 内容の確認と、提示・失注・受注変換などの操作</li>
+      <li><a href="#quotation-form">見積入力フォーム</a> — 新規作成と編集（同一画面）</li>
+      <li><a href="#quotation-duplicate">見積の複製</a> — 既存の見積をひな型に新しい見積を作る</li>
+    </ul>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      画面の型（一覧 →（詳細ボタン）→ 詳細（読み取り専用）→ 編集、削除操作は詳細画面に集約）は001が確定させたものを踏襲する。
+      1リソース = 一覧 / 入力フォーム（新規・編集兼用）/ 詳細 の3画面構成も002までと同じ。
+    </p>
+  </section>
+
+  <section id="quotation-index">
+    <h2>見積一覧</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /quotations</code> → <code>quotations.index</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/quotations/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>quotation.view</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>権限があれば常に開ける</td></tr>
+        <tr><td class="col-main">表示範囲</td><td><strong>自社の見積のみ</strong>（会社による絞り込みは共通の仕組みが自動で行うため、画面側で条件を足さない）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">見積番号</td><td><code>quotation_no</code></td><td><code>quotations.quotation_no</code></td><td>テキスト</td><td>空</td>
+          <td><strong>前方一致</strong>（<code>Q202609</code> で2026年9月の見積に絞れる）</td>
+        </tr>
+        <tr>
+          <td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>quotations.customer_id</code></td><td>選択</td><td>未選択</td>
+          <td>一致</td>
+        </tr>
+        <tr>
+          <td class="col-main">見積日（開始）</td><td><code>quotation_date_from</code></td><td><code>quotations.quotation_date</code></td><td>日付</td><td>空</td>
+          <td>その日以降。<strong>終了だけの入力でも成立する</strong></td>
+        </tr>
+        <tr>
+          <td class="col-main">見積日（終了）</td><td><code>quotation_date_to</code></td><td><code>quotations.quotation_date</code></td><td>日付</td><td>空</td>
+          <td>その日以前。<strong>開始だけの入力でも成立する</strong></td>
+        </tr>
+        <tr>
+          <td class="col-main">ステータス</td><td><code>status[]</code></td><td><code>quotations.status</code></td><td>チェックボックス（複数）</td><td><strong>1（作成中）・2（提示済）・3（受注確定）にチェック</strong>（失注を除く）</td>
+          <td>選択した値のいずれかに一致。未選択なら絞り込まない</td>
+        </tr>
+        <tr>
+          <td class="col-main">担当者</td><td><code>staff_id</code></td><td><code>quotations.staff_id</code></td><td>選択</td><td>未選択</td>
+          <td>一致</td>
+        </tr>
+        <tr>
+          <td class="col-main">有効期限切れのみ</td><td><code>expired</code></td><td><code>quotations.valid_until</code><br><code>quotations.status</code></td><td>チェックボックス</td><td>OFF</td>
+          <td>ONのとき、有効期限が本日より前 かつ ステータスが3（受注確定）以外</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>未入力の条件は絞り込みに使わない。</strong> すべての条件は任意入力で、入力されたものだけを条件に加える（共通ルール S8）。
+      条件を何も入れずに検索すれば全件が対象になる。検索条件はURLに残し、詳細画面から戻っても再現されるようにする。
+    </div>
+
+    <h3>選択肢</h3>
+    <table>
+      <thead><tr><th>項目</th><th>選択肢の範囲</th><th>並び順</th><th>編集時の扱い</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">得意先</td><td>自社の得意先（<strong>無効・削除済みも含む</strong>）</td><td>コード順</td><td>—（検索条件のため該当なし）</td></tr>
+        <tr><td class="col-main">担当者</td><td>自社の担当者（担当者フラグが立つユーザー。<strong>無効も含む</strong>）</td><td>氏名順</td><td>—（同上）</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      検索条件の選択肢は、入力フォームと違い<strong>無効化されたものも含める</strong>。過去の見積を探すには、無効化済みの得意先も条件に選べる必要があるため。
+    </p>
+
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">見積番号</td><td><code>quotations.quotation_no</code></td><td>そのまま表示</td></tr>
+        <tr><td class="col-main">見積日</td><td><code>quotations.quotation_date</code></td><td>そのまま表示</td></tr>
+        <tr><td class="col-main">得意先名</td><td><code>customers.name</code></td><td>得意先を同時に読み込んで表示する（1件ずつ引かない）</td></tr>
+        <tr><td class="col-main">税込合計金額</td><td><code>quotations.total_amount</code></td><td><strong>保存された値をそのまま表示</strong>（明細を集計し直さない）</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>quotations.status</code></td><td>作成中／提示済／受注確定／失注。バッジ表示</td></tr>
+        <tr><td class="col-main">有効期限</td><td><code>quotations.valid_until</code></td><td><strong>本日より前の場合は警告色</strong></td></tr>
+        <tr><td class="col-main">担当者</td><td><code>users.name</code></td><td>担当者を同時に読み込んで表示する</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：見積日の降順 → 同日内はIDの降順（ページをまたいで行が重複・欠落しないよう一意の列を含める。共通ルール S8）。</li>
+      <li><strong>1ページの表示件数</strong>：20件。</li>
+    </ul>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">検索</td><td>常時</td>
+          <td>入力された条件のみを絞り込みに使う。データの更新は無い</td>
+          <td>一覧を再表示（条件はURLに残る）</td>
+        </tr>
+        <tr>
+          <td class="col-main">クリア</td><td>常時</td>
+          <td>条件を付けずに一覧を開く</td>
+          <td>条件なしの一覧</td>
+        </tr>
+        <tr>
+          <td class="col-main">新規作成</td><td><code>quotation.create</code> を持つとき</td>
+          <td>画面遷移のみ</td>
+          <td>見積入力フォーム（新規）</td>
+        </tr>
+        <tr>
+          <td class="col-main">詳細</td><td>常時</td>
+          <td>画面遷移のみ</td>
+          <td>その行の見積詳細</td>
+        </tr>
+        <tr>
+          <td class="col-main">ページ送り</td><td>2ページ以上あるとき</td>
+          <td>検索条件を保ったまま該当ページを取得</td>
+          <td>同じ条件の一覧（指定ページ）</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="quotation-show">
+    <h2>見積詳細</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /quotations/{quotation}</code> → <code>quotations.show</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/quotations/show.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>quotation.view</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>ステータスを問わず開ける（操作ボタンはステータスで出し分ける）</td></tr>
+        <tr><td class="col-main">他社データ</td><td>他社の見積IDを指定された場合は<strong>404</strong>（会社による絞り込みが自動で効くため）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th><th>表示条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">見積番号</td><td><code>quotations.quotation_no</code></td><td>そのまま</td><td>常時</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>quotations.status</code></td><td>作成中／提示済／受注確定／失注</td><td>常時</td></tr>
+        <tr><td class="col-main">見積日</td><td><code>quotations.quotation_date</code></td><td>そのまま</td><td>常時</td></tr>
+        <tr><td class="col-main">有効期限</td><td><code>quotations.valid_until</code></td><td>本日より前なら警告色</td><td>常時</td></tr>
+        <tr><td class="col-main">得意先</td><td><code>quotations.customer_id</code></td><td>得意先名。得意先詳細へのリンク</td><td>常時</td></tr>
+        <tr><td class="col-main">担当者</td><td><code>quotations.staff_id</code></td><td>担当者の氏名</td><td>常時</td></tr>
+        <tr><td class="col-main">提示日</td><td><code>quotations.presented_date</code></td><td>得意先へ提示した日（最新）。一度も提示していなければ「（未提示）」</td><td><strong>常時</strong>（提示してから1（作成中）へ戻した見積でも、提示した事実を消さないため。2026-10-25 ユーザー判断）</td></tr>
+        <tr><td class="col-main">提示版数</td><td><code>quotations.revision_no</code></td><td>「第N版」。一度も提示していなければ「（未提示）」</td><td><strong>常時</strong>（同上）</td></tr>
+        <tr><td class="col-main">失注理由</td><td><code>quotations.lost_reason</code></td><td>価格／納期／競合他社／仕様不一致／案件中止／その他</td><td><strong>ステータスが4（失注）</strong></td></tr>
+        <tr><td class="col-main">失注理由の補足</td><td><code>quotations.lost_note</code></td><td>自由記述</td><td><strong>ステータスが4（失注）かつ入力がある</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      提示日・提示版数・失注理由は<strong>ステータスを変える操作のときに自動で記録される</strong>値で、直接編集する項目ではない。
+      <code>quotations.version</code> は競合検知のための内部値のため画面に出さない（共通ルール S6）。
+    </div>
+
+    <h3>表示項目（明細一覧）</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">行番号</td><td><code>quotation_details.line_no</code></td><td>この番号の昇順で並べる</td></tr>
+        <tr><td class="col-main">区分</td><td><code>quotation_details.detail_type</code></td><td>商品／値引き／備考。<strong>商品以外の行が分かるようにする</strong></td></tr>
+        <tr><td class="col-main">商品コード</td><td><code>products.code</code></td><td>商品を同時に読み込んで表示（<strong>値引き行・備考行は空欄</strong>）</td></tr>
+        <tr><td class="col-main">品名</td><td><code>quotation_details.product_name</code></td><td><strong>明細に保存された値</strong>（商品マスタの改称に影響されない）。値引き行・備考行は入力された文字列（任意のため空欄のこともある。2026-11-01 ユーザー判断）</td></tr>
+        <tr><td class="col-main">数量</td><td><code>quotation_details.quantity</code></td><td>末尾の0を取って表示する（例 25・1.5・1,200）。編集画面の入力欄も同じく末尾の0を取って入れる（2026-10-15 ユーザー判断）</td></tr>
+        <tr><td class="col-main">単位</td><td><code>quotation_details.unit</code></td><td><strong>明細に保存された値</strong></td></tr>
+        <tr><td class="col-main">単価</td><td><code>quotation_details.unit_price</code></td><td><strong>明細に保存された値</strong>。3桁区切りで<strong>小数2桁を常に表示</strong>する（例 2,980.00・333.33・値引き行は -2,000.00。2026-11-01 ユーザー判断）。備考行は空欄</td></tr>
+        <tr><td class="col-main">行値引き</td><td><code>quotation_details.discount_amount</code></td><td>マイナスで表示する（例 -500。2026-11-01 ユーザー判断）。0のときは空欄でよい</td></tr>
+        <tr><td class="col-main">金額</td><td><code>quotation_details.amount</code></td><td>保存された値。<strong>得意先の端数処理方式で円単位に丸めた値</strong>（共通ルール S3。2026-11-01 ユーザー判断）。3桁区切りで、小数部が0なら省く（円未満を持つ古い明細は小数2桁まで出す）。備考行は空欄</td></tr>
+        <tr><td class="col-main">税区分</td><td><code>quotation_details.tax_category</code></td><td>標準税率／軽減税率（<strong>軽減税率の行が分かるようにする</strong>）。<strong>値引き行は「按分」と表示する</strong>（税区分を持たず税率ごとに按分するため。2026-11-01 ユーザー判断）。<strong>備考行はNULLのため空欄</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示項目（金額サマリ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">税抜合計</td><td><code>quotations.subtotal_amount</code></td><td>保存された値</td></tr>
+        <tr>
+          <td class="col-main">税率ごとの内訳</td><td><code>quotation_details.tax_rate</code><br><code>quotation_details.amount</code></td>
+          <td><strong>税率ごとに「対象額」と「消費税額」</strong>を並べる（標準10%対象 ○○円・消費税 ○○円／軽減8%対象 ○○円・消費税 ○○円）。明細の税率で集計して表示する。対象額は値引き行を按分して引いたあとの額で、値引きを按分した税率には「（値引き −○○ 円を含む）」を添える（共通ルール S3）</td>
+        </tr>
+        <tr><td class="col-main">消費税額</td><td><code>quotations.tax_amount</code></td><td>保存された値</td></tr>
+        <tr><td class="col-main">税込合計</td><td><code>quotations.total_amount</code></td><td>保存された値</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      税抜合計・消費税額・税込合計は<strong>確定時に保存された値を表示する</strong>（参照のたびに再計算しない）。
+      税率ごとの内訳を出すのは、006の適格請求書で必要になる形をここで確立するため（共通ルール S3）。
+    </p>
+
+    <h3>関連伝票</h3>
+    <ul class="rules">
+      <li>この見積を変換元とする受注（<code>orders.quotation_id</code> がこの見積を指す行）が存在する場合、<strong>受注番号のリンク</strong>を表示して受注詳細へ移動できるようにする。</li>
+    </ul>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">提示</td><td>ステータスが1（作成中） かつ <code>quotation.update</code></td>
+          <td>遷移表で「1（作成中）→2（提示済）」が許可されていることを確認し、下の<a href="#status-columns">ステータス変更で更新するカラム</a>のとおり更新する</td>
+          <td>見積詳細へ戻り「提示済にしました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">作成中へ戻す</td><td>ステータスが2（提示済） かつ <code>quotation.update</code></td>
+          <td>「2（提示済）→1（作成中）」を確認して更新。<strong>提示日・提示版数はそのまま残す</strong>（提示した事実を消さない）</td>
+          <td>見積詳細へ戻り「作成中へ戻しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">失注</td><td>ステータスが2（提示済） かつ <code>quotation.update</code></td>
+          <td><strong>失注理由の選択を必須</strong>とする（「その他」を選んだ場合は補足も必須）。「2（提示済）→4（失注）」を確認して更新。<strong>1（作成中）の見積は失注にできない</strong>（ボタンを出さず、直接リクエストされた場合も遷移表で拒否する。共通ルール S4。2026-10-25 ユーザー判断）</td>
+          <td>見積詳細へ戻り「失注にしました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">失注を取り消す</td><td>ステータスが4（失注） かつ <code>quotation.update</code></td>
+          <td>「4（失注）→2（提示済）」を確認して更新。<strong>失注理由と補足を空に戻す</strong>（誤操作からの復帰用）</td>
+          <td>見積詳細へ戻り「失注を取り消しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">受注へ変換</td><td>ステータスが2（提示済） かつ 有効期限が本日以降 かつ <code>order.create</code></td>
+          <td>画面遷移のみ（更新は変換画面で行う）。<strong>有効期限が切れている場合はボタンを出さない</strong>。直接リクエストされた場合も拒否し「有効期限が切れています。有効期限を延長して再提示してください。」と案内する</td>
+          <td><a target="_blank" href="design_conversion.html">見積→受注変換画面</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">複製</td><td>常時 かつ <code>quotation.create</code></td>
+          <td><a href="#quotation-duplicate">見積の複製</a>のとおり、新しい見積を作成する。元の見積は更新しない</td>
+          <td>複製された見積の<strong>編集画面</strong>へ移動し「見積を複製しました。内容を確認してください。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">編集</td><td>ステータスが1（作成中） かつ <code>quotation.update</code>（2（提示済）では出さない。直すときは「作成中へ戻す」→ 編集 → 「提示」で版を上げる。2026-11-03 ユーザー判断）</td>
+          <td>画面遷移のみ</td>
+          <td>見積入力フォーム（編集）</td>
+        </tr>
+        <tr>
+          <td class="col-main">削除</td>
+          <td>ステータスが3（受注確定）以外 かつ <code>quotation.delete</code></td>
+          <td>確認のうえ <code>quotations.deleted_at</code> に削除日時をセットする（<strong>物理削除しない</strong>）。明細は残したままヘッダの削除で追従させる。<strong>受注へ変換済み（ステータス3）の見積は削除できない</strong>（受注から参照されているため）</td>
+          <td>見積一覧へ移動し「見積を削除しました。」</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="status-columns">ステータス変更で更新するカラム</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      ステータスを変える操作はすべて <code>PATCH /quotations/{quotation}/status</code>（<code>quotations.status.update</code>）に集約し、
+      遷移先を送信する。<strong>遷移可否の確認と更新を1箇所で行う</strong>ため（共通ルール S4）。下表の更新は<strong>すべて同一トランザクション</strong>で行う。
+    </p>
+    <table>
+      <thead>
+        <tr><th>遷移</th><th><code>status</code></th><th><code>presented_date</code></th><th><code>revision_no</code></th><th><code>lost_reason</code> / <code>lost_note</code></th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-main">提示：1（作成中） → 2（提示済）</td><td>2（提示済）</td><td><strong>当日の日付</strong>（再提示なら上書き）</td><td><strong>現在値 ＋ 1</strong></td><td>変更しない</td></tr>
+        <tr><td class="col-main">作成中へ戻す：2（提示済） → 1（作成中）</td><td>1（作成中）</td><td>変更しない</td><td>変更しない</td><td>変更しない</td></tr>
+        <tr><td class="col-main">失注：2（提示済） → 4（失注）</td><td>4（失注）</td><td>変更しない</td><td>変更しない</td><td><strong>入力値をセット</strong></td></tr>
+        <tr><td class="col-main">失注を取り消す：4（失注） → 2（提示済）</td><td>2（提示済）</td><td>変更しない</td><td>変更しない</td><td><strong>両方とも空にする</strong></td></tr>
+        <tr><td class="col-main">受注確定：2（提示済） → 3（受注確定）</td><td>3（受注確定）</td><td>変更しない</td><td>変更しない</td><td>変更しない</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>どの遷移でも <code>quotations.version</code> を 現在値 ＋ 1 にする</strong>（ステータス変更も伝票の更新として扱う）。</li>
+      <li><strong>2（提示済） → 3（受注確定）への遷移は見積詳細からは行わない</strong>。見積→受注変換の処理の一部として更新される（<a target="_blank" href="design_conversion.html">変換</a>）。</li>
+      <li>遷移表で許可されていない組み合わせを受け取った場合は<strong>何も更新せず</strong>、見積詳細へ戻してエラーを表示する（例外は投げない）。</li>
+      <li>見積には<strong>ステータス変更の履歴テーブルを持たない</strong>。提示日・提示版数・失注理由の列が記録を担う（共通ルール S4）。</li>
+    </ul>
+  </section>
+
+  <section id="quotation-form">
+    <h2>見積入力フォーム（新規・編集 兼用）</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート（新規）</td><td><code>GET /quotations/create</code> → <code>quotations.create</code>／保存は <code>POST /quotations</code> → <code>quotations.store</code></td></tr>
+        <tr><td class="col-main">ルート（編集）</td><td><code>GET /quotations/{quotation}/edit</code> → <code>quotations.edit</code>／保存は <code>PUT /quotations/{quotation}</code> → <code>quotations.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/quotations/form.blade.php</code>（新規・編集兼用。レコードが存在するかで表示を切り替える）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td>新規は <code>quotation.create</code>／編集は <code>quotation.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>編集は<strong>ステータスが1（作成中）のときだけ</strong>（2（提示済）・3（受注確定）・4（失注）では見積詳細に編集ボタンを出さず、直接リクエストされた場合も見積詳細へ戻して拒否する）。拒否の文言は「「（ステータス名）」の見積は編集できません。」で、作成中へ戻せる2（提示済）のときだけ「内容を変更するには作成中へ戻してください。」を添える（受注の文言にそろえる）。<br>
+          <strong>提示済を編集させない理由</strong>（2026-11-03 ユーザー判断）：得意先に提示した内容（第◯版）と画面の中身を一致させるため。直すときは作成中へ戻して編集し、再提示して提示版数を上げる（受注確定後の受注を作成中へ戻してから直すのと同じ考え方。共通ルール D12）。期限切れの見積を、編集で有効期限だけ延ばして再提示なしに受注へ変換できる抜け道もふさぐ。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>画面項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">見積番号</td><td>送信しない</td><td><code>quotations.quotation_no</code></td><td>表示のみ</td><td>—</td>
+          <td>新規は「（保存時に採番されます）」<br>編集は既存の番号</td><td>—（保存時にサーバーが採番する）</td>
+        </tr>
+        <tr>
+          <td class="col-main">見積日</td><td><code>quotation_date</code></td><td><code>quotations.quotation_date</code></td><td>日付</td><td>○</td>
+          <td>当日</td><td>日付</td>
+        </tr>
+        <tr>
+          <td class="col-main">有効期限</td><td><code>valid_until</code></td><td><code>quotations.valid_until</code></td><td>日付</td><td>○</td>
+          <td><strong>見積日 ＋ 30日</strong></td><td>日付／<strong>見積日以降</strong></td>
+        </tr>
+        <tr>
+          <td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>quotations.customer_id</code></td><td>選択</td><td>○</td>
+          <td>未選択</td><td>自社の有効な得意先のID（編集時は無効化された現在値も可）</td>
+        </tr>
+        <tr>
+          <td class="col-main">担当者</td><td><code>staff_id</code></td><td><code>quotations.staff_id</code></td><td>選択</td><td>○</td>
+          <td>ログインユーザー（担当者でなければ未選択）</td><td>自社の有効な担当者のID（編集時は無効化された現在値も可）</td>
+        </tr>
+        <tr>
+          <td class="col-main">排他制御</td><td><code>version</code></td><td><code>quotations.version</code></td><td>画面に出さない</td><td>編集時○</td>
+          <td>画面を開いた時点の値</td><td>整数／<strong>保存時の値と一致すること</strong>（不一致なら競合として扱う）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>画面項目（明細行）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">明細の識別子</td><td><code>details[*][id]</code></td><td><code>quotation_details.id</code></td><td>画面に出さない</td><td>—</td>
+          <td>既存行は値あり／追加行は空</td><td>空、または<strong>この見積に属する明細のID</strong></td>
+        </tr>
+        <tr>
+          <td class="col-main">区分</td><td><code>details[*][detail_type]</code></td><td><code>quotation_details.detail_type</code></td><td>選択</td><td>○</td>
+          <td>1（商品）</td><td>1（商品）／2（値引き）／3（備考）のいずれか</td>
+        </tr>
+        <tr>
+          <td class="col-main">商品</td><td><code>details[*][product_id]</code></td><td><code>quotation_details.product_id</code></td><td>選択</td><td>商品行のみ○</td>
+          <td>未選択</td><td><strong>商品行</strong>：自社の有効な商品のID（編集時は無効化された現在値も可）／<strong>値引き行・備考行</strong>：送信させない（NULLで保存）</td>
+        </tr>
+        <tr>
+          <td class="col-main">品名</td><td><code>details[*][product_name]</code><br>（商品行は送信しない）</td><td><code>quotation_details.product_name</code></td><td>商品行は表示のみ／値引き行・備考行はテキスト</td><td>値引き行・備考行は○</td>
+          <td>商品行は商品を選ぶと表示／ほかは空</td><td><strong>商品行</strong>：—（保存時に商品マスタの商品名を書き込む）／<strong>値引き行・備考行</strong>：<strong>任意</strong>（空のまま保存できる。2026-11-01 ユーザー判断）／200文字以内</td>
+        </tr>
+        <tr>
+          <td class="col-main">単位</td><td>送信しない</td><td><code>quotation_details.unit</code></td><td>表示のみ</td><td>—</td>
+          <td>商品行は商品を選ぶと表示／ほかは空</td><td>—（商品行は保存時に商品マスタの値を書き込む。値引き行・備考行は空）</td>
+        </tr>
+        <tr>
+          <td class="col-main">税区分</td><td>送信しない</td><td><code>quotation_details.tax_category</code></td><td>商品行は表示のみ／値引き行は「按分」と表示</td><td>—</td>
+          <td>商品行は商品を選ぶと表示</td><td><strong>商品行</strong>：—（保存時に商品マスタの値を書き込む）／<strong>値引き行</strong>：—（入力させない。NULLで保存し、金額計算で税率ごとに按分する。2026-11-01 ユーザー判断）／<strong>備考行</strong>：—（NULLで保存）</td>
+        </tr>
+        <tr>
+          <td class="col-main">税率</td><td>送信しない</td><td><code>quotation_details.tax_rate</code></td><td>画面に出さない</td><td>—</td>
+          <td>—</td><td>—（商品行は保存時に税区分に対応する設定値を書き込む。値引き行・備考行はNULL）</td>
+        </tr>
+        <tr>
+          <td class="col-main">数量</td><td><code>details[*][quantity]</code></td><td><code>quotation_details.quantity</code></td><td>商品行は数値／ほかは変更不可</td><td>商品行は○</td>
+          <td>商品行は1／値引き行は1（固定）／備考行は0</td><td><strong>商品行</strong>：数値／<strong>0より大きい</strong>／<strong>小数2桁まで</strong>（「数量は小数2桁までで入力してください。」）／<strong>量り売りでない商品は整数</strong>（「量り売りでない商品の数量は整数で入力してください。」。量り売りの商品は小数2桁まで。2026-11-01 ユーザー判断。共通ルール S3）。入力の欄ではどの商品でも小数を入れられ、エラーは保存したときに必須チェックと同じくその行の下に出す（数量・単価・行値引きの欄はブラウザの入力チェックで止めない。共通ルール S3「値引き」）／<strong>値引き行</strong>：1固定／<strong>備考行</strong>：0固定</td>
+        </tr>
+        <tr>
+          <td class="col-main">単価</td><td><code>details[*][unit_price]</code></td><td><code>quotation_details.unit_price</code></td><td>商品行・値引き行は数値／備考行は変更不可</td><td>商品行・値引き行は○</td>
+          <td>商品行は価格マスタから自動セット（下の操作を参照）／ほかは空</td><td><strong>商品行</strong>：数値／<strong>0以上</strong>／<strong>値引き行</strong>：数値／<strong>0未満</strong>（マイナスのみ）／どちらも<strong>小数2桁まで</strong>（「単価は小数2桁までで入力してください。」。2026-11-01 ユーザー判断）／<strong>備考行</strong>：0固定</td>
+        </tr>
+        <tr>
+          <td class="col-main">行値引き</td><td><code>details[*][discount_amount]</code></td><td><code>quotation_details.discount_amount</code></td><td>商品行は数値／ほかは変更不可</td><td>—</td>
+          <td>空</td><td><strong>商品行</strong>：<strong>0以下の整数（1円単位。マイナスで入力する）</strong>（プラスは「行値引きはマイナスの金額で入力してください。」）／<strong>絶対値が「数量 × 単価」以下</strong>（行金額を負にしない。超えるときは「行値引きは「数量 × 単価」を超えない額で入力してください（行の金額がマイナスになります）。」）。空と0は値引きなし（2026-11-01 ユーザー判断）／<strong>値引き行・備考行</strong>：0固定（値引きに値引きを重ねさせない。共通ルール S3）</td>
+        </tr>
+        <tr>
+          <td class="col-main">金額</td><td>送信しない</td><td><code>quotation_details.amount</code></td><td>表示のみ</td><td>—</td>
+          <td>自動計算</td><td>—（保存時にサーバーが計算した値を書き込む。数量 × 単価 ＋ 行値引き（0以下）を得意先の端数処理方式で円単位へ丸める。入力中は試算の値を出し、試算の前・得意先が未選択のときは画面で掛け算した目安を出す。備考行は0）</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>商品行が1行以上</strong>必要。値引き行・備考行だけでは保存できない（共通ルール S3）。</li>
+      <li><strong>同じ商品を複数行に入れてよい</strong>（納期違い・単価違いで分けることが実務上あるため、重複チェックはしない）。</li>
+      <li><strong>行番号（<code>line_no</code>）は送信しない</strong>。画面の並び順から保存時にサーバーが1から振り直す。区分によらず並び順に含めるため、<strong>備考行を商品行の間に差し込める</strong>。</li>
+      <li><strong>伝票全体への値引き欄は設けない</strong>。伝票全体の値引きが必要な場合は<strong>区分2（値引き）の行を追加する</strong>。商品は選ばず、品名（例「お付き合い値引き」）を入力し、単価にマイナスの金額を入れる（共通ルール S3・D13）。<strong>税区分は選ばない</strong>。値引きは税率ごとの商品の合計の金額比で按分される（2026-11-01 ユーザー判断。共通ルール S3・D2）。<strong>商品マスタに「値引き」という商品を登録する必要はない</strong>。</li>
+      <li><strong>金額を持たない説明行は区分3（備考）で入れる</strong>。品名欄に文章だけを入力し、数量・単価・金額は0・税区分はNULLになる。金額計算の対象外（共通ルール S3）。</li>
+      <li><strong>区分を切り替えると入力できる項目が変わる</strong>。行の追加・削除と同じくAlpineで切り替える（D10）。区分の数値はバックエナムへ集約し、Bladeに直書きしない。</li>
+      <li><strong>伝票の税抜合計がマイナスになる見積は保存できない</strong>（値引き行の合計が商品行の合計を超えない。共通ルール S3）。</li>
+    </ul>
+
+    <h3>選択肢</h3>
+    <table>
+      <thead><tr><th>項目</th><th>選択肢の範囲</th><th>並び順</th><th>編集時の扱い</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">得意先</td><td>自社の有効な得意先</td><td>コード順</td><td><strong>無効化された現在値も残す</strong></td></tr>
+        <tr><td class="col-main">区分</td><td>1（商品）／2（値引き）／3（備考）の3つ</td><td>値の昇順</td><td>—（編集時も変更できる。区分を変えると入力できる項目が変わる）</td></tr>
+        <tr><td class="col-main">商品</td><td>自社の有効な商品（<strong>商品行のみ</strong>）</td><td>コード順</td><td><strong>無効化された現在値も残す</strong></td></tr>
+        <tr><td class="col-main">担当者</td><td>自社の有効な担当者（担当者フラグが立つユーザー）</td><td><strong>氏名順</strong>（ユーザーにコード列が無いため、他マスタと順序の規則が異なる）</td><td><strong>無効化された現在値も残す</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>編集時に現在値を残すのは、保存できなくなるのを防ぐため。</strong>
+      選択肢を「有効なものだけ」にすると、得意先が後から無効化された見積を開いたときにその得意先が選択肢から消え、更新できなくなる。
+      <strong>画面の選択肢とバリデーションは必ず同じ範囲にする</strong>（002のレビューで、画面は有効なものだけに絞っているのにサーバー側は全件を許容していた不整合が見つかっている）。
+    </div>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">商品を選ぶ</td><td>常時</td>
+          <td>選んだ商品の<strong>商品名・単位・税区分を画面に表示</strong>し、<strong>単価を自動セット</strong>する。単価は「<strong>見積日</strong>時点で有効な価格のうち、得意先を指定した価格を優先し、無ければ全得意先共通の価格、どちらも無ければ商品の標準単価」で決まる（共通ルール S9）。<strong>単価が決まらなかった場合は0を入れず、入力を促す</strong>（0円での登録を防ぐ）</td>
+          <td>画面内のみ（保存はしない）</td>
+        </tr>
+        <tr>
+          <td class="col-main">得意先を変える</td><td>常時</td>
+          <td>明細がある場合、<strong>単価を取り直すかどうかを確認する</strong>。手で調整した単価を無断で上書きしない</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">見積日を変える</td><td>常時</td>
+          <td>同上（価格の適用日が変わるため）。あわせて<strong>有効期限の初期値を再計算</strong>する（ユーザーが有効期限を手で変えていた場合は上書きしない）</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">行を追加</td><td>常時</td>
+          <td>空の明細行を1行足す</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">行を削除</td><td>明細が2行以上あるとき</td>
+          <td>その行を画面から消す。<strong>保存時に「送られてこなかった既存行」として削除される</strong></td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">行を並べ替える</td><td>常時（「行」の左のハンドルを掴んだとき）</td>
+          <td>行の左のハンドル（⠿）をドラッグして、明細の順番を変える。ハンドル以外（入力の欄の文字選択・商品の選択）ではドラッグにならない。保存して戻った入力エラーは、その行と一緒に動く。<strong>保存すると行番号が画面の順に振り直され、明細の識別子は変わらない</strong>（004の出荷・引当との紐付けも保たれる。2026-11-02 ユーザー依頼）。キーボード用の上下ボタンは設けない（ユーザー判断）</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">数量・単価・行値引きを入れる</td><td>常時</td>
+          <td>その行の<strong>金額を即時表示</strong>する（まず画面で掛け算した目安を出し、試算が届いたらサーバーが円単位へ丸めた保存と同じ値に置き換える。2026-11-01 ユーザー判断）。明細の枠の右下には、入力中の明細を<strong>保存と同じ計算でサーバーが試算した</strong>税抜合計・税率ごとの内訳・消費税額・税込合計を表示する（得意先が未選択のときは税抜の小計と案内。共通ルール S3「入力中の金額の試算」。2026-10-15 ユーザー判断）。<strong>消費税と端数処理は画面（JS）では計算しない</strong></td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（新規）</td><td>常時</td>
+          <td>入力チェックを行い、下の<a href="#form-columns">保存時に更新するカラム</a>のとおりヘッダと明細を作成する（<strong>同一トランザクション</strong>）</td>
+          <td>見積詳細へ移動し「見積を登録しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（編集）</td><td>常時</td>
+          <td>入力チェックと<strong>競合の確認</strong>を行い、ヘッダを更新して明細を<strong>差分更新</strong>する（同上）</td>
+          <td>見積詳細へ移動し「見積を更新しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（入力エラー）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>入力フォームへ戻り、入力値を保持してエラーを表示</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（競合）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>見積詳細へ戻り「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」<strong>入力値は復元しない</strong>（共通ルール S6）</td>
+        </tr>
+        <tr>
+          <td class="col-main">戻る</td><td>常時</td>
+          <td>何も更新しない</td>
+          <td>新規は見積一覧、編集は見積詳細</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="form-columns">保存時に更新するカラム</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      入力値をそのまま入れるカラム（見積日・有効期限・得意先・担当者・数量・単価・行値引き）は上の画面項目表のとおり。
+      ここでは<strong>入力値以外にサーバーが決めて書き込むカラム</strong>を示す。
+    </p>
+
+    <h4>新規保存</h4>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>quotations.company_id</code></td><td>ログインユーザーの会社ID（<strong>画面から受け取らない</strong>）</td></tr>
+        <tr><td class="col-main"><code>quotations.quotation_no</code></td><td><strong>同一会社・同一年月の最大番号 ＋ 1</strong>（<code>Q</code> ＋ 年月6桁 ＋ 連番4桁。削除済みの番号も走査対象に含め、再利用しない。共通ルール S2）</td></tr>
+        <tr><td class="col-main"><code>quotations.status</code></td><td><strong>1（作成中）</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.subtotal_amount</code></td><td>明細の金額の合計（税抜）。<strong>区分3（備考）の行は金額0のため合計に影響しない</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.tax_amount</code></td><td><strong>税率ごとに明細の金額を合計し、税率ごとに消費税を1回計算して得意先の端数処理方式で丸め、その合計</strong>（共通ルール S3）。<strong>区分3（備考）の行は集計に含めない</strong>（含めると金額サマリに0円の内訳が増える）</td></tr>
+        <tr><td class="col-main"><code>quotations.total_amount</code></td><td>税抜合計 ＋ 消費税額</td></tr>
+        <tr><td class="col-main"><code>quotations.revision_no</code></td><td><strong>0</strong>（未提示）</td></tr>
+        <tr><td class="col-main"><code>quotations.presented_date</code><br><code>quotations.lost_reason</code><br><code>quotations.lost_note</code></td><td>いずれも<strong>空</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.version</code></td><td><strong>1</strong></td></tr>
+        <tr><td class="col-main"><code>quotation_details.quotation_id</code></td><td>作成したヘッダのID</td></tr>
+        <tr><td class="col-main"><code>quotation_details.line_no</code></td><td><strong>画面の並び順で1から振る</strong></td></tr>
+        <tr><td class="col-main"><code>quotation_details.detail_type</code></td><td>画面で選択された区分（<strong>1:商品 / 2:値引き / 3:備考</strong>。共通ルール S3）</td></tr>
+        <tr><td class="col-main"><code>quotation_details.product_name</code><br><code>quotation_details.unit</code><br><code>quotation_details.tax_category</code></td><td><strong>区分1（商品）</strong>：選択された商品の<strong>商品名・単位・税区分をそれぞれ写す</strong>（共通ルール S3）<br><strong>区分2（値引き）</strong>：品名は<strong>入力値をそのまま保存</strong>し、単位は空・税区分はNULL（税率ごとに按分する。2026-11-01 ユーザー判断）<br><strong>区分3（備考）</strong>：品名は<strong>入力値をそのまま保存</strong>し、単位は空・税区分はNULL</td></tr>
+        <tr><td class="col-main"><code>quotation_details.tax_rate</code></td><td>区分1は税区分に対応する<strong>その時点の税率</strong>を設定値から写す。区分2（値引き）・区分3（備考）は<strong>NULL</strong></td></tr>
+        <tr><td class="col-main"><code>quotation_details.quantity</code><br><code>quotation_details.unit_price</code><br><code>quotation_details.discount_amount</code></td><td>区分1は入力値。<strong>区分2（値引き）は数量1・行値引き0</strong>（単価は入力値）、<strong>区分3（備考）は3つとも0</strong>を、画面から受け取らずサーバーが入れる</td></tr>
+        <tr><td class="col-main"><code>quotation_details.amount</code></td><td><strong>数量 × 単価 ＋ 行値引き（0以下）</strong>（区分3（備考）は0）</td></tr>
+      </tbody>
+    </table>
+
+    <h4>編集保存</h4>
+    <ul class="rules">
+      <li><strong>競合の確認</strong>：画面から送られた <code>version</code> と保存時の <code>quotations.version</code> が一致する場合のみ更新する。一致しなければ<strong>何も更新しない</strong>。更新する場合は <code>quotations.version</code> を<strong>現在値 ＋ 1</strong> にする。</li>
+      <li><strong>変わらないカラム</strong>：<code>quotation_no</code>・<code>company_id</code>・<code>status</code>・<code>presented_date</code>・<code>revision_no</code>・<code>lost_reason</code>・<code>lost_note</code> は編集保存では更新しない。</li>
+      <li><strong>金額の3カラム</strong>（<code>subtotal_amount</code> / <code>tax_amount</code> / <code>total_amount</code>）は新規と同じ方法で<strong>必ず計算し直す</strong>。</li>
+      <li><strong>明細は差分更新する</strong>（全削除して作り直さない。共通ルール S6）。
+        <ul>
+          <li>送信された明細の識別子が<strong>既存行を指す</strong> → その行を更新する</li>
+          <li>既存行のうち<strong>送信されてこなかったもの</strong> → その行を削除する</li>
+          <li>識別子が<strong>空</strong> → 新しい行として追加する</li>
+          <li><code>line_no</code> は<strong>残った行と追加された行をまとめて、画面の並び順で1から振り直す</strong></li>
+          <li><strong>区分1（商品）の行で</strong>商品を変更した場合は、<code>product_name</code>・<code>unit</code>・<code>tax_category</code>・<code>tax_rate</code> も<strong>新しい商品の値に更新する</strong></li>
+          <li><strong>区分を変更した行</strong>は、変更後の区分の規則で各カラムを入れ直す（例：商品行→値引き行なら <code>product_id</code>・税区分・税率をNULLにし、品名を入力値で上書きして数量を1・行値引きを0にする）</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section id="quotation-duplicate">
+    <h2>見積の複製</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>POST /quotations/{quotation}/duplicate</code> → <code>quotations.duplicate</code></td></tr>
+        <tr><td class="col-main">入口</td><td>見積詳細の「複製」ボタン（専用の画面は持たない）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>quotation.create</code>（複製専用の権限は作らない）</td></tr>
+        <tr><td class="col-main">実行できる条件</td><td><strong>ステータスを問わず常に実行できる</strong>（複製先は新しい見積になるため、元の状態に依存しない）</td></tr>
+        <tr><td class="col-main">目的</td><td>「前回と同じ内容で出す」「類似案件の見積を作る」。あわせて<strong>1つの見積を分割して受注する場合の手段</strong>にもなる（<a target="_blank" href="design_conversion.html#split-order">変換</a>）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>更新するカラム</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      新しい見積のヘッダと明細を作成する（<strong>同一トランザクション</strong>）。<strong>元の見積はどのカラムも更新しない</strong>。
+    </p>
+    <table>
+      <thead><tr><th>カラム</th><th>複製後の値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>quotations.company_id</code><br><code>quotations.customer_id</code><br><code>quotations.staff_id</code></td><td><strong>元の見積の値をコピー</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.quotation_no</code></td><td><strong>新しく採番する</strong>（新規保存と同じ方法）</td></tr>
+        <tr><td class="col-main"><code>quotations.status</code></td><td><strong>1（作成中）</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.quotation_date</code></td><td><strong>複製した日</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.valid_until</code></td><td><strong>複製した日 ＋ 30日</strong>（新規作成時と同じ既定値）</td></tr>
+        <tr><td class="col-main"><code>quotations.subtotal_amount</code><br><code>quotations.tax_amount</code><br><code>quotations.total_amount</code></td><td>元の見積の値をコピー（明細をそのままコピーするため同額になる）</td></tr>
+        <tr><td class="col-main"><code>quotations.presented_date</code></td><td><strong>空</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.revision_no</code></td><td><strong>0</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.lost_reason</code><br><code>quotations.lost_note</code></td><td><strong>空</strong></td></tr>
+        <tr><td class="col-main"><code>quotations.version</code></td><td><strong>1</strong></td></tr>
+        <tr><td class="col-main"><code>quotation_details</code> の全行</td><td><strong>区分・商品・品名・単位・数量・単価・行値引き・税区分・税率・金額・行番号をそのままコピー</strong>して新しい見積に紐づける（<strong>値引き行・備考行も区分ごとそのまま引き継ぐ</strong>）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>単価はコピー元の値を引き継ぐ</strong>。複製時に価格を取り直さない（「前回提示した金額で出す」のが主目的のため）。見積日が変わることで価格の適用日も変わるが、複製後の編集画面で得意先や見積日を変更すれば、単価を取り直すかどうかを確認する導線が使える。</li>
+      <li><strong>税率もコピー元の値を引き継ぐ</strong>。複製直後に税率を取り直すと、コピー元と金額が合わなくなるため。税率を最新にしたい場合は、複製後に商品を選び直す。</li>
+      <li><strong>複製元を指すカラムは持たない</strong>。複製で作られた見積は独立した見積として扱う。その結果、1つの商談を分割した2件の見積は010の分析で別々に数えられる。受注率そのものは歪まないが（2件提示・2件受注）、商談単位での集計はできない。</li>
+    </ul>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#document-number">S2 伝票番号の採番</a></td><td><code>Q</code>＋年月＋連番4桁</td><td>新規保存・複製時の採番</td></tr>
+        <tr><td><a target="_blank" href="design.html#amount-calculation">S3 金額計算</a></td><td>計算順序・値引き・スナップショット</td><td>保存時の金額確定、詳細画面の金額サマリ</td></tr>
+        <tr><td><a target="_blank" href="design.html#status-management">S4 ステータスと遷移</a></td><td>4状態と遷移可否、提示日・失注理由の記録</td><td>詳細画面の操作ボタンとステータス変更</td></tr>
+        <tr><td><a target="_blank" href="design.html#locking">S6 排他制御</a></td><td>競合検知、明細の差分更新</td><td>編集保存</td></tr>
+        <tr><td><a target="_blank" href="design.html#search">S8 検索・一覧の実装方針</a></td><td>任意条件・範囲検索・ページング</td><td>一覧の検索条件</td></tr>
+        <tr><td><a target="_blank" href="design.html#handover-in">S9 単価の決め方</a></td><td>002が確定させた適用順を使う（再実装しない）</td><td>商品選択時の単価セット</td></tr>
+        <tr><td><a target="_blank" href="design.html#permissions">S10 権限</a></td><td><code>quotation.view/create/update/delete</code></td><td>各操作の可否</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 003_quotation_order ／ 見積管理 画面仕様
+</footer>
+
+</body>
+</html>

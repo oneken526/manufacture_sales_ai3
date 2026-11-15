@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>003 受注管理 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 003 quotation_order ／ 受注</p>
+  <h1>受注管理 画面仕様</h1>
+  <p class="desc">
+    受注の一覧・詳細・入力フォームについて、<strong>画面にどの項目が並び、どの操作でどのカラムがどう更新されるか</strong>を定める。
+    受注は出荷・請求・入金の起点になる伝票で、見積と違い<strong>ステータス履歴の記録・与信チェック・段階別数量</strong>が加わる。
+    画面をまたぐ規則は<a target="_blank" href="design.html">総覧（design.html）</a>の共通ルールに置き、ここでは参照する。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#order-index">受注一覧</a> — 条件で絞り込んで受注を探す</li>
+      <li><a href="#order-show">受注詳細</a> — 内容・進捗・履歴の確認と、受注確定・キャンセルなどの操作</li>
+      <li><a href="#order-form">受注入力フォーム</a> — 直接受注の新規作成と編集（同一画面）</li>
+    </ul>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      見積から受注を作る場合は<a target="_blank" href="design_conversion.html">見積→受注変換画面</a>を通る。
+      受注入力フォームからの新規作成は<strong>見積を経ない直接受注</strong>で、変換元の見積を持たない受注になる。
+      表の読み方は<a target="_blank" href="design_quotation.html#overview">見積側の「この文書の読み方」</a>と同じ。
+    </p>
+  </section>
+
+  <section id="order-index">
+    <h2>受注一覧</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /orders</code> → <code>orders.index</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/orders/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>order.view</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>権限があれば常に開ける</td></tr>
+        <tr><td class="col-main">表示範囲</td><td><strong>自社の受注のみ</strong>（会社による絞り込みは共通の仕組みが自動で行うため、画面側で条件を足さない）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">受注番号</td><td><code>order_no</code></td><td><code>orders.order_no</code></td><td>テキスト</td><td>空</td>
+          <td><strong>前方一致</strong>（<code>SO202609</code> で2026年9月の受注に絞れる）</td>
+        </tr>
+        <tr><td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>orders.customer_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">受注日（開始）</td><td><code>order_date_from</code></td><td><code>orders.order_date</code></td><td>日付</td><td>空</td><td>その日以降。<strong>片側だけの入力でも成立する</strong></td></tr>
+        <tr><td class="col-main">受注日（終了）</td><td><code>order_date_to</code></td><td><code>orders.order_date</code></td><td>日付</td><td>空</td><td>その日以前。同上</td></tr>
+        <tr><td class="col-main">納期（開始）</td><td><code>delivery_date_from</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>空</td><td>その日以降。「今週納期の受注」を探す用途</td></tr>
+        <tr><td class="col-main">納期（終了）</td><td><code>delivery_date_to</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>空</td><td>その日以前。同上</td></tr>
+        <tr>
+          <td class="col-main">ステータス</td><td><code>status[]</code></td><td><code>orders.status</code></td><td>チェックボックス（複数）</td><td><strong>1（作成中）・2（受注確定）・3（引当済）・4（一部出荷）・5（出荷完了）にチェック</strong>（キャンセルを除く）</td>
+          <td>選択した値のいずれかに一致。未選択なら絞り込まない</td>
+        </tr>
+        <tr><td class="col-main">担当者</td><td><code>staff_id</code></td><td><code>orders.staff_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr>
+          <td class="col-main">与信超過のみ</td><td><code>credit_exceeded</code></td><td><code>orders.credit_exceeded_amount</code></td><td>チェックボックス</td><td>OFF</td>
+          <td>ONのとき、<strong>与信超過額が記録されている受注だけ</strong>に絞る（空でない行。共通ルール S7）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>選択肢</h3>
+    <table>
+      <thead><tr><th>項目</th><th>選択肢の範囲</th><th>並び順</th><th>編集時の扱い</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">得意先</td><td>自社の得意先（<strong>無効・削除済みも含む</strong>）</td><td>コード順</td><td>—（検索条件のため該当なし）</td></tr>
+        <tr><td class="col-main">担当者</td><td>自社の担当者（担当者フラグが立つユーザー。<strong>無効も含む</strong>）</td><td>氏名順</td><td>—（同上）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">受注番号</td><td><code>orders.order_no</code></td><td>そのまま表示</td></tr>
+        <tr><td class="col-main">受注日</td><td><code>orders.order_date</code></td><td>そのまま表示</td></tr>
+        <tr><td class="col-main">納期</td><td><code>orders.delivery_date</code></td><td>そのまま表示</td></tr>
+        <tr><td class="col-main">得意先名</td><td><code>customers.name</code></td><td>得意先を同時に読み込んで表示する</td></tr>
+        <tr><td class="col-main">税込合計金額</td><td><code>orders.total_amount</code></td><td><strong>保存された値をそのまま表示</strong>（明細を集計し直さない）</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>作成中／受注確定／引当済／一部出荷／出荷完了／キャンセル。バッジ表示</td></tr>
+        <tr><td class="col-main">担当者</td><td><code>users.name</code></td><td>担当者を同時に読み込んで表示する</td></tr>
+        <tr><td class="col-main">与信超過</td><td><code>orders.credit_exceeded_amount</code></td><td>値が入っている行に<strong>警告バッジ</strong>を表示する</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：受注日の降順 → 同日内はIDの降順。</li>
+      <li><strong>1ページの表示件数</strong>：20件。検索条件はURLに残す（共通ルール S8）。</li>
+    </ul>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">検索</td><td>常時</td><td>入力された条件のみを絞り込みに使う。データの更新は無い</td><td>一覧を再表示（条件はURLに残る）</td></tr>
+        <tr><td class="col-main">クリア</td><td>常時</td><td>条件を付けずに一覧を開く</td><td>条件なしの一覧</td></tr>
+        <tr><td class="col-main">新規作成</td><td><code>order.create</code> を持つとき</td><td>画面遷移のみ</td><td>受注入力フォーム（新規）。<strong>見積を経ない直接受注</strong>になる</td></tr>
+        <tr><td class="col-main">詳細</td><td>常時</td><td>画面遷移のみ</td><td>その行の受注詳細</td></tr>
+        <tr><td class="col-main">ページ送り</td><td>2ページ以上あるとき</td><td>検索条件を保ったまま該当ページを取得</td><td>同じ条件の一覧（指定ページ）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="order-show">
+    <h2>受注詳細</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /orders/{order}</code> → <code>orders.show</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/orders/show.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>order.view</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>ステータスを問わず開ける（操作ボタンはステータスで出し分ける）</td></tr>
+        <tr><td class="col-main">他社データ</td><td>他社の受注IDを指定された場合は<strong>404</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th><th>表示条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">受注番号</td><td><code>orders.order_no</code></td><td>そのまま</td><td>常時</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>6状態のいずれか</td><td>常時</td></tr>
+        <tr><td class="col-main">受注日</td><td><code>orders.order_date</code></td><td>そのまま</td><td>常時</td></tr>
+        <tr><td class="col-main">納期</td><td><code>orders.delivery_date</code></td><td>そのまま</td><td>常時</td></tr>
+        <tr><td class="col-main">得意先</td><td><code>orders.customer_id</code></td><td>得意先名。得意先詳細へのリンク</td><td>常時</td></tr>
+        <tr><td class="col-main">納品先</td><td><code>orders.delivery_address_id</code></td><td>納品先名・住所</td><td>設定されているとき。未設定なら<strong>「未指定」</strong>と表示し、004の出荷登録時に指定できる旨を添える</td></tr>
+        <tr><td class="col-main">担当者</td><td><code>orders.staff_id</code></td><td>担当者の氏名</td><td>常時</td></tr>
+        <tr><td class="col-main">与信超過額</td><td><code>orders.credit_exceeded_amount</code></td><td><strong>確定した時点での超過額</strong>。警告色で表示する</td><td>値が入っているとき（共通ルール S7）</td></tr>
+        <tr><td class="col-main">変換元の見積</td><td><code>orders.quotation_id</code></td><td>見積番号のリンク</td><td>見積から変換された受注のとき</td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示項目（明細一覧）</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">行番号</td><td><code>order_details.line_no</code></td><td>この番号の昇順で並べる</td></tr>
+        <tr><td class="col-main">区分</td><td><code>order_details.detail_type</code></td><td>商品／値引き／備考。<strong>商品以外の行が分かるようにする</strong>（共通ルール S3）</td></tr>
+        <tr><td class="col-main">商品コード</td><td><code>products.code</code></td><td>商品を同時に読み込んで表示（<strong>値引き行・備考行は空欄</strong>）</td></tr>
+        <tr><td class="col-main">品名</td><td><code>order_details.product_name</code></td><td><strong>明細に保存された値</strong>。値引き行・備考行は入力された文字列（任意のため空欄のこともある。2026-11-01 ユーザー判断）</td></tr>
+        <tr><td class="col-main">受注数</td><td><code>order_details.quantity</code></td><td>末尾の0を取って表示する（例 25・1.5・1,200）。編集画面の入力欄も同じく末尾の0を取って入れる（2026-10-15 ユーザー判断）</td></tr>
+        <tr><td class="col-main">出荷済数</td><td><code>order_details.shipped_quantity</code></td><td><strong>003では常に0</strong>。値が入るのは004以降。<strong>値引き行・備考行は出荷の対象外のため常に0</strong></td></tr>
+        <tr><td class="col-main">請求済数</td><td><code>order_details.invoiced_quantity</code></td><td><strong>003では常に0</strong>。値が入るのは005以降。<strong>値引き行・備考行の扱いは005で決める</strong></td></tr>
+        <tr><td class="col-main">単位</td><td><code>order_details.unit</code></td><td><strong>明細に保存された値</strong></td></tr>
+        <tr><td class="col-main">単価</td><td><code>order_details.unit_price</code></td><td><strong>明細に保存された値</strong>。3桁区切りで<strong>小数2桁を常に表示</strong>する（見積詳細と同じ。2026-11-01 ユーザー判断）。備考行は空欄</td></tr>
+        <tr><td class="col-main">行値引き</td><td><code>order_details.discount_amount</code></td><td>マイナスで表示する（例 -500。見積詳細と同じ。2026-11-01 ユーザー判断）。0のときは空欄でよい</td></tr>
+        <tr><td class="col-main">金額</td><td><code>order_details.amount</code></td><td>保存された値。<strong>得意先の端数処理方式で円単位に丸めた値</strong>（共通ルール S3。2026-11-01 ユーザー判断）。表示は見積詳細と同じ。備考行は空欄</td></tr>
+        <tr><td class="col-main">税区分</td><td><code>order_details.tax_category</code></td><td>標準税率／軽減税率。<strong>値引き行は「按分」と表示する</strong>（税区分を持たず税率ごとに按分するため。2026-11-01 ユーザー判断）。<strong>備考行はNULLのため空欄</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>出荷済数・請求済数の列は003の時点から表示する。</strong>
+      003では常に0だが、004・005で値が入ったときに画面を作り替えずに済むようにするため。
+      「受注は契約上の約束、出荷は実際に動いた事実」を分けて追跡するための列である。
+    </div>
+
+    <h3>表示項目（金額サマリ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">税抜合計</td><td><code>orders.subtotal_amount</code></td><td>保存された値</td></tr>
+        <tr><td class="col-main">税率ごとの内訳</td><td><code>order_details.tax_rate</code><br><code>order_details.amount</code></td><td>税率ごとに「対象額」と「消費税額」を並べる（見積詳細と同じ形式。値引き行を按分して引いたあとの対象額と「（値引き −○○ 円を含む）」の添え書き）</td></tr>
+        <tr><td class="col-main">消費税額</td><td><code>orders.tax_amount</code></td><td>保存された値</td></tr>
+        <tr><td class="col-main">税込合計</td><td><code>orders.total_amount</code></td><td>保存された値</td></tr>
+      </tbody>
+    </table>
+
+    <h3>表示項目（ステータス履歴）</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">変更日時</td><td><code>order_status_histories.changed_at</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">変更前</td><td><code>order_status_histories.from_status</code></td><td>状態名。<strong>空の場合は「（新規作成）」</strong>と表示</td></tr>
+        <tr><td class="col-main">変更後</td><td><code>order_status_histories.to_status</code></td><td>状態名</td></tr>
+        <tr><td class="col-main">変更者</td><td><code>order_status_histories.changed_by</code></td><td>ユーザーの氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>変更日時の降順</strong>で表示する。</li>
+      <li>受注のステータスが変わるたびに1行増える。<strong>既存の行を書き換えることはなく、追記のみ</strong>（監査証跡。共通ルール S4）。</li>
+      <li>受注を新規作成した時点で、変更前が空の1行目が記録される。</li>
+    </ul>
+
+    <h3>関連伝票</h3>
+    <ul class="rules">
+      <li>変換元の見積がある場合、<strong>見積番号のリンク</strong>を表示する。</li>
+      <li>出荷・請求へのリンクは004・005で追加する（003では表示しない）。</li>
+    </ul>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">受注確定</td><td>ステータスが1（作成中） かつ <code>order.update</code></td>
+          <td>
+            遷移表で「1（作成中）→2（受注確定）」が許可されていることを確認したうえで、<strong>与信チェック</strong>を行う（共通ルール S7）。
+            超過していても<strong>登録は止めず、警告を表示する</strong>。警告文には与信限度額・現在の使用額・今回の受注額・超過額を示す。
+            更新内容は下の<a href="#status-columns">ステータス変更で更新するカラム</a>のとおり
+          </td>
+          <td>受注詳細へ戻り「受注確定しました。」（超過時は警告も表示）</td>
+        </tr>
+        <tr>
+          <td class="col-main">作成中へ戻す</td><td>ステータスが2（受注確定） かつ <code>order.update</code></td>
+          <td>
+            「2（受注確定）→1（作成中）」を確認して更新する。<strong>確定済みの受注を編集したい場合は必ずこの操作を経由する</strong>（共通ルール S4）。
+            引当済以降は在庫の引当解除を伴うため、<strong>この操作は引当前までしか行えない</strong>
+          </td>
+          <td>受注詳細へ戻り「作成中へ戻しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">キャンセル</td><td>ステータスが1（作成中）または2（受注確定） かつ <code>order.update</code></td>
+          <td>確認のうえ「1（作成中）→6（キャンセル）」または「2（受注確定）→6（キャンセル）」を確認して更新する。<strong>キャンセルは終端で元に戻せない</strong>。引当済以降はキャンセルできない（004以降の判断）</td>
+          <td>受注詳細へ戻り「受注をキャンセルしました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">編集</td><td><strong>ステータスが1（作成中）のときだけ</strong> かつ <code>order.update</code></td>
+          <td>画面遷移のみ。<strong>ステータスが2（受注確定）のときは表示せず</strong>、「内容を変更するには作成中へ戻してください」と案内する</td>
+          <td>受注入力フォーム（編集）</td>
+        </tr>
+        <tr>
+          <td class="col-main">削除</td><td>ステータスが1（作成中） かつ <code>order.delete</code></td>
+          <td>確認のうえ <code>orders.deleted_at</code> に削除日時をセットする（<strong>物理削除しない</strong>）。<strong>確定後は削除ではなくキャンセルを使う</strong>（伝票として残すため）</td>
+          <td>受注一覧へ移動し「受注を削除しました。」</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>004以降で追加される操作。</strong> 「在庫引当」「出荷登録」は004、「請求」は005が追加する。
+      これらのステータス変更も<strong>003が用意する同じ入口を経由</strong>させ、履歴の記録漏れが起きないようにする（共通ルール S4）。
+    </div>
+
+    <h3 id="status-columns">ステータス変更で更新するカラム</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      ステータスを変える操作はすべて <code>PATCH /orders/{order}/status</code>（<code>orders.status.update</code>）に集約し、遷移先を送信する。
+      <strong>遷移可否の確認・ステータス更新・履歴の追記を1箇所で行う</strong>ため（共通ルール S4）。下表の更新は<strong>すべて同一トランザクション</strong>で行う。
+    </p>
+    <table>
+      <thead>
+        <tr><th>遷移</th><th><code>orders.status</code></th><th><code>orders.credit_exceeded_amount</code></th><th><code>order_status_histories</code></th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-main">受注確定：1（作成中） → 2（受注確定）</td><td>2（受注確定）</td>
+          <td><strong>超過していればその額をセット</strong>。超過していない場合と与信限度額が0（未設定）の場合は<strong>空にする</strong></td>
+          <td>1行追記（変更前=1（作成中）／変更後=2（受注確定））</td>
+        </tr>
+        <tr><td class="col-main">作成中へ戻す：2（受注確定） → 1（作成中）</td><td>1（作成中）</td><td>変更しない</td><td>1行追記（変更前=2（受注確定）／変更後=1（作成中））</td></tr>
+        <tr><td class="col-main">キャンセル：1（作成中）または2（受注確定） → 6（キャンセル）</td><td>6（キャンセル）</td><td>変更しない</td><td>1行追記（変更前=1（作成中）または2（受注確定）／変更後=6（キャンセル））</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>どの遷移でも <code>orders.version</code> を 現在値 ＋ 1 にする</strong>。</li>
+      <li><strong>追記する履歴の内容</strong>：<code>order_id</code>＝対象の受注／<code>from_status</code>＝変更前の値／<code>to_status</code>＝変更後の値／<code>changed_by</code>＝操作したユーザー／<code>changed_at</code>＝操作日時。</li>
+      <li>遷移表で許可されていない組み合わせを受け取った場合は<strong>何も更新せず</strong>（履歴も残さず）、受注詳細へ戻してエラーを表示する。</li>
+      <li><strong>3（引当済）以降への遷移は004が行う</strong>。003では遷移表に定義するが、動かす手段を持たない（共通ルール S4）。</li>
+    </ul>
+  </section>
+
+  <section id="order-form">
+    <h2>受注入力フォーム（新規・編集 兼用）</h2>
+
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート（新規）</td><td><code>GET /orders/create</code> → <code>orders.create</code>／保存は <code>POST /orders</code> → <code>orders.store</code></td></tr>
+        <tr><td class="col-main">ルート（編集）</td><td><code>GET /orders/{order}/edit</code> → <code>orders.edit</code>／保存は <code>PUT /orders/{order}</code> → <code>orders.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/orders/form.blade.php</code>（新規・編集兼用）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td>新規は <code>order.create</code>／編集は <code>order.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>編集は<strong>ステータスが1（作成中）のときだけ</strong>（2（受注確定）以降では受注詳細に編集ボタンを出さず、直接リクエストされた場合も拒否する）</td></tr>
+        <tr><td class="col-main">新規作成の性質</td><td><strong>見積を経ない直接受注</strong>。<code>orders.quotation_id</code> は空になる</td></tr>
+      </tbody>
+    </table>
+
+    <h3>画面項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">受注番号</td><td>送信しない</td><td><code>orders.order_no</code></td><td>表示のみ</td><td>—</td>
+          <td>新規は「（保存時に採番されます）」</td><td>—（保存時にサーバーが採番する）</td>
+        </tr>
+        <tr><td class="col-main">受注日</td><td><code>order_date</code></td><td><code>orders.order_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付</td></tr>
+        <tr>
+          <td class="col-main">納期</td><td><code>delivery_date</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>○</td><td>空</td>
+          <td>日付／<strong>受注日以降</strong>（過去日を警告なしに通さない）</td>
+        </tr>
+        <tr>
+          <td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>orders.customer_id</code></td><td>選択</td><td>○</td><td>未選択</td>
+          <td>自社の有効な得意先のID（編集時は無効化された現在値も可）</td>
+        </tr>
+        <tr>
+          <td class="col-main">納品先</td><td><code>delivery_address_id</code></td><td><code>orders.delivery_address_id</code></td><td>選択</td><td>—</td>
+          <td><strong>得意先の既定納品先</strong>（あれば）</td>
+          <td>空、または<strong>選択中の得意先に紐づく納品先のID</strong>（他の得意先の納品先は受け付けない）</td>
+        </tr>
+        <tr>
+          <td class="col-main">担当者</td><td><code>staff_id</code></td><td><code>orders.staff_id</code></td><td>選択</td><td>○</td>
+          <td>ログインユーザー（担当者でなければ未選択）</td><td>自社の有効な担当者のID（編集時は無効化された現在値も可）</td>
+        </tr>
+        <tr>
+          <td class="col-main">排他制御</td><td><code>version</code></td><td><code>orders.version</code></td><td>画面に出さない</td><td>編集時○</td>
+          <td>画面を開いた時点の値</td><td>整数／<strong>保存時の値と一致すること</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>得意先を選ぶと、与信限度額と現在の使用額を画面に表示する</strong>（確定操作まで気づけない状態にしない。共通ルール S7）。あわせて、入力中の明細の<strong>税込合計</strong>（サーバーの試算）を加えた<strong>残り／超過</strong>を表示する。受注確定時に記録される超過額と同じ計算になる（2026-10-15 ユーザー判断）。</li>
+    </ul>
+
+    <h3>画面項目（明細行）</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      送信名・対象カラム・種類・必須・初期値・バリデーションは
+      <a target="_blank" href="design_quotation.html#quotation-form">見積入力フォームの明細行</a>と同じ構成で、対象テーブルが <code>order_details</code> になる。
+      単価の自動セットで使う対象日が<strong>受注日</strong>になる点だけが異なる。
+    </p>
+    <ul class="rules">
+      <li><strong>出荷済数・請求済数は入力項目ではない</strong>。004・005の処理で更新される値のため、フォームには置かない。</li>
+      <li><strong><code>order_details.shipped_quantity</code> が0でない明細行は、削除も数量の減少もできない</strong>。003では常に0のため実際に制限が効くのは004以降だが、判定は003で実装する。</li>
+      <li><strong>受注数の入力の規則は見積の数量と同じ</strong>：0より大きく、<strong>量り売りでない商品は整数</strong>（2026-11-01 ユーザー判断。共通ルール S3。<a target="_blank" href="design_quotation.html#form-columns">見積の画面項目表</a>）。</li>
+      <li><strong>明細の区分（商品／値引き／備考）は見積と同じ</strong>（共通ルール S3・D13）。<strong>区分2（値引き）・区分3（備考）の行は在庫引当・出荷の対象にならない</strong>ため、出荷済数は常に0のままになる。004はこの区分で対象外を判定する（004へ申し送り済み）。</li>
+    </ul>
+
+    <h3>選択肢</h3>
+    <table>
+      <thead><tr><th>項目</th><th>選択肢の範囲</th><th>並び順</th><th>編集時の扱い</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">得意先</td><td>自社の有効な得意先</td><td>コード順</td><td><strong>無効化された現在値も残す</strong></td></tr>
+        <tr><td class="col-main">区分</td><td>1（商品）／2（値引き）／3（備考）の3つ</td><td>値の昇順</td><td>—（編集時も変更できる。区分を変えると入力できる項目が変わる）</td></tr>
+        <tr><td class="col-main">商品</td><td>自社の有効な商品（<strong>商品行のみ</strong>）</td><td>コード順</td><td><strong>無効化された現在値も残す</strong></td></tr>
+        <tr><td class="col-main">担当者</td><td>自社の有効な担当者（担当者フラグが立つユーザー）</td><td><strong>氏名順</strong></td><td><strong>無効化された現在値も残す</strong></td></tr>
+        <tr>
+          <td class="col-main">納品先</td><td><strong>選択中の得意先に紐づく納品先</strong>（得意先を経由して取得する）</td>
+          <td><strong>既定納品先を先頭</strong>、以降は登録順</td>
+          <td><strong>得意先を変えたら選択肢を入れ替え、選択済みの値が新しい得意先に属さない場合は空にする</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      納品先のテーブルは会社IDを持たないため、<strong>必ず親の得意先を経由して取得する</strong>（他社の得意先配下のIDを指定された場合に取得できないようにする。002の納品先と同じ扱い）。
+    </div>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">得意先を選ぶ</td><td>常時</td>
+          <td><strong>与信限度額と現在の使用額を表示</strong>する。あわせて<strong>納品先の選択肢を入れ替え</strong>、既定納品先があれば初期選択し、選択済みの納品先が新しい得意先に属さない場合は空にする</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">商品を選ぶ</td><td>常時</td>
+          <td>商品名・単位・税区分を画面に表示し、<strong>単価を自動セット</strong>する。単価は「<strong>受注日</strong>時点で有効な価格のうち、得意先を指定した価格を優先し、無ければ全得意先共通の価格、どちらも無ければ商品の標準単価」で決まる（共通ルール S9）。<strong>単価が決まらなかった場合は0を入れず、入力を促す</strong></td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">受注日を変える</td><td>常時</td>
+          <td>明細がある場合、<strong>単価を取り直すかどうかを確認する</strong></td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">行を追加 / 行を削除 / 行を並べ替える</td><td>常時 / 明細が2行以上あるとき / 常時</td>
+          <td>見積と同じ（画面内のみ。行の並べ替えは行の左のハンドルのドラッグで行う。行番号は保存時に画面の順に振り直し、明細の識別子は変わらない。2026-11-02 ユーザー依頼）</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">数量・単価・行値引きを入れる</td><td>常時</td>
+          <td>行の金額を即時表示する（試算が届いたら、サーバーが円単位へ丸めた保存と同じ値に置き換える。2026-11-01 ユーザー判断）。明細の枠の右下に、保存と同じ計算でサーバーが試算した税抜合計・税率ごとの内訳・消費税額・税込合計を表示し、与信の<strong>残り／超過も試算の税込合計で</strong>表示する（共通ルール S3・S7。2026-10-15 ユーザー判断）。消費税と端数処理は画面（JS）では計算しない</td>
+          <td>画面内のみ</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（新規）</td><td>常時</td>
+          <td>入力チェックを行い、下の<a href="#form-columns">保存時に更新するカラム</a>のとおりヘッダ・明細・<strong>ステータス履歴の1行目</strong>を作成する（<strong>同一トランザクション</strong>）</td>
+          <td>受注詳細へ移動し「受注を登録しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（編集）</td><td>常時</td>
+          <td>入力チェックと<strong>競合の確認</strong>を行い、ヘッダを更新して明細を<strong>差分更新</strong>する。<strong>ステータス履歴は追記しない</strong>（ステータスが変わらないため）</td>
+          <td>受注詳細へ移動し「受注を更新しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（入力エラー）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>入力フォームへ戻り、入力値を保持してエラーを表示</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（競合）</td><td>—</td>
+          <td><strong>何も更新しない</strong></td>
+          <td>受注詳細へ戻り「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」<strong>入力値は復元しない</strong></td>
+        </tr>
+        <tr><td class="col-main">戻る</td><td>常時</td><td>何も更新しない</td><td>新規は受注一覧、編集は受注詳細</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="form-columns">保存時に更新するカラム</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      入力値をそのまま入れるカラムは上の画面項目表のとおり。ここでは<strong>入力値以外にサーバーが決めて書き込むカラム</strong>を示す。
+    </p>
+
+    <h4>新規保存</h4>
+    <table>
+      <thead><tr><th>カラム</th><th>更新内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>orders.company_id</code></td><td>ログインユーザーの会社ID（<strong>画面から受け取らない</strong>）</td></tr>
+        <tr><td class="col-main"><code>orders.order_no</code></td><td><strong>同一会社・同一年月の最大番号 ＋ 1</strong>（<code>SO</code> ＋ 年月6桁 ＋ 連番4桁。削除済みの番号も走査対象に含め、再利用しない）</td></tr>
+        <tr><td class="col-main"><code>orders.quotation_id</code></td><td><strong>空</strong>（直接受注のため）</td></tr>
+        <tr><td class="col-main"><code>orders.status</code></td><td><strong>1（作成中）</strong></td></tr>
+        <tr><td class="col-main"><code>orders.subtotal_amount</code></td><td>明細の金額の合計（税抜）</td></tr>
+        <tr><td class="col-main"><code>orders.tax_amount</code></td><td>税率ごとに明細の金額を合計し、税率ごとに消費税を1回計算して得意先の端数処理方式で丸め、その合計（共通ルール S3）</td></tr>
+        <tr><td class="col-main"><code>orders.total_amount</code></td><td>税抜合計 ＋ 消費税額</td></tr>
+        <tr><td class="col-main"><code>orders.credit_exceeded_amount</code></td><td><strong>空</strong>（与信チェックは受注確定時に行うため、作成時点では記録しない）</td></tr>
+        <tr><td class="col-main"><code>orders.version</code></td><td><strong>1</strong></td></tr>
+        <tr><td class="col-main"><code>order_details.order_id</code></td><td>作成したヘッダのID</td></tr>
+        <tr><td class="col-main"><code>order_details.line_no</code></td><td><strong>画面の並び順で1から振る</strong></td></tr>
+        <tr><td class="col-main"><code>order_details.detail_type</code></td><td>画面で選択された区分（<strong>1:商品 / 2:値引き / 3:備考</strong>。共通ルール S3）</td></tr>
+        <tr><td class="col-main"><code>order_details.product_name</code><br><code>order_details.unit</code><br><code>order_details.tax_category</code></td><td><strong>区分ごとの扱いは<a target="_blank" href="design_quotation.html#form-columns">見積の保存カラム</a>と同じ</strong>（区分1は商品マスタから写し、区分2・3は入力値を保存する）</td></tr>
+        <tr><td class="col-main"><code>order_details.tax_rate</code></td><td>区分1は税区分に対応する<strong>その時点の税率</strong>を設定値から写す。区分2（値引き）・区分3（備考）は<strong>NULL</strong></td></tr>
+        <tr><td class="col-main"><code>order_details.quantity</code><br><code>order_details.unit_price</code><br><code>order_details.discount_amount</code></td><td>区分1は入力値。<strong>区分2（値引き）は数量1・行値引き0</strong>（単価は入力値）、<strong>区分3（備考）は3つとも0</strong>を、画面から受け取らずサーバーが入れる</td></tr>
+        <tr><td class="col-main"><code>order_details.amount</code></td><td><strong>数量 × 単価 ＋ 行値引き（0以下）</strong>（区分3（備考）は0）</td></tr>
+        <tr><td class="col-main"><code>order_details.shipped_quantity</code><br><code>order_details.invoiced_quantity</code></td><td>いずれも<strong>0</strong></td></tr>
+        <tr>
+          <td class="col-main"><code>order_status_histories</code></td>
+          <td><strong>1行追記する</strong>：<code>order_id</code>＝作成した受注／<code>from_status</code>＝<strong>空</strong>（新規作成のため）／<code>to_status</code>＝1（作成中）／<code>changed_by</code>＝操作したユーザー／<code>changed_at</code>＝操作日時</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4>編集保存</h4>
+    <ul class="rules">
+      <li><strong>競合の確認</strong>：画面から送られた <code>version</code> と保存時の <code>orders.version</code> が一致する場合のみ更新する。更新する場合は <code>orders.version</code> を<strong>現在値 ＋ 1</strong> にする。</li>
+      <li><strong>変わらないカラム</strong>：<code>order_no</code>・<code>company_id</code>・<code>quotation_id</code>・<code>status</code>・<code>credit_exceeded_amount</code> は編集保存では更新しない。</li>
+      <li><strong>金額の3カラム</strong>は新規と同じ方法で<strong>必ず計算し直す</strong>。</li>
+      <li><strong>ステータス履歴は追記しない</strong>（ステータスが変わらないため）。</li>
+      <li><strong>明細は差分更新する</strong>（全削除して作り直さない）。既存行を指す識別子は更新、送信されてこなかった既存行は削除、識別子が空の行は追加。<code>line_no</code> は残った行と追加行をまとめて画面の並び順で1から振り直す。
+        <ul>
+          <li><strong>出荷済数・請求済数は更新しない</strong>（004・005が管理する値のため、編集保存では触らない）。</li>
+          <li><strong>削除しようとした行の出荷済数が0でない場合は、何も更新せず拒否する</strong>（003では常に0のため実際に効くのは004以降）。</li>
+        </ul>
+      </li>
+    </ul>
+    <div class="note-box">
+      <strong>明細を全削除して作り直さない理由。</strong>
+      受注明細のIDは004の出荷明細・在庫引当から参照されるため、IDが変わると紐付けが失われる（共通ルール S6）。
+    </div>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#document-number">S2 伝票番号の採番</a></td><td><code>SO</code>＋年月＋連番4桁</td><td>新規保存時の採番</td></tr>
+        <tr><td><a target="_blank" href="design.html#amount-calculation">S3 金額計算</a></td><td>計算順序・値引き・スナップショット</td><td>保存時の金額確定、金額サマリ</td></tr>
+        <tr><td><a target="_blank" href="design.html#status-management">S4 ステータスと遷移</a></td><td>6状態と遷移可否、履歴の記録</td><td>操作ボタンの出し分け、ステータス変更、履歴の追記</td></tr>
+        <tr><td><a target="_blank" href="design.html#locking">S6 排他制御・明細の更新</a></td><td>競合検知、明細の差分更新</td><td>編集保存</td></tr>
+        <tr><td><a target="_blank" href="design.html#credit-check">S7 与信チェック</a></td><td>使用額の定義、超過時の扱いと記録</td><td>受注確定、フォームでの限度額表示、一覧の絞り込み</td></tr>
+        <tr><td><a target="_blank" href="design.html#search">S8 検索・一覧の実装方針</a></td><td>任意条件・範囲検索・ページング</td><td>一覧の検索条件</td></tr>
+        <tr><td><a target="_blank" href="design.html#permissions">S10 権限</a></td><td><code>order.view/create/update/delete</code></td><td>各操作の可否</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 003_quotation_order ／ 受注管理 画面仕様
+</footer>
+
+</body>
+</html>

@@ -24,16 +24,16 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社ID</td></tr>
-        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td>UNIQUE</td><td>会社コード</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>会社名</td></tr>
-        <tr><td class="col-name">is_group_company</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>グループ会社かどうか</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社ID</td></tr>
+        <tr><td class="col-name">code</td><td>会社コード</td><td class="col-type">VARCHAR(20)</td><td>UNIQUE</td><td>会社コード</td></tr>
+        <tr><td class="col-name">name</td><td>会社名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>会社名</td></tr>
+        <tr><td class="col-name">is_group_company</td><td>グループ会社識別フラグ</td><td class="col-type">BOOLEAN</td><td>DEFAULT false</td><td>グループ会社かどうか</td></tr>
+        <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -74,17 +74,17 @@
       新規に別ファイルは作らず、この設計書内に定義する。
     </p>
     <table>
-      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <thead><tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の会社コード</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の会社名</td></tr>
-        <tr><td class="col-name">is_group_company</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点のグループ会社識別フラグ</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">code</td><td>会社コード</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の会社コード</td></tr>
+        <tr><td class="col-name">name</td><td>会社名</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の会社名</td></tr>
+        <tr><td class="col-name">is_group_company</td><td>グループ会社識別フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点のグループ会社識別フラグ</td></tr>
+        <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
       </tbody>
     </table>
     <div class="note-box">

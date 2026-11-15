@@ -1,28 +1,22 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Laravel') }}</title>
+<x-app-layout title="ホーム">
 
-    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/css/app.css'])
-    @endif
-</head>
-<body class="min-h-screen bg-gray-50">
-    <div class="max-w-2xl mx-auto p-8">
-        <div class="flex items-center justify-between mb-6">
-            <h1 class="text-xl font-semibold text-gray-800">
-                ようこそ、{{ auth()->user()->name }} さん
-            </h1>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="text-sm text-blue-600 hover:underline">
-                    ログアウト
-                </button>
-            </form>
-        </div>
-        <p class="text-sm text-gray-600">{{ auth()->user()->email }}</p>
+    <div class="mb-6">
+        <p class="mb-1 font-mono text-[13px] tracking-wide text-[#8a90a0]">認証・権限基盤 ／ ホーム</p>
+        <h1 class="text-[22px] font-bold tracking-tight">ようこそ、{{ auth()->user()->name }} さん</h1>
     </div>
-</body>
-</html>
+
+    <div class="rounded-[10px] border border-[#c0c4cc] bg-white px-[26px] py-6">
+        <p class="mb-4 text-[15px] font-bold">ログイン情報</p>
+
+        <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">氏名</p>
+                <p class="text-sm">{{ auth()->user()->name }}</p>
+            </div>
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">メールアドレス</p>
+                <p class="text-sm">{{ auth()->user()->email }}</p>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

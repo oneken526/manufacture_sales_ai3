@@ -193,11 +193,42 @@ return [
     |
     */
 
+    // リソースによって意味が変わる項目（nameなど）は、各FormRequestのattributes()で上書きする。
     'attributes' => [
         'name' => '氏名',
         'email' => 'メールアドレス',
         'password' => 'パスワード',
         'password_confirmation' => 'パスワード（確認）',
+        'description' => '説明',
+        'is_retired' => '退職フラグ',
+        'is_staff' => '担当者としての計上',
+        'role_ids' => '割り当てロール',
+        'role_ids.*' => '割り当てロール',
+        'token' => 'トークン',
+        // 002 マスタ管理。コード・名称はリソースによって意味が変わるため、
+        // 各FormRequestのattributes()で「会社コード」「拠点名」等に上書きする。
+        'code' => 'コード',
+        'is_inactive' => '無効フラグ',
+        'is_group_company' => 'グループ会社',
+        'office_id' => '所属拠点',
+        'address' => '住所',
+        'credit_limit' => '与信限度額',
+        'closing_day' => '締め日',
+        'payment_terms' => '支払条件',
+        'rounding_method' => '端数処理方式',
+        'is_default' => '既定納品先フラグ',
+        'spec' => '規格',
+        'unit' => '単位',
+        'standard_price' => '標準単価',
+        'cost_price' => '仕入単価',
+        'tax_category' => '税区分',
+        'category' => '商品カテゴリ',
+        'customer_id' => '得意先',
+        'product_id' => '商品',
+        'warehouse_id' => '倉庫',
+        'unit_price' => '単価',
+        'valid_from' => '適用開始日',
+        'valid_to' => '適用終了日',
     ],
 
 ];

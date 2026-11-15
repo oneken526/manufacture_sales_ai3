@@ -24,18 +24,18 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>帳票出力履歴ID</td></tr>
-        <tr><td class="col-name">document_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>帳票種別（1:見積書 / 2:受注確認書 / 3:納品書 / 4:請求書）</td></tr>
-        <tr><td class="col-name">reference_type</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元の種別（1:見積(quotation) / 2:受注(order) / 3:出荷(shipment) / 4:請求(invoice)）</td></tr>
-        <tr><td class="col-name">reference_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元のレコードID（reference_typeと組で参照）</td></tr>
-        <tr><td class="col-name">output_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出力を実行したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
-        <tr><td class="col-name">output_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力日時</td></tr>
-        <tr><td class="col-name">file_path</td><td class="col-type">VARCHAR(255)</td><td></td><td>出力ファイルの保存パス（保存しない運用の場合はNULL）</td></tr>
-        <tr><td class="col-name">is_reissue</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>再発行フラグ</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>帳票出力履歴ID</td></tr>
+        <tr><td class="col-name">document_type</td><td>帳票種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>帳票種別（1:見積書 / 2:受注確認書 / 3:納品書 / 4:請求書）</td></tr>
+        <tr><td class="col-name">reference_type</td><td>出力元の種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元の種別（1:見積(quotation) / 2:受注(order) / 3:出荷(shipment) / 4:請求(invoice)）</td></tr>
+        <tr><td class="col-name">reference_id</td><td>出力元のレコードID</td><td class="col-type">BIGINT</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力元のレコードID（reference_typeと組で参照）</td></tr>
+        <tr><td class="col-name">output_by</td><td>出力を実行したユーザー</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出力を実行したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">output_at</td><td>出力日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>出力日時</td></tr>
+        <tr><td class="col-name">file_path</td><td>出力ファイルの保存パス</td><td class="col-type">VARCHAR(255)</td><td></td><td>出力ファイルの保存パス（保存しない運用の場合はNULL）</td></tr>
+        <tr><td class="col-name">is_reissue</td><td>再発行フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>再発行フラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

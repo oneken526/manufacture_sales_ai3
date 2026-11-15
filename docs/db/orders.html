@@ -24,21 +24,26 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">order_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>受注番号</td></tr>
-        <tr><td class="col-name">quotation_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>変換元の見積（<a target="_blank" href="quotations.html">quotations</a>）。直接受注の場合はNULL</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
-        <tr><td class="col-name">staff_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a target="_blank" href="users.html">users</a>、<code>is_staff</code>がtrueの行）</td></tr>
-        <tr><td class="col-name">order_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注日</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）</td></tr>
-        <tr><td class="col-name">total_amount</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>受注合計金額（明細の集計値）</td></tr>
-        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_no</td><td>受注番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, order_no)</td><td>受注番号。<code>SO</code>＋年月6桁＋連番4桁（例 <code>SO2026090001</code>）。年月は<strong>受注日</strong>から採り、連番は会社ごと・年月ごとにリセットするため、一意の範囲は会社内とする。削除済みの番号も再利用しない（003 design.html S2 / D5）</td></tr>
+        <tr><td class="col-name">quotation_id</td><td>見積ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>変換元の見積（<a target="_blank" href="quotations.html">quotations</a>）。直接受注の場合はNULL</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
+        <tr><td class="col-name">staff_id</td><td>担当者ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a target="_blank" href="users.html">users</a>、<code>is_staff</code>がtrueの行）</td></tr>
+        <tr><td class="col-name">order_date</td><td>受注日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注日</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）</td></tr>
+        <tr><td class="col-name">delivery_date</td><td>納期</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>納期。受注日以降。004の出荷が出荷予定日の判断に使う（003で追加。D3）</td></tr>
+        <tr><td class="col-name">delivery_address_id</td><td>納品先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>納品先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。未指定はNULL。得意先に紐づく納品先だけを受け付ける（003で追加。D3）</td></tr>
+        <tr><td class="col-name">subtotal_amount</td><td>税抜合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>明細の金額（行金額）の総合計（003で追加。D1）</td></tr>
+        <tr><td class="col-name">tax_amount</td><td>消費税額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>税率ごとに1回だけ消費税を計算して得意先の端数処理方式で丸めた額の合計（003で追加。D1）</td></tr>
+        <tr><td class="col-name">total_amount</td><td>税込合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td><strong>税込合計</strong>（税抜合計＋消費税額）。与信使用額の算出にも使う（003で定義を明確化。D1）</td></tr>
+        <tr><td class="col-name">credit_exceeded_amount</td><td>与信超過額</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>受注確定時点（および見積からの変換時点）の与信超過額。超過しなかった場合と与信限度額が未設定（0）の場合はNULL。再確定時は上書きする（003で追加。D8）</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。保存・ステータス変更のたびに必ず＋1する。見積からの変換で作成した受注は1から始まる（変換で＋1されるのは変換元の見積の<code>version</code>）。画面には表示しない（003 design.html S6）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -48,6 +53,7 @@
     <ul class="rules">
       <li><a target="_blank" href="quotations.html">quotations</a>：変換元の見積（多対1、NULL可）</li>
       <li><a target="_blank" href="customers.html">customers</a>：得意先（多対1）</li>
+      <li><a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>：納品先（多対1、NULL可。003で追加）</li>
       <li><a target="_blank" href="users.html">users</a>：担当者（<code>is_staff</code>がtrueの行、多対1）</li>
       <li><a target="_blank" href="order_details.html">order_details</a>：受注明細（1対多）</li>
       <li><a target="_blank" href="shipments.html">shipments</a>：出荷（1対多）</li>
@@ -61,11 +67,11 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">ステータス遷移</div>
-        <p>「作成中 → 受注確定 → 引当済 → 一部出荷 → 出荷完了」を基本の遷移とする。受注確定前のみキャンセル可能とし、出荷済以降のキャンセルは別フロー（返品・取消伝票等）で対応する。</p>
+        <p>「作成中 → 受注確定 → 引当済 → 一部出荷 → 出荷完了」を基本の遷移とする。キャンセルは<strong>作成中・受注確定からのみ</strong>可能（引当前まで）で、キャンセルは終端として元に戻せない。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため004以降で扱い、出荷済以降は別フロー（返品・取消伝票等）で対応する。確定済みの受注を編集するには、いったん作成中へ戻す（003 design.html S4 / D12）。</p>
       </div>
       <div class="policy-card">
         <div class="label">楽観ロック</div>
-        <p>画面での更新時は<code>version</code>を用いた楽観ロックで、同時編集による更新competing（上書き）を検知する。</p>
+        <p>画面での更新時は<code>version</code>を用いた楽観ロックで、同時編集による更新の競合（上書き）を検知する。</p>
       </div>
       <div class="policy-card">
         <div class="label">見積との関係</div>
@@ -73,7 +79,19 @@
       </div>
       <div class="policy-card">
         <div class="label">遷移履歴の記録</div>
-        <p>ステータスが変化するたびに<a target="_blank" href="order_status_histories.html">order_status_histories</a>へ変更前後の状態を記録し、監査・追跡を可能にする。</p>
+        <p>ステータスが変化するたびに<a target="_blank" href="order_status_histories.html">order_status_histories</a>へ変更前後の状態を記録し、監査・追跡を可能にする。新規作成時（見積からの変換を含む）は変更前をNULLとして1行目を記録する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">納品先の引き継ぎ</div>
+        <p>納期・納品先は受注が持つ（003 D3）。004の出荷は<strong>受注の納品先を初期値として引き継ぐ</strong>。納品先は得意先に紐づくものだけを受け付ける（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>は会社IDを持たないため、必ず得意先を経由して検証する）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">与信超過の記録</div>
+        <p>受注確定（および見積からの変換）の時点で与信チェックを行い、超過していても止めずに警告し、超過額を<code>credit_exceeded_amount</code>へ記録する。与信使用額は他の受注の状態変化で常に動くため、確定した瞬間の超過額はその時点にしか確定できない（003 design.html S7 / D8）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">金額の3列</div>
+        <p>税抜合計・消費税額・税込合計は保存のたびに明細から計算し直し、参照時には再計算しない。見積から変換した受注は見積のヘッダ金額をそのままコピーする（明細をそのままコピーするため同額になる。003 D1）。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>

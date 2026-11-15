@@ -24,22 +24,23 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>商品ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>商品コード</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>商品名</td></tr>
-        <tr><td class="col-name">spec</td><td class="col-type">VARCHAR(100)</td><td></td><td>規格</td></tr>
-        <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単位</td></tr>
-        <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>標準単価</td></tr>
-        <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>仕入単価</td></tr>
-        <tr><td class="col-name">tax_category</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>税区分（1:標準10% / 2:軽減8%。今後の税率改定時はコードは変えず、税率自体は別途設定値として管理する想定）</td></tr>
-        <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>商品カテゴリ</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>商品ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">code</td><td>商品コード</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, code)</td><td>商品コード（会社内で一意。削除済み（deleted_at）の行も含めて一意とし、コードの再利用を許さない）</td></tr>
+        <tr><td class="col-name">name</td><td>商品名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>商品名</td></tr>
+        <tr><td class="col-name">spec</td><td>規格</td><td class="col-type">VARCHAR(100)</td><td></td><td>規格</td></tr>
+        <tr><td class="col-name">unit</td><td>単位</td><td class="col-type">VARCHAR(20)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単位</td></tr>
+        <tr><td class="col-name">standard_price</td><td>標準単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>標準単価</td></tr>
+        <tr><td class="col-name">cost_price</td><td>仕入単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>仕入単価</td></tr>
+        <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>税区分（1:標準税率 / 2:軽減税率）。税率の数値はこのコードに埋め込まず<code>config/tax.php</code>で管理し、税率改定時も区分コードは変えない。税区分が決まらないと消費税額を計算できないため002でNOT NULL（既定は標準税率）とした</td></tr>
+        <tr><td class="col-name">is_sold_by_weight</td><td>量り売りフラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>量り売りの商品か。trueの商品だけ、見積・受注の明細の数量に小数を入力できる（falseの商品は整数に限る）。2026-11-01 追加（003 design.html S3）</td></tr>
+        <tr><td class="col-name">category</td><td>商品カテゴリ</td><td class="col-type">VARCHAR(50)</td><td></td><td>商品カテゴリ</td></tr>
+        <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -62,8 +63,10 @@
         <p>商品の<code>standard_price</code>（標準単価）よりも、<a target="_blank" href="prices.html">prices</a>に登録された得意先別／数量別の価格が優先して適用される。単価決定ロジックは必ず<code>prices</code>を先に参照する。</p>
       </div>
       <div class="policy-card">
-        <div class="label">論理削除</div>
-        <p>商品マスタは物理削除せず、<code>is_active</code>を false にする形で無効化する。過去伝票からの参照整合性を保つため。</p>
+        <div class="label">無効化と削除の使い分け</div>
+        <p>いずれも<strong>物理削除は行わない</strong>（過去伝票からの参照整合性を保つため）。<strong>販売終了などの業務上の無効化は<code>is_active</code>を false</strong> にして表し、レコード自体を一覧から外す<strong>削除は<code>deleted_at</code></strong>（SoftDeletes）で表す。両者は役割が異なるため併用する。販売を終了するだけなら削除ではなく無効化を使う。</p>
+        <p><strong>削除制限</strong>：<a target="_blank" href="inventories.html">inventories</a>（在庫レコード）が存在する商品は<strong>削除できない</strong>。在庫は数量という実体を持つため勝手に消せず、「在庫レコードの削除は実在庫数・引当残数がいずれも0のときのみ」という制限を迂回することにもなるため、倉庫と同じく削除を拒否する（拒否は例外ではなくリダイレクト＋エラーメッセージ）。削除を許すと在庫一覧に商品名の無い行が残り、さらにその在庫レコードがあるせいで倉庫まで削除できなくなる。</p>
+        <p><strong>削除時のカスケード</strong>：上記の在庫チェックを通過した場合、<strong>その商品を指す<a target="_blank" href="prices.html">prices</a>も併せて論理削除する</strong>。得意先別の個別価格に加えて<strong>全得意先共通価格（<code>customer_id</code>がNULL）も対象</strong>になる（その商品が無くなる以上、共通価格を残す意味がないため）。判定順序は「在庫チェック → 価格のカスケード削除」で、拒否された場合は価格も削除しない。履歴を残すため一括削除ではなく1件ずつ削除する。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
@@ -79,23 +82,24 @@
       新規に別ファイルは作らず、この設計書内に定義する。
     </p>
     <table>
-      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <thead><tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
-        <tr><td class="col-name">code</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の商品コード</td></tr>
-        <tr><td class="col-name">name</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の商品名</td></tr>
-        <tr><td class="col-name">spec</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の規格</td></tr>
-        <tr><td class="col-name">unit</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の単位</td></tr>
-        <tr><td class="col-name">standard_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の標準単価</td></tr>
-        <tr><td class="col-name">cost_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の仕入単価</td></tr>
-        <tr><td class="col-name">tax_category</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更時点の税区分（本体と同じ番号体系。1:標準10% / 2:軽減8%）</td></tr>
-        <tr><td class="col-name">category</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の商品カテゴリ</td></tr>
-        <tr><td class="col-name">is_active</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">code</td><td>商品コード</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の商品コード</td></tr>
+        <tr><td class="col-name">name</td><td>商品名</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の商品名</td></tr>
+        <tr><td class="col-name">spec</td><td>規格</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の規格</td></tr>
+        <tr><td class="col-name">unit</td><td>単位</td><td class="col-type">VARCHAR(20)</td><td></td><td>変更時点の単位</td></tr>
+        <tr><td class="col-name">standard_price</td><td>標準単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の標準単価</td></tr>
+        <tr><td class="col-name">cost_price</td><td>仕入単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の仕入単価</td></tr>
+        <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更時点の税区分（本体と同じ番号体系。1:標準10% / 2:軽減8%）</td></tr>
+        <tr><td class="col-name">is_sold_by_weight</td><td>量り売りフラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>変更時点の量り売りフラグ（2026-11-01 追加。追加前の履歴行は false）</td></tr>
+        <tr><td class="col-name">category</td><td>商品カテゴリ</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の商品カテゴリ</td></tr>
+        <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
       </tbody>
     </table>
     <div class="note-box">

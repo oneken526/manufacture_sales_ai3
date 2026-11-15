@@ -13,8 +13,9 @@
   <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
   <h1>order_details（受注明細）</h1>
   <p class="desc">
-    受注ヘッダに紐づく商品別の明細行を管理する。受注数量に加えて出荷済数量・請求済数量を段階別に保持し、
-    分割出荷・まとめ請求といった1:多の業務フローを支える。
+    受注ヘッダに紐づく明細行を管理する。受注数量に加えて出荷済数量・請求済数量を段階別に保持し、
+    分割出荷・まとめ請求といった1:多の業務フローを支える。行は区分（商品／値引き／備考）を持ち、
+    受注時点の商品名・単位・単価・税区分・税率をスナップショットとして保持する。
   </p>
 </header>
 
@@ -24,19 +25,25 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注明細ID</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受注ヘッダ（<a target="_blank" href="orders.html">orders</a>）</td></tr>
-        <tr><td class="col-name">line_no</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>order_id</code>内で連番）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注数量</td></tr>
-        <tr><td class="col-name">shipped_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）</td></tr>
-        <tr><td class="col-name">invoiced_quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>請求済数量（まとめ請求分の累計）</td></tr>
-        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（受注時点のスナップショット）</td></tr>
-        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>金額（数量 × 単価）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>受注明細ID</td></tr>
+        <tr><td class="col-name">order_id</td><td>受注ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受注ヘッダ（<a target="_blank" href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>order_id</code>内で連番）</td></tr>
+        <tr><td class="col-name">detail_type</td><td>明細区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細区分（1:商品 / 2:値引き / 3:備考）。値引き行は伝票全体への値引きを1行で表し、備考行は金額を持たない説明行（003で追加。D13）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>）。<strong>区分1（商品）のみ必須</strong>で、値引き行・備考行はNULL（003でNULL可へ変更。D13）</td></tr>
+        <tr><td class="col-name">product_name</td><td>品名</td><td class="col-type">VARCHAR(200)</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細の品名欄に印字する文字列。区分1は商品マスタの商品名を受注時点で写し、区分2・3は入力値を保存する（区分2・3は任意で、空なら空文字。2026-11-01 改訂）。備考の本文が入るため商品マスタの商品名（100文字）より長くとる（003で追加。D4 / D13）</td></tr>
+        <tr><td class="col-name">unit</td><td>単位</td><td class="col-type">VARCHAR(20)</td><td></td><td>区分1は商品マスタの単位を写す。区分2・3は空（003で追加。D4）</td></tr>
+        <tr><td class="col-name">quantity</td><td>受注数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注数量</td></tr>
+        <tr><td class="col-name">shipped_quantity</td><td>出荷済数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）</td></tr>
+        <tr><td class="col-name">invoiced_quantity</td><td>請求済数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>請求済数量（まとめ請求分の累計）</td></tr>
+        <tr><td class="col-name">unit_price</td><td>単価</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（受注時点のスナップショット）</td></tr>
+        <tr><td class="col-name">discount_amount</td><td>行値引き額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>行値引き額（<strong>0以下</strong>。マイナスで持つ。2026-11-01 改訂。改訂前はプラスで持っていた）。区分1のみ入力でき、絶対値を「数量 × 単価」以下に制限する（行金額を負にしない）。区分2・3は0固定（003で追加。D2）</td></tr>
+        <tr><td class="col-name">amount</td><td>金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量 × 単価 ＋ 行値引き額（0以下。税抜）。得意先の端数処理方式で<strong>円単位へ丸めた値</strong>を保存し（小数部は常に .00。2026-11-01 改訂。改訂前は小数2桁へ丸めていた）、保存した明細金額の合計がヘッダの税抜合計と常に一致するようにする。備考行は0</td></tr>
+        <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>税区分（1:標準税率 / 2:軽減税率）。区分1は商品マスタの税区分を写す。値引き行（区分2）と備考行（区分3）はNULL。値引き行は税率ごとの商品の合計の金額比で按分する（2026-11-01 改訂。003 D2）（003で追加。D4）</td></tr>
+        <tr><td class="col-name">tax_rate</td><td>適用税率</td><td class="col-type">DECIMAL(5,4)</td><td></td><td>保存時点の税率を焼き付ける（0.1000 = 10%）。税率改定後に再計算しても保存済みの消費税額が再現される。値引き行・備考行はNULL（003で追加。D4）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
     <div class="note-box">複合UNIQUE制約：<code>(order_id, line_no)</code></div>
@@ -46,7 +53,7 @@
     <h2>関連テーブル</h2>
     <ul class="rules">
       <li><a target="_blank" href="orders.html">orders</a>：受注ヘッダ（多対1）</li>
-      <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1、NULL可。値引き行・備考行は商品を持たない）</li>
       <li><a target="_blank" href="shipment_details.html">shipment_details</a>：出荷明細（1対多。明細行を参照）</li>
       <li><a target="_blank" href="inventory_allocations.html">inventory_allocations</a>：在庫引当（1対多。明細行を参照）</li>
       <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求明細（1対多。出荷経由で明細行を参照）</li>
@@ -65,8 +72,20 @@
         <p>出荷確定時に、対応する<a target="_blank" href="shipment_details.html">shipment_details</a>の数量を<code>shipped_quantity</code>へ加算する。加算後は<code>quantity</code>を超過しないことを整合性チェックする。</p>
       </div>
       <div class="policy-card">
-        <div class="label">単価のスナップショット</div>
-        <p>単価は受注時点の値を明細側に冗長保持し、商品マスタの価格改定の影響を過去受注に及ぼさない。</p>
+        <div class="label">明細のスナップショット</div>
+        <p>商品名・単位・単価・税区分・税率は受注時点の値を明細側に冗長保持し、商品マスタの改称・価格改定や税率改定の影響を過去受注に及ぼさない（003 D4）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">明細区分ごとの各列の扱い</div>
+        <p>区分1（商品）は商品を選び、品名・単位・税区分を商品マスタから写す。区分2（値引き）は商品を選ばず、品名を入力して単価をマイナスで入れる（数量1固定・行値引き0固定）。値引き行は税区分・税率を持たず（NULL）、金額計算で税率ごとの商品の合計（行値引きのあと）の金額比に按分して各税率の合計から引く。按分の結果は保存せず、保存済みの明細から同じ計算で求める（2026-11-01 改訂。003 design.html S3 / D2）。区分3（備考）は品名だけを持ち、数量・単価・行値引き・金額は0、税区分・税率はNULLで、金額計算の対象外。商品マスタに「値引き」という商品を登録する必要はない（003 design.html S3 / D13）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">差分更新</div>
+        <p>編集時に明細を全削除して作り直さない。明細IDで既存行と突き合わせ、IDがある行は更新・送られてこなかった既存行は削除・IDが空の行は新規挿入する。<code>line_no</code>は表示順であって行を識別するキーではなく、保存時に画面の並び順で1から振り直す（003 design.html S6）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">明細IDの参照前提</div>
+        <p>本テーブルのIDは004の<a target="_blank" href="shipment_details.html">shipment_details</a>・在庫引当から参照されるため、編集時も行のIDを変えない（差分更新）。<strong>区分2（値引き）・区分3（備考）は在庫引当・出荷の対象外</strong>で、出荷済数は常に0のまま。004はこの区分で対象外を判定する。出荷済数・請求済数が0でない行は削除・数量減少ができない（003 design.html S6 / D13）。</p>
       </div>
     </div>
   </section>

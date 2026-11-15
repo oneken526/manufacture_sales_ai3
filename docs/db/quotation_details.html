@@ -13,8 +13,9 @@
   <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
   <h1>quotation_details（見積明細）</h1>
   <p class="desc">
-    見積ヘッダに紐づく商品別の明細行を管理する。数量・単価・金額を保持し、
-    見積作成時点の単価をスナップショットとして明細側に冗長保持する。
+    見積ヘッダに紐づく明細行を管理する。数量・単価・金額を保持し、
+    見積作成時点の商品名・単位・単価・税区分・税率をスナップショットとして明細側に冗長保持する。
+    行は区分（商品／値引き／備考）を持つ。
   </p>
 </header>
 
@@ -24,17 +25,23 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積明細ID</td></tr>
-        <tr><td class="col-name">quotation_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積ヘッダ（<a target="_blank" href="quotations.html">quotations</a>）</td></tr>
-        <tr><td class="col-name">line_no</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>quotation_id</code>内で連番）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">quantity</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
-        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（見積作成時点のスナップショット）</td></tr>
-        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>金額（数量 × 単価）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>見積明細ID</td></tr>
+        <tr><td class="col-name">quotation_id</td><td>見積ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>見積ヘッダ（<a target="_blank" href="quotations.html">quotations</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>quotation_id</code>内で連番）</td></tr>
+        <tr><td class="col-name">detail_type</td><td>明細区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細区分（1:商品 / 2:値引き / 3:備考）。値引き行は伝票全体への値引きを1行で表し、備考行は金額を持たない説明行（003で追加。D13）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>）。<strong>区分1（商品）のみ必須</strong>で、値引き行・備考行はNULL（003でNULL可へ変更。D13）</td></tr>
+        <tr><td class="col-name">product_name</td><td>品名</td><td class="col-type">VARCHAR(200)</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細の品名欄に印字する文字列。区分1は商品マスタの商品名を見積作成時点で写し、区分2・3は入力値を保存する（区分2・3は任意で、空なら空文字。2026-11-01 改訂）。備考の本文が入るため商品マスタの商品名（100文字）より長くとる（003で追加。D4 / D13）</td></tr>
+        <tr><td class="col-name">unit</td><td>単位</td><td class="col-type">VARCHAR(20)</td><td></td><td>区分1は商品マスタの単位を写す。区分2・3は空（003で追加。D4）</td></tr>
+        <tr><td class="col-name">quantity</td><td>数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
+        <tr><td class="col-name">unit_price</td><td>単価</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（見積作成時点のスナップショット）</td></tr>
+        <tr><td class="col-name">discount_amount</td><td>行値引き額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>行値引き額（<strong>0以下</strong>。マイナスで持つ。2026-11-01 改訂。改訂前はプラスで持っていた）。区分1のみ入力でき、絶対値を「数量 × 単価」以下に制限する（行金額を負にしない）。区分2・3は0固定（003で追加。D2）</td></tr>
+        <tr><td class="col-name">amount</td><td>金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量 × 単価 ＋ 行値引き額（0以下。税抜）。得意先の端数処理方式で<strong>円単位へ丸めた値</strong>を保存し（小数部は常に .00。2026-11-01 改訂。改訂前は小数2桁へ丸めていた）、保存した明細金額の合計がヘッダの税抜合計と常に一致するようにする。備考行は0</td></tr>
+        <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>税区分（1:標準税率 / 2:軽減税率）。区分1は商品マスタの税区分を写す。値引き行（区分2）と備考行（区分3）はNULL。値引き行は税率ごとの商品の合計の金額比で按分する（2026-11-01 改訂。003 D2）（003で追加。D4）</td></tr>
+        <tr><td class="col-name">tax_rate</td><td>適用税率</td><td class="col-type">DECIMAL(5,4)</td><td></td><td>保存時点の税率を焼き付ける（0.1000 = 10%）。税率改定後に再計算しても保存済みの消費税額が再現される。値引き行・備考行はNULL（003で追加。D4）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
     <div class="note-box">複合UNIQUE制約：<code>(quotation_id, line_no)</code></div>
@@ -44,7 +51,7 @@
     <h2>関連テーブル</h2>
     <ul class="rules">
       <li><a target="_blank" href="quotations.html">quotations</a>：見積ヘッダ（多対1）</li>
-      <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1、NULL可。値引き行・備考行は商品を持たない）</li>
     </ul>
   </section>
 
@@ -52,8 +59,16 @@
     <h2>業務ルール・注意点</h2>
     <div class="policy-grid">
       <div class="policy-card">
-        <div class="label">単価のスナップショット</div>
-        <p>商品名・単価は<a target="_blank" href="products.html">products</a>の最新値を都度参照するのではなく、見積作成時点の値を本テーブルに冗長保持する。マスタ側の価格改定の影響を過去見積に及ぼさないため。</p>
+        <div class="label">明細のスナップショット</div>
+        <p>商品名・単位・単価・税区分・税率は<a target="_blank" href="products.html">products</a>や設定値の最新値を都度参照するのではなく、見積作成時点の値を本テーブルに冗長保持する。マスタの改称・価格改定・税率改定の影響を過去見積に及ぼさないため（003 D4）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">明細区分ごとの各列の扱い</div>
+        <p>区分1（商品）は商品を選び、品名・単位・税区分を商品マスタから写す。区分2（値引き）は商品を選ばず、品名を入力して単価をマイナスで入れる（数量1固定・行値引き0固定）。値引き行は税区分・税率を持たず（NULL）、金額計算で税率ごとの商品の合計（行値引きのあと）の金額比に按分して各税率の合計から引く。按分の結果は保存せず、保存済みの明細から同じ計算で求める（2026-11-01 改訂。003 design.html S3 / D2）。区分3（備考）は品名だけを持ち、数量・単価・行値引き・金額は0、税区分・税率はNULLで、金額計算の対象外。商品マスタに「値引き」という商品を登録する必要はない（003 design.html S3 / D13）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">差分更新</div>
+        <p>編集時に明細を全削除して作り直さない。明細IDで既存行と突き合わせ、IDがある行は更新・送られてこなかった既存行は削除・IDが空の行は新規挿入する。<code>line_no</code>は表示順であって行を識別するキーではなく、保存時に画面の並び順で1から振り直す（003 design.html S6）。</p>
       </div>
       <div class="policy-card">
         <div class="label">行番号による順序管理</div>
@@ -61,7 +76,7 @@
       </div>
       <div class="policy-card">
         <div class="label">受注変換時の引き継ぎ</div>
-        <p>見積が受注に変換される際、本テーブルの内容（商品・数量・単価）は<a target="_blank" href="order_details.html">order_details</a>へコピーされ、以降は独立して管理される。</p>
+        <p>見積が受注に変換される際、本テーブルの内容（区分・商品・品名・単位・数量・単価・行値引き・金額・税区分・税率）は<a target="_blank" href="order_details.html">order_details</a>へそのままコピーされ、以降は独立して管理される。単価も税率も取り直さない（提示額で契約が成立するため）。</p>
       </div>
     </div>
   </section>

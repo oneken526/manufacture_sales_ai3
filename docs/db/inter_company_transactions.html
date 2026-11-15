@@ -24,18 +24,18 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社間取引ID</td></tr>
-        <tr><td class="col-name">seller_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷側＝売上計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">buyer_company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受入側＝仕入計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する受注（<a target="_blank" href="orders.html">orders</a>、NULL可）</td></tr>
-        <tr><td class="col-name">shipment_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する出荷（<a target="_blank" href="shipments.html">shipments</a>、NULL可）</td></tr>
-        <tr><td class="col-name">amount</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引金額</td></tr>
-        <tr><td class="col-name">transaction_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引日</td></tr>
-        <tr><td class="col-name">is_eliminated</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>連結消去済みフラグ</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>会社間取引ID</td></tr>
+        <tr><td class="col-name">seller_company_id</td><td>出荷側＝売上計上会社</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷側＝売上計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">buyer_company_id</td><td>受入側＝仕入計上会社</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>受入側＝仕入計上会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">order_id</td><td>関連する受注</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する受注（<a target="_blank" href="orders.html">orders</a>、NULL可）</td></tr>
+        <tr><td class="col-name">shipment_id</td><td>関連する出荷</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>関連する出荷（<a target="_blank" href="shipments.html">shipments</a>、NULL可）</td></tr>
+        <tr><td class="col-name">amount</td><td>取引金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引金額</td></tr>
+        <tr><td class="col-name">transaction_date</td><td>取引日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>取引日</td></tr>
+        <tr><td class="col-name">is_eliminated</td><td>連結消去済みフラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>連結消去済みフラグ</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
   </section>

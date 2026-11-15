@@ -1,0 +1,212 @@
+## 参照spec
+- specファイル: `docs/spec/003_quotation_order/changes/001_20261004/001_2_spec_003_quotation_order.md`
+- **正本（設計書4ファイル）**: 仕様の詳細はspecに無く、以下にある。各フェーズの実装前に該当箇所を読むこと。
+  - `docs/spec/003_quotation_order/design.html`（総覧：共通ルールS2〜S11・横断注意・付録の決定記録D1〜D13）
+  - `docs/spec/003_quotation_order/design_quotation.html`（見積の画面項目／選択肢／操作と処理／更新するカラム）
+  - `docs/spec/003_quotation_order/design_order.html`（受注の同上）
+  - `docs/spec/003_quotation_order/design_conversion.html`（見積→受注変換の同上）
+- 関連issues: `001_3_issues_003_quotation_order_active.md`（未解決なし）／`001_3_issues_003_quotation_order_done.md`（D1〜D5。旧Q1はD4、旧Q2はD5）
+
+## 実装方針
+- 今回の実装方針: 見積・受注の2伝票を新規実装する。001・002が確立した実装パターン（会社スコープ・認可の位置・1項目ずつ明示代入・業務エラーはリダイレクト＋`with('error')`）をそのまま踏襲し、**伝票固有の型（ヘッダ＋明細・金額計算・ステータス遷移・伝票間変換）を共通基盤として先に作る**。004以降の出荷・請求・入金が同じ基盤に乗る前提で設計する。
+- フェーズ分割方針: 伝票共通基盤（フェーズ1）→ 見積（2）→ 受注（3）→ 変換と与信（4）の順。2伝票が揃わないと変換を作れないため4は後。**001・002の完成済みコードへ手を入れる作業はフェーズ5へ集約**し、デグレ確認をまとめて行えるようにする。最後に正本へ実装確定内容を書き戻す仕様書同期（6）を置く。
+- **設計書には関数名・クラス名を書かない**（カラム名・テーブル名・ルート・権限コード・画面ファイルのパスは書く）。design.html には設計段階でクラス名・メソッド名が約30か所書かれていたが、2026-10-11 のフェーズ6の追補で除去した。クラス名・メソッド名は本coding_planが決める。
+- active issue の進行可否: **Q1は2026-10-05に選択肢Aで決定済み**（フェーズ2の注意点に反映。`User` へ共通の絞り込みの仕組みを適用する）。**Q2は文書表記のみの論点**で実装に影響しないため、仕様書同期フェーズの注意点に残す。
+- **2026-10-05の追加決定（D13）**: 明細行に**区分（1:商品 / 2:値引き / 3:備考）**を持たせる。フェーズ1の完了後に、設計書どおりでは値引き行を登録できない矛盾（単価のバリデーションが「0以上」なのに値引き行は単価をマイナスにする）が見つかったことを契機に決定した。**フェーズ1の実装は変更不要**（`AmountCalculator` は区分を見ず、渡された課税対象行を計算する役割に限定する）。影響はフェーズ2・3のテーブル／FormRequest／画面、フェーズ4の変換、フェーズ6の仕様書同期に及ぶ。
+
+## フェーズ1
+- 重要フェーズ: 後続の全フェーズが依存する。金額計算・採番・排他制御は後からの作り直しコストが大きく、004・005の出荷/請求番号もこの基盤をそのまま使うため。
+- 対象:
+  - `app/Enums/QuotationStatus.php`（新規）、`app/Enums/OrderStatus.php`（新規）、`app/Enums/LostReason.php`（新規）
+  - `app/Enums/RoundingMethod.php`（既存。丸め処理を追加）
+  - `app/Models/Concerns/HasDocumentNumber.php`（新規）
+  - `app/Models/Concerns/HasOptimisticLock.php`（**既存の空の雛形を実装**）
+  - `app/Services/AmountCalculator.php`（新規）
+  - `app/Support/Decimal.php`（**新規。実装時に追加**。十進表記の検証と小数桁数の算出が `RoundingMethod` と `AmountCalculator` で重複したため切り出した）
+  - `package.json` / `resources/js/app.js`（Alpine.js の導入）
+  - `resources/views/components/app-layout.blade.php`（**既存。実装時に追加**。`@vite` が `resources/css/app.css` だけを読み込んでおり app.js がどのレイアウトからも読まれていなかったため、`resources/js/app.js` を追加した。vite.config.js は変更不要のまま）
+  - `resources/views/components/search-panel.blade.php` ほか検索用コンポーネント（新規）
+- 変更:
+  - **ステータスのenum**: `QuotationStatus`（1:作成中 / 2:提示済 / 3:受注確定 / 4:失注）、`OrderStatus`（1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）を `int` のバックエナムで作る。002の規約どおり `label()` / `options()` / `values()` を揃え、加えて **`allowedTransitions(): array`（自状態から遷移できる状態の配列）と `canTransitionTo(self $to): bool`** を持たせる。遷移表は design.html S4 の2つの表を正とし、**004が動かす 3→4・4→5 もこの時点で定義する**（004は呼ぶ側になる）。
+  - **失注理由のenum**: `LostReason`（1:価格 / 2:納期 / 3:競合他社 / 4:仕様不一致 / 5:案件中止 / 9:その他）。`label()` / `options()` / `values()` と、補足入力が必須かを判定する `requiresNote(): bool`（`Other` のみ true）を持たせる。
+  - **端数処理**: `RoundingMethod` に `apply(string $amount, int $scale = 0): string` を追加し、`Round` / `Floor` / `Ceil` の分岐をenum内へ閉じ込める。呼び出し側に `match` を書かせない。**浮動小数点を使わず文字列のまま丸める**。`$scale` は丸めた後に残す小数桁数で、既定の0は消費税の端数処理（円未満）、2は行金額を金額列の精度へ丸める用途（**2026-10-05のユーザー判断**）。マイナス金額は**絶対値に対して処理して符号を戻す**（切り捨て＝0方向／切り上げ・四捨五入＝0から離れる方向。**2026-10-05のユーザー判断**。値引き行と同額のプラス行で結果が鏡像になり打ち消し合うため）。どちらも design.html S3 に記載が無かった論点で、**フェーズ6で S3 へ反映する**。
+  - **伝票番号の採番**: `HasDocumentNumber` トレイトを作る。実装側は `documentNumberPrefix(): string`（見積 `Q` / 受注 `SO`）と番号カラム名を定義し、トレイトが `generateDocumentNumber(CarbonInterface $date): string` で **同一会社・同一年月の最大番号＋1**（接頭辞＋`Ym`＋連番4桁ゼロ埋め）を返す。走査は `withTrashed()` を含める（削除済みの番号を再利用しない）。**マスタの `HasMasterCode` は流用しない**（全件をPHPへ読み込む実装のため伝票では性能が持たない）。**採番＋保存＋重複時の1回リトライもこのトレイトの `saveWithDocumentNumber(CarbonInterface $date, ?callable $afterSave = null): bool` として実装済み**（003 review RQ-3で計画へ反映）。採番とヘッダの保存、`$afterSave`（明細の保存・履歴の1行目など、ヘッダのIDが必要な処理）を同一トランザクションで行い、番号カラムのUNIQUE制約違反を検知したら採番からやり直して1回だけリトライする。リトライしても重複した場合は false を返し、呼び出し側が業務エラーとして案内する（例外は投げない。design.html S2）。004の出荷番号・005の請求番号/入金番号も同じ形になるため、**伝票の保存経路では採番・リトライを書かず、このメソッドを呼ぶ**。現在の呼び出しは見積の保存・複製、受注の保存、見積→受注変換の4箇所。※当初の計画ではリトライを保存経路（フェーズ2・3）の責務としていたが、後続グループでも同じ形になるためフェーズ2の実装時にトレイトへ置いた。
+  - **排他制御**: `HasOptimisticLock` に `updateWithVersion(array $attributes, int $expectedVersion): bool` を実装する。`UPDATE ... WHERE id = ? AND version = ?` を1文で発行し、`version` を同時にインクリメントして**更新行数が0なら false を返す**（取得して比較する方式は採らない）。
+  - **金額計算**: `AmountCalculator` を作る。入力は明細の行（数量・単価・行値引き・税区分・税率）と得意先の端数処理方式、出力は `subtotal` / `tax` / `total` と**税率ごとの内訳**（画面の金額サマリで使う）。計算順序は design.html S3 の5段を厳守し、**BCMath（`bcmul` / `bcadd` / `bcsub`）で文字列のまま計算する**。税率ごとの合計に対して消費税を1回計算し、端数処理も1回だけ適用する。**行金額は得意先の端数処理方式で小数2桁へ丸めてから集計する**ため、保存された明細金額の合計とヘッダの税抜合計が常に一致する。グルーピングのキーは**税区分と税率の組**（税率改定後は同じ税区分で異なる税率の明細が1伝票に並び得る）。**区分を見ない**（区分3（備考）の除外は呼び出し側の責務。D13）。
+  - **Alpine.js の導入**: `npm install alpinejs` し、`resources/js/app.js` で `import` して起動する。Vite の設定変更は不要。**既存のインラインスクリプト2件（サイドメニュー開閉・採番ボタン）は書き換えない**。
+  - **検索パネルの共通部品**: `<x-search-panel>`（カード枠＋グリッド＋検索/クリアボタン）と入力部品4種（テキスト／セレクト／日付範囲／チェックボックス群）を作る。既存9画面と見積・受注の11画面で使える形にするが、**このフェーズでは既存9画面を置き換えない**（フェーズ5で行う）。見た目は `.claude/design-standards.md` の規約に合わせる。
+- 依存: なし（003の最初のフェーズ。001・002の実装済み基盤に乗る）
+- 注意点:
+  - `HasOptimisticLock` は001が「003のcoding_plan作成時に行う」とコメントを残した**空の雛形**。コメントを実態に合わせて書き換える。
+  - `AmountCalculator` は005請求でも同じ計算を使う。**コントローラーやモデルに計算を書かない**（CLAUDE.mdの重複防止方針）。
+  - 税率は `config/tax.php` から `TaxCategory::rate()` 経由で引く。**税率の数値をコードへ埋め込まない**。
+  - 検索パネルは**見積・受注で実際に使って形を固めてから**既存9画面へ広げる。未検証の部品を11画面へ一度に適用しない（design.html S8）。
+  - 金額を一度でも `float` に通すと丸め誤差が混入する。`decimal:2` キャストが返す文字列をそのまま扱う。
+- 完了条件:
+  - 2つのステータスenumが全状態と遷移可否を返し、許されない遷移を判定できる。
+  - `AmountCalculator` が税率混在の明細に対して、税率ごとの内訳と税抜・消費税・税込を返す。
+  - Alpine.js がビルドに含まれ、画面で動作する。
+- 確認観点:
+  - **金額計算の境界値**: 税率混在（10%と8%が同一伝票）／端数が発生する金額（3方式それぞれ）／行値引きが「数量×単価」と同額（行金額0）／値引き行（単価マイナス）。
+  - **採番**: 月替わりで連番が0001へ戻る／同一会社・同一年月で連番が続く／削除済みの番号が再利用されない。
+  - 排他制御は `version` 不一致で更新行数が0になり false が返ること。
+
+## フェーズ2
+- 対象:
+  - マイグレーション: `database/migrations/2026_10_04_020000_create_quotations_table.php`、`_020001_create_quotation_details_table.php`（新規）
+  - `app/Models/Quotation.php`、`app/Models/QuotationDetail.php`（新規）
+  - `app/Http/Controllers/QuotationController.php`、`app/Http/Controllers/QuotationStatusController.php`（新規）
+  - `app/Http/Requests/Quotation/StoreQuotationRequest.php`、`UpdateQuotationRequest.php`、`UpdateQuotationStatusRequest.php`（新規）
+  - `app/Services/QuotationStatusService.php`、`app/Services/DocumentDetailSync.php`（新規）
+  - `resources/views/quotations/index.blade.php`、`form.blade.php`、`show.blade.php`（新規）
+  - `app/Enums/DetailType.php`（新規。明細区分 1:商品 / 2:値引き / 3:備考。design.html S3・D13）
+  - `app/Enums/PermissionCode.php`、`database/seeders/PermissionSeeder.php`、`database/seeders/RoleSeeder.php`、`app/Support/SideMenu.php`（既存。見積分を追加）
+  - `app/Models/User.php`（**既存**。issues Q1の決定Aにより `HasActiveFlag` を適用し、担当者フラグの条件まで含めた選択肢用スコープを追加する）
+  - `routes/web.php`（見積のルート追加）
+- 変更:
+  - **テーブル**: `quotations` / `quotation_details` を作る。カラムは `docs/db/` の定義に **design.html S11 の追加列**（ヘッダ: `subtotal_amount` / `tax_amount` / `presented_date` / `revision_no` / `lost_reason` / `lost_note`、明細: `detail_type` / `product_name`（**200文字**） / `unit` / `discount_amount` / `tax_category`（**NULL可**） / `tax_rate`（**NULL可**））を加えたもの。**`quotation_details.product_id` は NULL可にする**（値引き行・備考行は商品を持たない。D13）。全カラムに日本語コメントを付け、`company_id` は `constrained()`、ヘッダに `softDeletes()`。**伝票は `h_*` 履歴テーブルを持たない**（000のS6）。明細は `(quotation_id, line_no)` の複合ユニーク。
+  - **モデル**: `Quotation` に `BelongsToCompany` / `SoftDeletes` / `HasDocumentNumber` / `HasOptimisticLock` を適用し、`status` を `QuotationStatus`、`lost_reason` を `LostReason`、金額列を `decimal:2` にキャスト。`QuotationDetail` は `detail_type` を `DetailType`、`tax_category` を `TaxCategory` にキャストする。`$fillable` に `company_id` を含めない。`QuotationDetail` は `company_id` を持たないため `BelongsToCompany` を適用せず、**必ず親の見積経由で取得する**。
+  - **画面**: `design_quotation.html` の画面項目・選択肢・操作と処理・更新するカラムをそのまま実装する。一覧の検索条件はフェーズ1の検索パネルを使う。入力フォームの明細行はAlpineで増減させ、**フォーム名に明細ID（新規行は空）を持たせる**（差分更新の対応付けに使う）。**明細行は区分（商品／値引き／備考）を持ち、区分を切り替えると入力できる項目が変わる**ためAlpineで出し分ける（商品行は商品を選択・値引き行は品名と税区分を入力して単価をマイナス・備考行は品名のみ）。区分ごとのバリデーションは design_quotation.html の画面項目表を正とし、FormRequestで区分別に分岐させる。**伝票の税抜合計がマイナスになる場合と商品行が0行の場合は保存を拒否する**。
+  - **ステータス変更**: `PATCH /quotations/{quotation}/status` → `quotations.status.update` の1本に集約し、`QuotationStatusService` が「遷移可否の検証 → `status` 更新 → `presented_date` / `revision_no` / `lost_reason` / `lost_note` の更新 → `version` のインクリメント」を同一トランザクションで行う。更新内容は design_quotation.html の「ステータス変更で更新するカラム」の表を正とする。
+  - **複製**: `POST /quotations/{quotation}/duplicate` → `quotations.duplicate`。`DB::transaction` でヘッダ＋明細を複製し、番号は新規採番、ステータスは作成中、提示日・提示版数・失注理由はリセット。**単価と税率はコピー元の値を引き継ぐ**（取り直さない）。
+  - **明細の差分更新**: `DocumentDetailSync` に「IDあり=更新／欠落=削除／ID空=挿入、`line_no` は並び順で振り直し」を実装する。**フェーズ3の受注明細でも同じものを使う**ため、ヘッダのモデルと明細のリレーションを引数で受け取る汎用の形にする。
+  - **権限**: `PermissionCode` に `quotation.view` / `create` / `update` / `delete` を追加し、`description()` の `match` にも分岐を足す（網羅必須のため漏れるとエラー）。`resourceGroups()` に `quotation` グループを追加。`SideMenu::definitions()` に**「販売管理」グループ**を追加して見積を置く。`RoleSeeder` の営業担当へ view/create/update、営業マネージャーへ delete を追加。
+- 依存: フェーズ1（enum・採番・金額計算・排他制御・Alpine・検索パネル）
+- 注意点:
+  - **issues Q1（担当者セレクトの絞り込み）は選択肢Aで決定済み**（2026-10-05）。`User` へ `HasActiveFlag` を適用し、**担当者フラグの条件まで含めた選択肢用スコープを `User` に1つ置く**（`scopeSelectable()` は `is_active` と現在値のみを扱い担当者フラグを持たないため、それだけでは足りない）。見積・受注・変換の3画面とそれぞれのFormRequestが同じスコープを呼ぶ。追加はクエリスコープのみで、`fillable`・`casts`・認証処理・ユーザー管理の既存動作は変更しない。
+  - **`User.php` の変更は「既存コードへの変更はフェーズ5へ集約する」方針の明示的な例外**。フェーズ2の担当者セレクトが成立しないため後回しにできない。ただし追加がスコープのみで既存動作を変えないため、**フェーズ5のデグレ確認の対象には含めない**。
+  - **`HasActiveFlag` のdocblockは「マスタ共通」と書いている**ため、ユーザーも対象に含まれる旨を補う。なお同トレイトの `scopeActiveStatus()`（有効のみ／無効のみ／すべての3択）はユーザー一覧の絞り込み（`is_active` を 1/0/未指定）と規約が噛み合わないため、**ユーザーでは使わない**。
+  - `users` に `code` 列が無いため、**担当者の並び順は氏名順**になる（他マスタはコード順）。
+  - **画面の選択肢とバリデーションを必ず同じ範囲にする**。002のレビュー（RQ-2）で、画面は有効なものだけに絞っているのにサーバー側が全件を許容していた不整合が7ファイル分見つかっている。
+  - 単価の自動セットは `Price::resolveUnitPrice($product, $customer, $見積日)` を呼ぶ。**同じロジックを再実装しない**（002からの申し送り）。戻り値は `?string` のため `float` に変換しない。`null` のときは0を入れず入力を促す。
+  - 削除は受注へ変換済み（ステータス3）のとき拒否する。リダイレクト＋`with('error')` で返し、例外は投げない。
+  - Alpineが行う計算は**行金額と小計の即時表示のみ**。消費税・端数処理をJS側へ複製しない（000のS5）。
+- 完了条件:
+  - 見積を新規登録でき、採番された番号・計算された金額3列・明細のスナップショット（区分・品名・単位・税区分・税率）が保存される。
+  - 値引き行（区分2）と備考行（区分3）を追加でき、値引き行は税率ごとの集計に反映され、備考行は金額サマリに0円の内訳を作らない。
+  - 一覧の各検索条件で絞り込めて条件がURLに残り、詳細から戻っても再現される。
+  - 提示・作成中へ戻す・失注・失注の取り消し・複製・編集・削除が、ステータスに応じたボタンの出し分けどおりに動く。
+- 確認観点:
+  - 明細の差分更新：行を追加／削除／並び替えして保存し、`line_no` が1から振り直され、残した行のIDが変わらないこと。
+  - 競合検知：2つのタブで同じ見積を開き、片方を保存した後にもう片方を保存すると更新されずエラーになること。
+  - 提示を2回行うと `revision_no` が2になり `presented_date` が最新に上書きされること。
+  - 失注で「その他」を選ぶと補足が必須になること。失注を取り消すと理由と補足が空に戻ること。
+  - **明細の区分**：商品行のみ／商品行＋値引き行／商品行＋備考行／3区分すべての組み合わせで保存し、金額3列と税率ごとの内訳が design.html S3 の表どおりになること。商品行が0行、または税抜合計がマイナスになる場合に保存が拒否されること。区分を切り替えて保存したとき、変更後の区分の規則で各カラムが入れ直されること。
+
+## フェーズ3
+- 対象:
+  - マイグレーション: `2026_10_04_030000_create_orders_table.php`、`_030001_create_order_details_table.php`、`_030002_create_order_status_histories_table.php`（新規）
+  - `app/Models/Order.php`、`app/Models/OrderDetail.php`、`app/Models/OrderStatusHistory.php`（新規）
+  - `app/Http/Controllers/OrderController.php`、`app/Http/Controllers/OrderStatusController.php`（新規）
+  - `app/Http/Requests/Order/StoreOrderRequest.php`、`UpdateOrderRequest.php`、`UpdateOrderStatusRequest.php`（新規）
+  - `app/Services/OrderStatusService.php`（新規）
+  - `resources/views/orders/index.blade.php`、`form.blade.php`、`show.blade.php`（新規）
+  - `app/Enums/PermissionCode.php`、`PermissionSeeder.php`、`RoleSeeder.php`、`SideMenu.php`、`routes/web.php`（受注分を追加）
+- 変更:
+  - **テーブル**: `orders` / `order_details` / `order_status_histories` を作る。`orders` には design.html S11 の追加列（`subtotal_amount` / `tax_amount` / `delivery_date` / `delivery_address_id` / `credit_exceeded_amount`）、`order_details` には明細の追加列（`detail_type` / `product_name`（200文字） / `unit` / `discount_amount` / `tax_category`（NULL可） / `tax_rate`（NULL可））を含め、**`product_id` は NULL可にする**（値引き行・備考行は商品を持たない。D13）。`order_status_histories` は `timestamps()` を持たず `changed_at` のみ、`from_status` は NULL 可（新規作成時）。**履歴は追記のみで UPDATE しない**。
+  - **モデル**: `Order` に `BelongsToCompany` / `SoftDeletes` / `HasDocumentNumber`（接頭辞 `SO`）/ `HasOptimisticLock` を適用。`quotation()` / `customer()` / `deliveryAddress()` / `staff()` / `details()` / `statusHistories()` のリレーションを定義。`OrderStatusHistory` は追記専用のため `SoftDeletes` を付けない。`OrderDetail` は `detail_type` を `DetailType`、`tax_category` を `TaxCategory` にキャストする（フェーズ2の `QuotationDetail` と同じ）。
+  - **画面**: `design_order.html` のとおり実装する。明細一覧に**出荷済数・請求済数の列を最初から表示する**（003では常に0。004・005で値が入ったときに画面を作り替えないため）。受注詳細にステータス履歴を変更日時の降順で表示する。明細行の区分（商品／値引き／備考）の入力はフェーズ2の見積と同じ構成にする（`design_order.html` が見積の明細行を参照している）。**値引き行・備考行の出荷済数は常に0のまま**になる。
+  - **ステータス変更**: `PATCH /orders/{order}/status` → `orders.status.update` の1本に集約。`OrderStatusService` が「遷移可否の検証 → `status` 更新 → `order_status_histories` へ1行追記 → `version` のインクリメント」を同一トランザクションで行う。**004・005・007もこのサービスを経由させる**前提でインターフェースを決める（`change(Order $order, OrderStatus $to): void` を基本形とし、与信超過額のような付随更新は呼び出し側から渡す）。
+  - **新規保存時に履歴の1行目を記録する**（`from_status` を NULL、`to_status` を 1）。
+  - **編集は作成中のときのみ**。受注確定後は詳細画面の「作成中へ戻す」を経由させる（design.html 付録D12）。明細は `DocumentDetailSync` で差分更新し、**出荷済数・請求済数は編集保存で触らない**。
+  - **権限**: `order.view` / `create` / `update` / `delete` を追加（`description()` の分岐も）。`resourceGroups()` に `order` グループ、`SideMenu` の「販売管理」へ受注を追加。`RoleSeeder` は営業担当へ view/create/update、営業マネージャーへ delete、**経理担当と倉庫担当へ `order.view`** を追加。
+- 依存: フェーズ1（共通基盤）、フェーズ2（`DocumentDetailSync`・検索パネルの実地検証・「販売管理」グループ）
+- 注意点:
+  - **`order_details` のIDは004の出荷明細・在庫引当から参照される。** 編集時に明細を全削除して作り直すとIDが変わり紐付けが失われるため、差分更新を必ず使う（design.html S6）。
+  - `line_no` は表示順であって行を識別するキーではない。004が行を特定する場合はIDを使う前提をコメントに残す。
+  - **出荷済数が0でない明細行の削除・数量減少を拒否する判定は003で実装する**（003では常に0のため実際に効くのは004以降）。
+  - **区分2（値引き）・区分3（備考）の行は在庫引当・出荷の対象外**（D13）。004がこの区分で対象外を判定する前提のため、**区分を持たせること自体が004への申し送りの一部**になる。003では出荷に触らないため判定の実装は不要。
+  - 納品先は `customer_delivery_addresses` に `company_id` が無いため、**必ず選択中の得意先経由で取得・検証する**（他の得意先の納品先IDを受け付けない）。
+  - 得意先を変更したら納品先の選択肢を入れ替え、選択済みの値が新しい得意先に属さない場合はクリアする（Alpine側の処理）。
+- 完了条件:
+  - 直接受注を新規登録でき、履歴の1行目（変更前が空／変更後が作成中）が記録される。
+  - 受注確定・作成中へ戻す・キャンセルが遷移表どおりに動き、そのたびに履歴が1行増える。
+  - 受注詳細に納期・納品先・ステータス履歴・出荷済数/請求済数の列が表示される。
+- 確認観点:
+  - 受注確定 → 作成中へ戻す → 再確定 の順に操作し、履歴が3行積まれること（履歴が書き換えられていないこと）。
+  - 遷移表で許されない遷移（例: 出荷完了へ直接）を直接リクエストしても更新されず履歴も増えないこと。
+  - 受注確定の状態で編集ボタンが出ず、直接 `edit` のURLを叩いても拒否されること。
+
+## フェーズ4
+- 重要フェーズ: 変換は見積と受注の2伝票にまたがる広いトランザクション境界を持ち、途中で失敗すると見積のステータスだけ進んで受注が無い不整合になる。与信チェックの起点にもなる。
+- 対象:
+  - `app/Http/Controllers/QuotationConversionController.php`（新規。`create` / `store`）
+  - `app/Http/Requests/Order/StoreOrderFromQuotationRequest.php`（新規）
+  - `app/Services/QuotationConverter.php`、`app/Services/CreditChecker.php`（新規）
+  - `resources/views/quotations/convert.blade.php`（新規）
+  - `resources/views/orders/form.blade.php`、`resources/views/orders/index.blade.php`、`show.blade.php`（与信の表示・絞り込みを追加）
+  - `routes/web.php`（変換のルート追加）
+- 変更:
+  - **変換**: `GET /quotations/{quotation}/convert` → `quotations.convert`（確認画面）、`POST` 同URL → `quotations.convert.store`（実行）。`QuotationConverter` が `design_conversion.html` の「操作と処理」の7手順を**同一トランザクション**で実行する（変換条件の再確認 → 見積の競合確認 → 与信チェック → 受注番号の採番 → 受注ヘッダ・明細の作成 → 履歴の1行目 → 見積を受注確定へ）。更新カラムは同ファイルの「変換で更新するカラム」の4表を正とする。
+  - **単価と税率は取り直さない**。見積明細の値をそのままコピーする（提示額で契約が成立するため）。金額3列も見積のヘッダ値をコピーする。
+  - **明細の区分もそのままコピーする**（D13）。値引き行・備考行は受注でも同じ区分で残る。変換の確認画面にも区分を表示する（`design_conversion.html` の明細一覧）。
+  - **与信チェック**: `CreditChecker` に与信使用額の算出と超過判定を実装する。003時点の定義は「キャンセル以外の未完了受注（ステータス2〜5）の税込合計金額の合計」。**算出を1メソッドに閉じ込め、005が中身だけを差し替えられる形にする**（005への申し送り済み）。与信限度額が0の得意先はチェック対象外。
+  - **超過時は止めずに警告し、`orders.credit_exceeded_amount` へ超過額を記録する**。警告文には与信限度額・現在の使用額・今回の受注額・超過額を示す。超過していない場合と限度額未設定の場合はNULL。
+  - **受注確定時にも同じチェックを通す**（フェーズ3で作った確定処理から `CreditChecker` を呼ぶ）。差し戻して再確定した場合も 1→2 を通るため、変更後の金額で再チェックされ `credit_exceeded_amount` が上書きされる。
+  - **表示**: 受注入力フォームで得意先を選んだ時点に与信限度額と現在の使用額を表示する。受注詳細に超過額、受注一覧に警告バッジと「与信超過のみ」の検索条件を追加する。
+- 依存: フェーズ2（見積）、フェーズ3（受注・ステータス変更サービス）
+- 注意点:
+  - **変換の失敗時は見積のステータスも元に戻す**（何も作成されていない状態にする）。トランザクションの外で見積を更新しない。
+  - 画面表示後に条件が変わっている可能性があるため、**実行時に変換条件（ステータス2・有効期限が本日以降）を再確認する**。画面のボタンの出し分けとサーバー側の確認を同じ条件にする。
+  - 有効期限切れで拒否する場合は「有効期限を延長して再提示してください」と案内する（運用の導線を示す）。
+  - 1見積→1受注のみ（変換すると見積が受注確定になり再変換の条件を満たさなくなる）。**分割受注は実装しない**（design.html 付録D9）。
+  - 与信使用額の算出は受注ベースの**暫定定義**。005で売掛金残高ベースへ差し替えられるため、算出箇所を散らさない。
+- 完了条件:
+  - 提示済かつ期限内の見積から受注が作成され、見積が受注確定になり、受注詳細から見積へ、見積詳細から受注へ相互に辿れる。
+  - 期限切れ・作成中・失注の見積では変換ボタンが出ず、直接POSTしても拒否される。
+  - 与信超過の受注を確定すると警告が出て登録でき、`credit_exceeded_amount` に超過額が入り、一覧の「与信超過のみ」で抽出できる。
+- 確認観点:
+  - 変換の途中で失敗させた場合（例: 採番の一意制約違反を意図的に起こす）に、受注が作られず見積のステータスも元のままであること。
+  - 変換後の受注の金額3列・明細のスナップショットが、変換元の見積と完全に一致すること。
+  - 受注を差し戻して数量を増やし再確定したとき、与信チェックが**変更後の金額**で走り `credit_exceeded_amount` が更新されること。
+
+## フェーズ5
+- 重要フェーズ: 001・002の完成済みコード（9画面の一覧と4箇所の削除処理）を書き換えるため、デグレのリスクが最も高い。既存の自動テストが無く、手動確認に依存する。
+- 対象:
+  - `app/Http/Controllers/CustomerController.php`、`ProductController.php`（伝票からの参照制限を追加）
+  - `app/Http/Requests/Customer/UpdateCustomerRequest.php`、`app/Http/Requests/Product/UpdateProductRequest.php`（コード変更の制限）
+  - `app/Http/Controllers/CompanyController.php`、`OfficeController.php`、`WarehouseController.php`、`ProductController.php`（参照件数チェックの共通化）
+  - 共通化の置き場所: `app/Http/Controllers/Concerns/RejectsDeletionWhenReferenced.php`（新規。トレイト）
+  - 既存9画面の一覧Blade: `companies` / `offices` / `warehouses` / `customers` / `products` / `prices` / `inventories` / `users` / `roles` の `index.blade.php`（検索パネルへの置き換え）
+- 変更:
+  - **伝票からの参照制限**: 得意先は `quotations` / `orders` から、商品は `quotation_details` / `order_details` から参照されている場合、**削除を拒否**する。エラーメッセージで「無効にする」操作を案内し、002の商品フォームに表示済みの案内と文面を揃える。**コード変更は参照されている場合のみ禁止**し、Update系FormRequestで検証する（参照が無いうちは自由に変更できる）。
+  - **参照件数チェックの共通化**: 既存4箇所（`CompanyController` / `OfficeController` / `WarehouseController` / `ProductController`）は「ラベル => リレーション名」の配列を返すだけで判定とメッセージ生成が済む形へ寄せる。会社だけ `withoutGlobalScope('company')` が必要な点、メッセージ末尾の誘導文がリソースごとに異なる点を差し替え可能にする。**003で追加する得意先・商品の伝票参照チェックも同じ仕組みに乗せる**。
+  - **共通化に混ぜないもの**: 件数を数えない拒否（倉庫の残存在庫による無効化拒否、在庫レコードの数量0判定、自分自身の削除拒否）は判定の形が違うため対象外とする。
+  - **検索パネルの置き換え**: 既存9画面の検索フォームを、フェーズ1で作りフェーズ2〜3で実地検証した共通部品へ置き換える。`permissions` の一覧は検索フォームを持たないため対象外。**見た目と絞り込み条件を変えない**（純粋な置き換え）。
+- 依存: フェーズ2・フェーズ3（検索パネルの形が固まっていること）、フェーズ4（伝票が揃い参照制限を実際に検証できること）
+- 注意点:
+  - **002の動作確認が並行して実施されており、003の実装完了後に再テストを行う前提**。このフェーズの変更は再テスト範囲に必ず含める。
+  - 検証は「今回の変更で動作が変わる部分（A群）」と「変わっていないことの確認＝デグレ（B群）」に分ける。**9画面の置き換えはB群**（従来どおり動くことの確認）。
+  - 既存4箇所のメッセージ文面を**変えない**。文面が変わると002の動作確認の結果と食い違う。
+  - 置き換えは9画面を一度に行わず、1画面ずつ動作を確認しながら進める。
+- 完了条件:
+  - 伝票から参照されている得意先・商品を削除しようとすると拒否され、無効化の案内が表示される。
+  - 参照されている得意先・商品のコードを変更しようとすると検証エラーになる。
+  - 9画面すべての検索が従来どおり動く（各条件での絞り込み・条件の保持・クリア・ページング）。
+- 確認観点:
+  - **B群（デグレ確認）**: 9画面それぞれで、各検索条件による絞り込み／検索後に詳細へ移動して戻ったときの条件保持／クリア／2ページ以上での ページ送り。価格一覧は商品単位でページングする特殊な作りのため特に注意。
+  - **A群**: 伝票が参照する得意先・商品の削除拒否とコード変更拒否。参照が無い得意先・商品は従来どおり削除・コード変更ができること。
+  - 共通化した4箇所の削除拒否が、件数の表示を含めて従来と同じ挙動であること。
+
+## フェーズ6（仕様書同期フェーズ）
+- 対象:
+  - `docs/db/quotations.html`、`docs/db/quotation_details.html`、`docs/db/orders.html`、`docs/db/order_details.html`
+  - `docs/spec/000_common_design_base/design.html`（S4 ステータス表現）
+  - `docs/spec/003_quotation_order/design.html` ほか設計書4ファイル（実装で確定した差異があれば反映）
+- 変更:
+  - **反映状況**（2026-10-11 更新。着手前の時点では「003の列追加はDB設計書へ1件も反映されていない」状態だった。このフェーズでまとめて反映するため、フェーズ1〜5では `docs/db/` を更新していない）:
+    - **2026-10-06（初回の同期）**: 下の「DB設計書への列追加」「記述の修正」「000のS4の修正」の全項目。あわせて design.html へ実装で確定した内容を反映した（S2 番号の年月は伝票の日付から採る／S3 行金額を小数2桁へ丸めて保存・丸めの桁・マイナス金額の端数処理／S4 遷移の略記にステータス名を併記（issues Q2）／S7 入力中の与信の目安表示と変換画面の表示内容／S9 削除・コード変更の制限の詳細と単価の取得口）。
+    - **2026-10-11（レビュー対応後の追補）**: design.html S2 に、外側のトランザクションの内側で採番する経路（見積→受注変換）ではリトライが効かず、全体を巻き戻して利用者の再操作で解消する旨（review RQ-4）。design_conversion.html の操作と処理の手順4とエラー行に、受注番号が重複した場合の扱い。DB設計書の `quotations.version` / `orders.version` / `quotation_details.line_no` / `order_details.line_no` の型をマイグレーションに合わせて `INT UNSIGNED` へ。`orders.html` の `version` の説明の誤り（「見積からの変換のたびに＋1」→ 変換で＋1されるのは見積側で、作成した受注は1から始まる）。
+    - **反映しないと判断したもの**: インデックス（DB設計書のどのファイルにもインデックス欄が無いため）、RQ-5 の金額の表示形式・RQ-9 の入力チェックの順序（実装の細部で設計書の記述と矛盾しないため）。design.html に設計段階から書かれていたクラス名・メソッド名（S2・S3・S4・S6・S8・S9・S10・横断注意・引き継ぎメモ・D5 の約30か所）は、「設計書に関数名・クラス名を書かない」方針に合わせて役割を表す言葉へ書き換えた（2026-10-11 ユーザー承認）。SQLの記述・ルート・カラム名・テーブル名・権限コード、言語やフレームワークの機能名（BCMathの関数・キャストの型）は方針どおり残している。
+  - **DB設計書への列追加**（spec S7 / design.html S11 の表のとおり）: `quotations` に `subtotal_amount` / `tax_amount` / `presented_date` / `revision_no` / `lost_reason` / `lost_note`、`quotation_details` と `order_details` に `detail_type`（明細区分） / `product_name`（200文字） / `unit` / `discount_amount` / `tax_category`（NULL可） / `tax_rate`（NULL可）と、`product_id` の **NULL可への変更**、`orders` に `subtotal_amount` / `tax_amount` / `delivery_date` / `delivery_address_id` / `credit_exceeded_amount`。`total_amount` の定義を**税込合計**と明記する。
+  - **記述の修正**: `quotations.html` の `version` から「版数管理を兼ねる」を削除して**楽観ロック専用**とし、業務上の版数は `revision_no` が担う旨を業務ルール欄へ記載する。`orders.html` の関連テーブルへ `customer_delivery_addresses` を追加し、004の出荷が受注の納品先を初期値として引き継ぐ旨を追記する。`quotation_details.html` / `order_details.html` のスナップショット対象を「商品名・単位・単価・税区分・税率」に修正し、**明細区分（1:商品 / 2:値引き / 3:備考）と区分ごとの各列の扱い**（design.html S3 の表）を業務ルール欄へ記載する。`product_name` が「明細の品名欄に印字する文字列」であり商品名に限らない旨も明記する（D13）。
+  - **000のS4の修正**: 「ステータスは文字列コードで保持する」を**数値コード＋バックエナム**へ修正する。DB設計書（数値型）・002の既存実装・000自身の引き継ぎメモと食い違っているため（design.html S4）。**003の決定が上位である旨が読み取れる形で書き換える**。
+  - **設計書への反映**: 実装で確定した内容（クラス名・メソッド名は書かない方針を維持し、カラムの型・桁・制約の変更や、画面項目・操作の差異があれば該当箇所）を更新する。
+- 依存: フェーズ1〜5
+- 注意点:
+  - 正本（design.html ほか4ファイル）は**移動・複製せず本文の更新のみ**行う。
+  - 記法・体裁は正本の既存の書き方（`ul.rules` / `policy-card` / `note-box` / 表のクラス）に合わせる。**設計書に関数名・クラス名・メソッド名を書かない方針を崩さない**。
+  - 更新する節は spec の変更仕様が対応する節に限定し、関係のない節は触らない。
+  - 000のS4を書き換える際は、**003の決定が上位である**ことが分かる書き方にする（000の記述を単に削除しない）。
+  - **issues_active Q2（受注ステータス定義表の遷移の略記に名称を併記するか）はこのフェーズで判断する**。実装には影響しない表記のみの論点。→ **2026-10-06 ユーザー判断で併記に決定し反映済み**（done D5）。
+  - `docs/spec/index.html` の003行は design.html / spec 作成時に更新済みのため、このフェーズでの変更は不要。

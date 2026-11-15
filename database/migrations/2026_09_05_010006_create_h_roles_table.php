@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('h_roles', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('role_id')->constrained('roles');
-            $table->unsignedTinyInteger('action'); // 1:created 2:updated 3:deleted
-            $table->foreignId('changed_by')->constrained('users');
-            $table->dateTime('changed_at');
-            $table->unsignedBigInteger('company_id')->nullable();
-            $table->string('name', 50)->nullable();
-            $table->string('description', 255)->nullable();
+            $table->id()->comment('履歴ID');
+            $table->foreignId('role_id')->comment('ロールID')->constrained('roles');
+            $table->unsignedTinyInteger('action')->comment('変更種別'); // 1:created 2:updated 3:deleted
+            $table->foreignId('changed_by')->comment('変更者')->constrained('users');
+            $table->dateTime('changed_at')->comment('変更日時');
+            $table->unsignedBigInteger('company_id')->nullable()->comment('会社ID');
+            $table->string('name', 50)->nullable()->comment('ロール名');
+            $table->string('description', 255)->nullable()->comment('ロールの説明');
         });
     }
 

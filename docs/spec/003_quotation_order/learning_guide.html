@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>見積・受注 学習ガイド</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Zen+Kaku+Gothic+New:wght@700;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F4F5F2;
+    --surface: #FFFFFF;
+    --ink: #1C1E21;
+    --text: #3A3F47;
+    --muted: #4E5560;
+    --line: #DCDFE3;
+    --line-soft: #E6E8EB;
+    --tint: #EDEFEB;
+    --accent: #1F5F8B;
+    --accent-dark: #16476A;
+    --accent-tint: #E3ECF4;
+    --warn: #8A3B0E;
+    --warn-tint: #F6E8DF;
+    --sans: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    --display: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.8; }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dark); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--tint); padding: 2px 6px; border-radius: 4px; color: var(--ink); overflow-wrap: anywhere; }
+  strong { color: var(--ink); }
+
+  /* ナビ */
+  .topnav { position: sticky; top: 0; z-index: 10; background: rgba(244, 245, 242, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .topnav-inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .topnav-title { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .04em; margin-right: auto; }
+  .topnav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topnav-links a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+  .topnav-links a:hover { border-color: var(--accent); color: var(--accent); }
+  /* ケースがすべて完了したステップの番号（完了バッジと同じ藍色） */
+  .topnav-links a.done { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .topnav-links a.done:hover { background: #174A6D; border-color: #174A6D; color: #FFFFFF; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 72px; }
+
+  /* 表紙 */
+  .hero { display: flex; flex-direction: column; gap: 20px; }
+  .eyebrow { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .12em; }
+  .hero h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(36px, 6vw, 56px); line-height: 1.2; letter-spacing: -.01em; }
+  .hero p { margin: 0; max-width: 760px; font-size: 18px; color: var(--text); text-wrap: pretty; }
+  .pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--text); }
+  .pill b { font-family: var(--mono); color: var(--accent); }
+
+  /* 節 */
+  section { display: flex; flex-direction: column; gap: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .sec-num { font-family: var(--mono); font-size: 44px; font-weight: 700; color: var(--accent); line-height: 1; }
+  h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.4; }
+  h3 { margin: 12px 0 0; font-size: 19px; line-height: 1.5; }
+  h4 { margin: 18px 0 6px; font-size: 15px; color: var(--muted); }
+  .lead { margin: 0; max-width: 780px; color: var(--text); text-wrap: pretty; }
+  .material { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .material b { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--accent); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .howto { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .howto .n { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .howto h3 { margin: 0; font-size: 18px; }
+  .howto p { margin: 0; color: var(--text); font-size: 15px; }
+
+  .list { margin: 0; padding: 24px 24px 24px 48px; display: flex; flex-direction: column; gap: 14px; color: var(--text); }
+
+  /* 表 */
+  .table-box { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-weight: 700; color: var(--muted); font-size: 13px; padding: 10px 14px; background: var(--tint); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 15px; line-height: 1.7; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+
+  .tag { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag-must { background: var(--accent-tint); color: var(--accent); }
+  .tag-opt { background: #ECEDEF; color: #474D57; }
+  .tag-skip { background: var(--warn-tint); color: var(--warn); }
+  .tag-done { background: var(--accent); color: #FFFFFF; }
+  /* 自分が重要だと思ったケース（important_cases.md に記録したもの） */
+  .tag-important { background: var(--warn); color: #FFFFFF; }
+  .ref { font-family: var(--mono); font-size: 12px; color: var(--muted); border: 1px solid #D3D7DD; border-radius: 4px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+  .note { margin: 0; padding: 14px 18px; background: var(--tint); border-radius: 10px; color: var(--text); font-size: 15px; }
+
+  /* 学習ルート */
+  .route { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+  .route a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); }
+  .route a:hover { border-color: var(--accent); }
+  .route .s { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+  .route .t { font-size: 17px; font-weight: 700; }
+  .route .c { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  /* 業務上の意味 */
+  .meaning { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .meaning li { padding: 16px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .meaning li:last-child { border-bottom: none; }
+  .meaning li strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+  /* 考える問い */
+  .qa { display: flex; flex-direction: column; gap: 10px; }
+  details.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.q > summary { list-style: none; cursor: pointer; display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; min-height: 44px; font-weight: 700; }
+  details.q > summary::-webkit-details-marker { display: none; }
+  details.q > summary .mark { flex: none; font-family: var(--mono); font-size: 14px; font-weight: 700; color: #FFFFFF; background: var(--accent); width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+  details.q > summary .hint { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  details.q[open] > summary { border-bottom: 1px solid var(--line-soft); }
+  .answer { padding: 16px 20px 18px 60px; color: var(--text); }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+
+  /* 状態遷移の図（Mermaid） */
+  .diagram { margin: 0; padding: 20px 22px 14px; overflow-x: auto; }
+  .diagram pre.mermaid { margin: 0; background: transparent; text-align: center; font-size: 14px; color: var(--muted); }
+  .diagram figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  /* 計算の順序 */
+  .calc { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .calc li { display: flex; gap: 16px; align-items: flex-start; padding: 14px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .calc li:last-child { border-bottom: none; }
+  .calc .n { flex: none; font-family: var(--mono); font-weight: 700; color: var(--accent); width: 28px; }
+
+  /* 体験するケース */
+  .cases { display: flex; flex-direction: column; gap: 12px; }
+  .case { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .case-id { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+  .case-title { font-weight: 700; }
+  .case-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 28px; }
+  .case-body .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; margin-bottom: 2px; }
+  .case-body p { margin: 0; color: var(--text); font-size: 15px; }
+  details.steps { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+  details.steps > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  details.steps > summary::-webkit-details-marker { display: none; }
+  details.steps > summary::before { content: ""; width: 0; height: 0; border-left: 6px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
+  details.steps[open] > summary::before { transform: rotate(90deg); }
+  details.steps ol, details.steps ul { margin: 0; padding-left: 22px; color: var(--text); font-size: 15px; }
+  details.steps li { margin-bottom: 6px; }
+  details.steps .note { margin-top: 12px; }
+  details.steps ol.op-list > li { margin-bottom: 14px; }
+  details.steps .check { margin: 8px 0 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: #F3F7FA; border-radius: 0 8px 8px 0; font-size: 14px; }
+  details.steps .check-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .06em; margin-bottom: 2px; }
+  details.steps .check p { margin: 0 0 4px; }
+  details.steps .check p:last-child { margin-bottom: 0; }
+  details.steps code { overflow-wrap: anywhere; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 16px 72px; gap: 56px; }
+    .topnav-inner { padding: 10px 16px; }
+    .answer { padding-left: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="ガイドの目次">
+  <div class="topnav-inner">
+    <span class="topnav-title">003 見積・受注管理 ／ 学習ガイド</span>
+    <div class="topnav-links">
+      <a href="#setup">始める前に</a>
+      <a href="#route">ルート</a>
+      <a href="#sample">サンプル</a>
+      <a href="#step0" class="done" title="ステップ0は完了">0</a>
+      <a href="#step1" class="done" title="ステップ1は完了">1</a>
+      <a href="#step2" class="done" title="ステップ2は完了">2</a>
+      <a href="#step3" class="done" title="ステップ3は完了">3</a>
+      <a href="#step4" class="done" title="ステップ4は完了">4</a>
+      <a href="#step5" class="done" title="ステップ5は完了">5</a>
+      <a href="#step6" class="done" title="ステップ6は完了">6</a>
+      <a href="#step7" class="done" title="ステップ7は完了">7</a>
+      <a href="#step8" class="done" title="ステップ8は完了">8</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">LEARNING GUIDE ／ 003 QUOTATION &amp; ORDER</span>
+    <h1>見積・受注 学習ガイド</h1>
+    <p>003（見積・受注管理）の画面を実際に動かしながら、販売管理の業務と設計の「なぜ」を理解するための手引き。テストケースを学習の順に並べ直し、各ステップに<strong>業務上の意味</strong>と<strong>操作の前に考える問い</strong>を添えた。合否の判定には使わない（判定はテストケースで行う）。</p>
+    <div class="pills">
+      <span class="pill"><b>9</b>ステップ</span>
+      <span class="pill">サンプルデータの基準日 <b>2026/10/13</b></span>
+      <span class="pill">期限内の見積の有効期限 <b>2027/03/31</b></span>
+      <span class="pill">進み具合 <b>ステップ0〜8 すべて完了</b>（2026/11/15）</span>
+    </div>
+  </header>
+
+  <section id="howto">
+    <h2>この資料の使い方</h2>
+    <div class="grid">
+      <div class="card howto"><span class="n">01</span><h3>問いを考える</h3><p>各ステップの「考える問い」を、<strong>画面を触る前に</strong>自分なりに答えてみる。答えは問いを押すと開く。</p></div>
+      <div class="card howto"><span class="n">02</span><h3>動かして確かめる</h3><p>「体験するケース」の<strong>やること</strong>に沿ってサンプルの伝票を開いて操作し、<strong>見るところ</strong>に注目する。各ケースの「詳しい手順」を開くと、操作と、その操作のあとに確かめることが順に書いてある。</p></div>
+      <div class="card howto"><span class="n">03</span><h3>意味と結びつける</h3><p>「業務上の意味」を読み、見た動きが<strong>どの業務上の理由から来ているか</strong>を学習資料と結びつける。</p></div>
+    </div>
+
+    <h3>一緒に見る資料</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>資料</th><th>ファイル（このフォルダからの位置）</th><th>使いどころ</th></tr></thead>
+        <tbody>
+          <tr><td>テストケース</td><td><a href="changes/001_20261004/001_7_dusk_testcase_003_quotation_order.md"><code>changes/001_20261004/001_7_dusk_testcase_003_quotation_order.md</code></a></td><td>各ケースの操作手順と期待結果。このガイドではケース番号（A-1 など）で参照する。検証用データ（ZZ の印付き）の名前で書いてあるので、このガイドのサンプルに読み替える</td></tr>
+          <tr><td>パターン定義書</td><td><a href="changes/001_20261004/001_8_pattern_003_quotation_order.md"><code>changes/001_20261004/001_8_pattern_003_quotation_order.md</code></a></td><td>動作確認（テストケース）用の検証データの説明。学習では使わない</td></tr>
+          <tr><td>仕様書の総覧</td><td><a href="design.html"><code>design.html</code></a></td><td>付録「決定の記録（D1〜D13）」に、このガイドで引用する設計判断の理由と却下した案がある</td></tr>
+          <tr><td>学習ロードマップ</td><td><a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/sales_management_roadmap.html"><code>販売管理2/sales_management_roadmap.html</code></a></td><td>各ステップの「学習資料」のテーマの資料がある</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>始める前に</h2>
+    <ol class="card list">
+      <li><strong>まっさらな状態から始める</strong>：プロジェクトのフォルダで、次の2つを順に実行する（今のデータはすべて消えて作り直される）。<br><code>php artisan migrate:fresh --seed</code>（全テーブルを作り直し、会社・管理者・ロール・権限を入れる）<br><code>php artisan db:seed --class=DevSampleDataSeeder</code>（得意先・商品・価格・在庫・担当者と、見積・受注のサンプルを入れる）</li>
+      <li>途中からやり直したいときも、同じ2つを実行する（自分で作った伝票も消えて、サンプルの状態に戻る）。</li>
+      <li>初期管理者（<code>admin@example.com</code> ／ <code>password</code>）でログインする。</li>
+      <li>見積・受注の『担当者』は、営業の <strong>山田 太郎</strong>（本社）か <strong>佐藤 花子</strong>（大阪支店）を選ぶ。</li>
+      <li>『得意先』と明細の『商品』は、<strong>コードか名称の一部を入力すると候補が出る</strong>ので、候補から選ぶ（例：得意先に <code>C0001</code> と入力して Enter）。</li>
+      <li>サンプルの伝票は、<strong>2026/10/13 を「現在」とした決まった日付</strong>（2026年7月〜10月）で作られる。いつ入れ直しても、<strong>伝票番号と日付は毎回同じ</strong>。このガイドでは伝票番号で伝票を指すので、見積一覧・受注一覧の『見積番号』『受注番号』に番号を入れて探す。</li>
+      <li>受注へ変換などに使う「期限内」の見積は、有効期限を <strong>2027/03/31</strong> にしてある。この日を過ぎると期限切れになり、変換を試すケースができなくなる。</li>
+    </ol>
+  </section>
+
+  <section id="route">
+    <h2>学習ルート</h2>
+    <p class="lead">上から順に進める。ステップ1が最も大事で、ここで「見積 → 受注」の流れをつかむと、後のステップの意味が分かりやすくなる。</p>
+    <div class="route">
+      <a href="#step0"><span class="s">STEP 0</span><span class="t">まず通しで触る</span><span class="c">サンプルのアルファ商事</span></a>
+      <a href="#step1"><span class="s">STEP 1</span><span class="t">業務フロー（契約の流れ）</span><span class="c">A-1 A-2 A-3 A-4 A-5</span></a>
+      <a href="#step2"><span class="s">STEP 2</span><span class="t">金額計算</span><span class="c">A-6 A-7 A-8</span></a>
+      <a href="#step3"><span class="s">STEP 3</span><span class="t">ステータスと排他制御</span><span class="c">A-9 A-10 A-13</span></a>
+      <a href="#step4"><span class="s">STEP 4</span><span class="t">画面の表示制御と明細</span><span class="c">A-14 A-15 A-16 A-17 A-18</span></a>
+      <a href="#step5"><span class="s">STEP 5</span><span class="t">検索</span><span class="c">A-19 A-20 A-21</span></a>
+      <a href="#step6"><span class="s">STEP 6</span><span class="t">トランザクション</span><span class="c">A-22 A-23</span></a>
+      <a href="#step7"><span class="s">STEP 7</span><span class="t">マスタとの関係</span><span class="c">A-25 A-26</span></a>
+      <a href="#step8"><span class="s">STEP 8</span><span class="t">次の機能へのつながり</span><span class="c">読むだけ</span></a>
+    </div>
+
+    <h3>学習では飛ばしてよいケース</h3>
+    <p class="lead">次のケースは「壊れていないか」を確かめるための確認で、業務の理解にはあまり役立たない。動作確認として実施する場合はテストケースに沿って別に行う。</p>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>ケース</th><th>内容</th><th>飛ばしてよい理由</th></tr></thead>
+        <tbody>
+          <tr><td><code>A-11</code> <span class="tag tag-opt">任意</span></td><td>許されない遷移を直接送信する</td><td>ブラウザのコンソールから送信を組み立てる技術的な確認。「画面にボタンが無くてもサーバー側で拒否する」という考え方だけ押さえれば十分（ステップ4で扱う）</td></tr>
+          <tr><td><code>A-12</code> <span class="tag tag-opt">任意</span></td><td>伝票番号の採番</td><td>操作は単純。番号の形を決めた理由（ステップ5の問い）を読むほうが学びが大きい</td></tr>
+          <tr><td><code>A-24</code> <span class="tag tag-skip">飛ばす</span></td><td>DBトリガーで変換を失敗させる</td><td>DBに一時的な仕掛けを入れる検証専用の手順。巻き戻りの考え方は A-23 で体験できる（行う場合は、パターン定義書の検証用データが必要）</td></tr>
+          <tr><td><code>B-1〜B-12</code> <span class="tag tag-skip">飛ばす</span></td><td>既存画面の検索・削除拒否・既存の自動テスト</td><td>003（見積・受注）の改修で既存機能が壊れていないかの確認（リグレッション）。考え方は学習資料「保守・改修のコツ」で学ぶ（行う場合は、パターン定義書の検証用データが必要）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sample">
+    <h2>サンプルデータの中身</h2>
+    <p class="lead">実際の取引を想定した名前のデータで、各ステップで必要な性質を持たせてある。</p>
+
+    <h3>得意先</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>コード・名称</th><th>特徴</th><th>主に使うステップ</th></tr></thead>
+        <tbody>
+          <tr><td><code>C0001</code> 株式会社アルファ商事</td><td>端数処理は四捨五入。与信限度額500万円。納品先2件（本社・大阪支店）。得意先別の価格あり</td><td>0・2・3・4・7</td></tr>
+          <tr><td><code>C0002</code> ベータ流通株式会社</td><td>端数処理は切り捨て。与信限度額300万円。納品先2件（東日本・西日本センター）</td><td>1・2・4・6</td></tr>
+          <tr><td><code>C0003</code> ガンマ物産株式会社</td><td>与信限度額200万円。限度額を超えて確定した大口の受注がある</td><td>3・4・5・7</td></tr>
+          <tr><td><code>C0004</code> デルタ販売株式会社</td><td>無効（新しい伝票では選べない）</td><td>—</td></tr>
+          <tr><td><code>C0005</code> イプシロン商会</td><td>与信限度額なし。伝票が1件も無い</td><td>7</td></tr>
+          <tr><td><code>C0006</code> ゼータ商事株式会社</td><td>グループ会社。原価に近い個別価格がある</td><td>4・6</td></tr>
+          <tr><td><code>C0007</code> イータ工業株式会社</td><td>端数処理は切り上げ。与信限度額20万円。伝票が1件も無い</td><td>1・2</td></tr>
+          <tr><td><code>C0008</code> シータ商店</td><td>与信限度額10万円。提示済の見積が1件だけある</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>商品（見積・受注でよく使うもの）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>コード・名称</th><th>単位</th><th>税区分</th><th>備考</th></tr></thead>
+        <tbody>
+          <tr><td><code>P0001</code> ボールペン（黒）</td><td>本</td><td>標準税率</td><td>アルファ商事は得意先別の価格（期間で切り替わる）</td></tr>
+          <tr><td><code>P0003</code> コピー用紙</td><td>箱</td><td>標準税率</td><td>アルファ商事・ベータ流通は得意先別の価格</td></tr>
+          <tr><td><code>P0004</code> クリアファイル</td><td>枚</td><td>標準税率</td><td>全得意先共通の価格に、9月だけのキャンペーン価格がある。価格は「76円（1/1〜8/31）→ 60円（9/1〜9/30）→ 76円（10/1〜）」の3行で表す（適用終了日は、1つ新しい行の適用開始日の前日に自動で決まる。2026-11-07 ユーザー判断）</td></tr>
+          <tr><td><code>P0005</code> デスクチェア／<code>P0006</code> 事務机</td><td>脚／台</td><td>標準税率</td><td>金額の大きい商品</td></tr>
+          <tr><td><code>P0007</code> ミネラルウォーター</td><td>箱</td><td>軽減税率</td><td></td></tr>
+          <tr><td><code>P0011</code> コーヒー豆（量り売り）</td><td>kg</td><td>軽減税率</td><td>数量に小数（1.5kg など）を入れる</td></tr>
+          <tr><td><code>P0009</code> 蛍光ペン</td><td>本</td><td>標準税率</td><td>販売終了（無効）。伝票が1件も無い</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>このガイドで開く伝票</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>伝票番号</th><th>得意先</th><th>状態</th><th>日付</th><th>使うケース</th></tr></thead>
+        <tbody>
+          <tr><td><code>Q2026080010</code></td><td>ガンマ物産</td><td>提示済（期限切れ）</td><td>見積日 2026/08/29・有効期限 2026/09/28</td><td>A-14・A-19</td></tr>
+          <tr><td><code>Q2026090001</code></td><td>アルファ商事</td><td>受注確定（受注 <code>SO2026090001</code> へ変換。大阪支店へ納品）</td><td>見積日 2026/09/03</td><td>A-1・A-14・A-18</td></tr>
+          <tr><td><code>Q2026090002</code></td><td>ゼータ商事</td><td>失注（理由「価格」）</td><td>見積日 2026/09/13</td><td>A-14・A-17</td></tr>
+          <tr><td><code>Q2026090003</code></td><td>ベータ流通</td><td>失注（理由「その他」と補足）</td><td>見積日 2026/09/23</td><td>A-3 の参考</td></tr>
+          <tr><td><code>Q2026100001</code></td><td>ベータ流通</td><td>提示済（期限内）</td><td>見積日 2026/10/01</td><td>A-3・A-23</td></tr>
+          <tr><td><code>Q2026100002</code></td><td>アルファ商事</td><td>作成中（一度提示して戻した。第1版）</td><td>見積日 2026/10/03</td><td>A-9</td></tr>
+          <tr><td><code>Q2026100003</code></td><td>ゼータ商事</td><td>提示済（期限内）</td><td>見積日 2026/10/05</td><td>A-14・A-22</td></tr>
+          <tr><td><code>Q2026100004</code></td><td>ガンマ物産</td><td>作成中</td><td>見積日 2026/10/10</td><td>A-13・A-14・A-18</td></tr>
+          <tr><td><code>Q2026100005</code></td><td>アルファ商事</td><td>作成中（明細3行）</td><td>見積日 2026/10/11</td><td>A-8・A-16</td></tr>
+          <tr><td><code>Q2026100006</code></td><td>シータ商店</td><td>提示済（税込100,320円）</td><td>見積日 2026/10/12</td><td>A-4</td></tr>
+          <tr><td><code>SO2026090002</code></td><td>ベータ流通</td><td>キャンセル</td><td>受注日 2026/09/25</td><td>A-15</td></tr>
+          <tr><td><code>SO2026090003</code></td><td>ベータ流通</td><td>受注確定（西日本センターへ納品）</td><td>受注日 2026/09/29</td><td>A-15</td></tr>
+          <tr><td><code>SO2026100001</code></td><td>ガンマ物産</td><td>受注確定（与信限度額を340,800円超過）</td><td>受注日 2026/10/07</td><td>A-20・A-25</td></tr>
+          <tr><td><code>SO2026100002</code></td><td>アルファ商事</td><td>作成中</td><td>受注日 2026/10/12</td><td>A-10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">このほかに、2026年7〜8月の見積（受注確定・失注・期限切れ・作成中）と、そこから変換した受注が20件ほどある。一覧の検索とページ送り（ステップ5）で使う。</p>
+  </section>
+
+  <!-- ステップ0 -->
+  <section id="step0">
+    <div class="sec-head"><span class="sec-num">00</span><h2>まず通しで触る</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <p class="lead">細かいケースに入る前に、<strong>サンプルの株式会社アルファ商事</strong>を使って、見積を出してから受注を確定するまでを1回通す。実際の取引の場面を想像しながら操作する。</p>
+
+    <h3>場面</h3>
+    <p class="card" style="margin:0;padding:20px 24px;color:var(--text)">株式会社アルファ商事から「ボールペン（黒）100本、コピー用紙5箱、ミネラルウォーター10箱の見積がほしい。大阪支店に届けてほしい」と依頼があった。</p>
+
+    <h3>操作</h3>
+    <ol class="card list">
+      <li>見積一覧 →「＋ 新規作成」。『得意先』に <code>C0001</code> と入力して「株式会社アルファ商事」を選ぶ。『担当者』は 山田 太郎。</li>
+      <li>明細に <code>P0001</code>（ボールペン（黒））を選び数量100。「行を追加」して <code>P0003</code>（コピー用紙）を数量5、もう1行 <code>P0007</code>（ミネラルウォーター）を数量10。</li>
+      <li><strong>単価が自動で入るのを見る</strong>（下の問い1）。入力中から、明細の右下に税抜合計・消費税額・税込合計が出る。保存して、見積詳細の金額を見る。</li>
+      <li>見積詳細で「提示」を押して確認で OK。続けて「受注へ変換」を押す。変換画面で『納期』を入れ、『納品先』を「株式会社アルファ商事 大阪支店」に変えて「受注を作成する」（確認で OK）。</li>
+      <li>受注詳細で「受注確定」。ステータス履歴を見る。受注詳細の「変換元の見積」から見積へ戻り、見積が「受注確定」になっていることを見る。</li>
+    </ol>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>ボールペン（黒）の単価に 95円 が入った。商品マスタの標準単価は 120円 なのに、なぜ？</span></summary>
+        <div class="answer">
+          <p>単価は<strong>価格マスタ</strong>から、次の順で決まる。①その得意先専用の価格（優先順位が高い）→ ②全得意先共通の価格 → ③どちらも無ければ商品マスタの標準単価。</p>
+          <p>アルファ商事にはボールペン（黒）の個別価格が2件ある（2026/04/01〜2026/08/31 の108円と、2026/09/01〜 の95円）。単価は<strong>見積日に有効な価格</strong>から選ばれるので、今日なら95円、見積日を2026/05/01にすれば108円になる。値上げ・値下げのたびに価格を上書きせず、<strong>期間を区切って新しい価格を足していく</strong>ことで、過去の見積がいくらだったかも辿れる。</p>
+          <p>全得意先共通の114円は、個別価格があるため使われない。同じ商品でも<strong>取引先ごとに値段が違う</strong>のが販売管理の普通の姿（学習資料「マスタとは何か」の価格マスタ）。価格マスタの一覧には得意先ごとに今日の単価（95円）だけが表示され、108円は95円の価格の詳細画面にある「この得意先・商品の価格」で確かめられる。</p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>保存後の金額を計算してみよう。税抜合計・消費税額・税込合計はいくらになる？<span class="hint">ミネラルウォーターは軽減税率</span></span></summary>
+        <div class="answer">
+          <p>ボールペン 95×100＝9,500、コピー用紙 2,880×5＝14,400、ミネラルウォーター 2,280×10＝22,800。</p>
+          <p>標準税率（10%）の対象は 9,500＋14,400＝23,900 → 消費税 2,390。軽減税率（8%）の対象は 22,800 → 消費税 1,824。</p>
+          <p><strong>税抜合計 46,700／消費税額 4,214／税込合計 50,914</strong>。消費税は<strong>税率ごとに合計してから</strong>計算している（ステップ2で詳しく扱う）。</p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>受注を確定した後で、この見積や受注を「削除」しようとするとどうなる？ なぜ？</span></summary>
+        <div class="answer">
+          <p>受注へ変換した見積には削除ボタンが出ない（受注から参照されているため）。受注確定した受注も削除できず、取り消すなら「キャンセル」になる。</p>
+          <p>確定した契約は「無かったこと」にせず、<strong>取り消したという事実を残す</strong>のが販売管理の考え方（学習資料「基本業務フロー」の Key Points「契約と実績を分けて考える」）。このステップで作った伝票は、そのまま残しておいてよい。やり直したいときは「始める前に」の2つのコマンドで、サンプルの状態に戻せる。</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ステップ1 -->
+  <section id="step1">
+    <div class="sec-head"><span class="sec-num">01</span><h2>業務フロー（契約の流れ）</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>基本業務フロー（Step 01 見積・Step 02 受注・Key Points）</span>
+
+    <h3>全体の流れ</h3>
+    <p class="lead">003（見積・受注）が担当するのは、販売の流れのうち「契約」の側（見積と受注）。出荷・請求・入金は後続の機能が担当する。</p>
+    <figure class="card diagram">
+      <pre class="mermaid">
+flowchart LR
+  D(["見積なしの注文<br/>（直接受注）"]) -.-> O
+  subgraph G003 ["003 が担当（契約）"]
+    direction LR
+    Q["見積<br/>（提案）"] -- 受注へ変換 --> O["受注<br/>（契約）"]
+  end
+  O --> S["出荷<br/>004"] --> I["請求<br/>005"] --> P["入金<br/>005"]
+  classDef future fill:#F4F5F2,stroke:#9AA1AB,stroke-dasharray:4 3,color:#4E5560
+  class S,I,P future
+      </pre>
+      <figcaption>点線の枠は後続の機能（004 出荷・005 請求と入金）が担当する部分。見積は必須ではなく、見積なしで直接受注することもできる。</figcaption>
+    </figure>
+
+    <h3>見積のステータス</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "作成中" as draft
+  state "提示済" as presented
+  state "受注確定" as ordered
+  state "失注" as lost
+  [*] --> draft: 新規作成・複製
+  draft --> presented: 提示（第N版・提示日を記録）
+  presented --> draft: 作成中へ戻す
+  presented --> ordered: 受注へ変換（期限内）
+  presented --> lost: 失注（理由を記録）
+  lost --> presented: 失注を取り消す
+  ordered --> [*]
+      </pre>
+      <figcaption>受注確定になった見積はそれ以上動かない（受注から参照されるため、編集も削除もできない）。</figcaption>
+    </figure>
+
+    <h3>受注のステータス</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "作成中" as draft
+  state "受注確定" as confirmed
+  state "キャンセル" as cancelled
+  state "引当済（004）" as allocated
+  state "一部出荷・出荷完了（004）" as shipped
+  [*] --> draft: 新規作成・見積から変換
+  draft --> confirmed: 受注確定（与信チェック）
+  confirmed --> draft: 作成中へ戻す
+  draft --> cancelled: キャンセル
+  confirmed --> cancelled: キャンセル
+  confirmed --> allocated: 在庫引当
+  allocated --> shipped: 出荷
+  cancelled --> [*]
+  classDef future fill:#F4F5F2,stroke:#9AA1AB,stroke-dasharray:4 3,color:#4E5560
+  class allocated,shipped future
+      </pre>
+      <figcaption>点線の状態は004（出荷）が担当する。キャンセルは取り消せない（成立した契約を取り消した事実として残す）。変更のたびに履歴へ1行ずつ追記される。</figcaption>
+    </figure>
+    <p class="note">図が表示されず記号の並んだ文字だけが見える場合は、インターネット接続を確認する（図の描画に外部のライブラリ Mermaid を読み込んでいる）。</p>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>見積と受注は別の伝票。</strong>見積は「この条件でいかがですか」という提案で、断られる（失注する）こともある。受注は合意した契約で、出荷・請求の起点になる。<strong>見積は必須ではない</strong>（継続取引では見積なしで受注することも多い）ため、見積を経ない直接受注もできる。<span class="ref">S5</span></li>
+      <li><strong>提示したら、提示日と版数を記録する。</strong>「提示した見積のうち何%が受注になったか」「提示から受注までどれくらいかかったか」を後で分析するため。履歴は後から遡って作れないので、伝票を作り始める段階から記録する。<span class="ref">D6・D7</span></li>
+      <li><strong>失注には理由を残す。</strong>「価格で負けたのか、納期で負けたのか」は営業の改善に直結する。「その他」を選んだら補足が必須なのは、集計したときに「その他」の中身が分からなくなるのを防ぐため。失注にできるのは<strong>提示済の見積だけ</strong>で、提示する前に社内で取りやめた作成中の見積は削除する（失注の分析を、得意先に提示した見積だけで数えるため）。<span class="ref">D6</span></li>
+      <li><strong>受注に納期と納品先を持つ。</strong>どちらも受注した時点で得意先と合意する事項。004の出荷は、受注の納品先を初期値として引き継ぐ。<span class="ref">D3</span></li>
+      <li><strong>与信限度額を超えても止めずに警告し、超過額を記録する。</strong>大口顧客の一時的な超過など、営業判断で通すことは日常的にある。一律に止めると、現場が限度額を一時的に引き上げる抜け道を使い始め、かえって実態が見えなくなる。代わりに「いくら超えて確定したか」を残し、後から一覧で抽出できるようにする。<span class="ref">D8</span></li>
+      <li><strong>確定した受注を直したいときは「作成中へ戻す」を経由する。</strong>確定のまま直接編集できると、誰がいつ変えたかが残らないうえ、「100本で確定してから200本に書き換える」と与信チェックを一度も通らずに済んでしまう。差し戻し方式なら、差し戻しと再確定が履歴に残り、再確定のときに与信も判定し直される。<span class="ref">D12</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>与信限度額を超えた受注が、警告だけで登録できてしまった。これは不具合？</span></summary>
+        <div class="answer"><p>不具合ではなく仕様（D8）。止めない代わりに、受注に超過額が記録され、受注詳細に「与信限度額を◯円超過した状態で確定されています」と表示され、受注一覧の「与信超過のみ」で抽出できる。「止める」のではなく「見える化する」という統制の考え方。なお003（見積・受注）の与信使用額は「確定済み〜出荷中の受注の税込合計」で計算する暫定のもので、005（請求・入金）で売掛金残高をもとにした計算へ差し替える。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>受注を確定した後、得意先から「数量を増やしたい」と連絡が来た。どう操作し、何が記録に残る？</span></summary>
+        <div class="answer"><p>受注詳細で「作成中へ戻す」→「編集」で数量を変えて保存 →「受注確定」。ステータス履歴に「受注確定→作成中」「作成中→受注確定」の2行が追加される。再確定のときに変更後の金額で与信チェックが走るので、増やした結果限度額を超えれば警告が出る（A-5 で体験する）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>見積の失注は取り消せるのに、受注のキャンセルは取り消せない。なぜ違う？</span></summary>
+        <div class="answer"><p>見積の失注は「提案が通らなかった」という営業上の記録で、得意先が考え直して話が戻ることがある（失注→提示済）。受注のキャンセルは「成立した契約を取り消した」という事実で、取り消しを取り消すと契約の記録が分かりにくくなる。改めて取引するなら新しい受注を作る。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-1</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">見積の作成から受注の確定までを通しで行う</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ステップ0で通した（見積作成 → 提示 → 受注へ変換 → 受注確定）。過去の例として、受注確定の見積 <code>Q2026090001</code>（アルファ商事・見積日 2026/09/03）と、そこから変換した受注 <code>SO2026090001</code> も開いてみる</p>
+          <p><span class="lbl">見るところ</span>提示で「第1版」と提示日が付く。変換で受注は「作成中」として作られ、見積が「受注確定」になる。受注の金額と明細が見積と1円も違わない（提示した額で契約が成立するので、単価を取り直さない）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026090001</code> と入れて「検索」を押す。</li>
+            <li>一覧に出た見積（アルファ商事・見積日 2026/09/03・受注確定）の「詳細」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ステータスは「受注確定」。提示日と提示版数「第1版」が表示されている。編集・削除・受注へ変換のボタンは無く、「複製」だけがある。</p></div>
+            </li>
+            <li>見積詳細の下にある「この見積から作成された受注」の受注番号（<code>SO2026090001</code>）を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>納品先が「株式会社アルファ商事 大阪支店」。ステータス履歴が2行（変更前が空欄 → 作成中、作成中 → 受注確定）。</p></div>
+            </li>
+            <li>受注詳細の「変換元の見積」の見積番号を押して、見積詳細へ戻る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>見積と受注の明細（商品・数量・単価・金額）と、税抜合計・消費税額・税込合計が1円も違わない。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-2</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">見積を経ない直接受注を登録する</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注一覧 →「＋ 新規作成」。得意先にシータ商店を選んでから、ベータ流通に変えて保存する</p>
+          <p><span class="lbl">見るところ</span>シータ商店を選ぶと、与信限度額100,000円と現在の使用額が表示される。ベータ流通に変えると、納品先の選択肢が東日本・西日本センターに入れ替わる。明細に「出荷済数」「請求済数」の列がある（004 の出荷・005 の請求で値が入る）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で「＋ 新規作成」を押す。『受注日』には今日が入っている。</li>
+            <li>『得意先』に <code>C0008</code> と入力して「シータ商店」を選ぶ。明細の上に「与信」の欄が出るのを見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>与信の欄に「限度額 100,000 円」「現在の使用額 0 円」「残り 100,000 円」と出る。</p></div>
+            </li>
+            <li>『得意先』を <code>C0002</code>「ベータ流通株式会社」に変える。『納品先』の選択肢を開いて見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>与信の欄がベータ流通の値（限度額 3,000,000 円）に変わる。</p><p>『納品先』の選択肢が「ベータ流通 東日本センター（既定）」「ベータ流通 西日本センター」に入れ替わり、既定の東日本センターが選ばれる。</p></div>
+            </li>
+            <li>『納期』に今日から7日後、『担当者』に「佐藤 花子」を選ぶ。</li>
+            <li>明細の『商品』に <code>P0003</code>「コピー用紙」を選び、単価が入るのを待って『受注数』を 10 にする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価に 2,944 円（ベータ流通向けの得意先別の価格）が自動で入る。</p></div>
+            </li>
+            <li>「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注を登録しました。」と出て、ステータスは「作成中」。税抜合計 29,440 円・消費税額 2,944 円・税込合計 32,384 円。</p><p>明細の見出しに「出荷済数」「請求済数」があり、どちらも 0（004 の出荷・005 の請求で値が入る）。</p><p>ステータス履歴が1行だけ（変更前が空欄 → 作成中）。「変換元の見積」の欄は出ない（見積を経ていないため）。</p></div>
+            </li>
+          </ol>
+          <p class="note">この受注は、ステップ4の A-15（作成中の受注のボタン）と A-18（作成中の受注の削除）で使う。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-3</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">失注を登録し、取り消す</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ベータ流通の提示済の見積 <code>Q2026100001</code>（見積日 2026/10/01）で「失注」→ 理由「その他」・補足を空のまま登録 → 補足を入れて登録 →「失注を取り消す」</p>
+          <p><span class="lbl">見るところ</span>「その他」で補足を空にすると登録できず、入力欄が開いたまま戻ってエラーが出る。取り消すと理由と補足が消える</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026100001</code> と入れて検索する。</li>
+            <li>一覧に出た見積（ベータ流通・見積日 2026/10/01・提示済・有効期限 2027/03/31）の「詳細」を押す。</li>
+            <li>「失注」を押す。開いた入力欄で『失注理由』に「その他」を選び、『失注理由の補足』は空のまま「失注として登録」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>登録されず、見積は「提示済」のまま。画面の上部に「入力内容を確認してください。」と出て、「失注の登録」の枠が開いた状態で戻る。</p><p>失注理由は「その他」が選ばれたままで、補足の欄の下に「失注理由がその他の場合、失注理由の補足は必須項目です。」が出る。</p></div>
+            </li>
+            <li>開いたままの入力欄で、補足に「競合他社の提案に決まったため」と入れて「失注として登録」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「失注にしました。」と出て、ステータスが「失注」。失注理由「その他」と補足が表示される。</p></div>
+            </li>
+            <li>「失注を取り消す」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「失注を取り消しました。」と出て、ステータスが「提示済」に戻る。失注理由と補足の欄は消える。提示版数「第1版」と提示日はそのまま。</p></div>
+            </li>
+            <li>参考に、失注の見積 <code>Q2026090003</code>（ベータ流通・見積日 2026/09/23・理由「その他」）も開いてみる。失注は既定の検索条件から外れているので、『見積番号』に番号を入れたうえで、『ステータス』の「失注」にもチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>提示してから失注にした見積なので、提示日（2026/09/24）と提示版数「第1版」が表示される。失注理由の補足に、失注した事情が残っている。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-4</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">与信限度額を超える見積を受注へ変換する</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>シータ商店の提示済の見積 <code>Q2026100006</code>（税込100,320円）を受注へ変換し、受注確定する</p>
+          <p><span class="lbl">見るところ</span>変換画面の「与信の状況」に、与信限度額100,000円・超過額320円の警告。登録は止まらない。受注詳細に超過額が表示され、受注一覧の「与信超過のみ」で抽出できる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026100006</code> と入れて検索し、「詳細」を押す（シータ商店・見積日 2026/10/12・事務机3台・税込100,320円）。</li>
+            <li>「受注へ変換」を押す。変換画面の「与信の状況」を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「与信の状況」に、与信限度額 100,000 円・現在の使用額 0 円・今回の受注額 100,320 円・超過額 320 円が出て、枠が警告色になっている。</p></div>
+            </li>
+            <li>『納期』に今日から7日後を入れ（『納品先』は「指定しない」のまま。シータ商店は納品先を登録していない）、「受注を作成する」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>止められずに受注が作られる。「見積から受注を作成しました。」と、「与信限度額を超過します。与信限度額 100,000円 ／ 現在の使用額 0円 ／ 今回の受注額 100,320円 ／ 超過額 320円。登録は可能ですが、超過額が受注に記録されます。」の警告が出る。受注のステータスは「作成中」、見積は「受注確定」になる。</p><p>受注詳細の上に「この受注は与信限度額を 320 円 超過した状態で確定されています。」と出る（変換の時点で超過額が記録されるため、確定前の作成中でもこの表示が出る）。</p></div>
+            </li>
+            <li>作成された受注の詳細で「受注確定」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注確定しました。」と同じ警告が出る。確定のときにも与信をもう一度判定している。</p></div>
+            </li>
+            <li>受注一覧で『与信超過のみ』にチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>シータ商店の受注に「超過 320 円」のバッジが付いて出る。ガンマ物産の大口の受注 <code>SO2026100001</code>（超過 340,800 円）も一緒に出る。超過していない受注は出ない。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-5</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">受注を差し戻して数量を増やし、再確定する</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>イータ工業の直接受注を作る（デスクチェア5脚・税込94,050円）→ 受注確定 → 作成中へ戻す → 数量を12脚にして再確定</p>
+          <p><span class="lbl">見るところ</span>1回目は限度額（200,000円）内で警告なし。2回目は変更後の金額（税込225,720円）で判定し直され、超過額25,720円が記録される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で「＋ 新規作成」を押し、『得意先』に <code>C0007</code>「イータ工業株式会社」を選ぶ。
+              <div class="check"><span class="check-lbl">確かめる</span><p>与信の欄に「限度額 200,000 円」「現在の使用額 0 円」が出る。</p></div>
+            </li>
+            <li>『納期』に今日から14日後、『担当者』に「山田 太郎」を選ぶ（『納品先』には「イータ工業 本社工場（既定）」が自動で入る）。</li>
+            <li>明細の『商品』に <code>P0005</code>「デスクチェア」を選び、『受注数』を 5 にして保存する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価は 17,100 円。入力中から、明細の右下に税抜合計 85,500 円・消費税額 8,550 円・税込合計 94,050 円が出て、与信の欄は「残り 105,950 円」になる（入力中の金額は、保存したときと同じ計算でサーバーが試算している）。保存後の税込合計も 94,050 円。</p></div>
+            </li>
+            <li>受注詳細で「受注確定」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注確定しました。」だけが出て、与信の警告は出ない（94,050円は限度額の範囲内）。</p></div>
+            </li>
+            <li>「作成中へ戻す」を押す。続けて「編集」を押し、『受注数』を 12 にして保存する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>編集画面で受注数を12にすると、税込合計が 225,720 円になり、与信の欄が「超過 25,720 円」になって「与信限度額を超えています」と出る。保存後の税込合計も 225,720 円。</p></div>
+            </li>
+            <li>もう一度「受注確定」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「与信限度額 200,000円 ／ 現在の使用額 0円 ／ 今回の受注額 225,720円 ／ 超過額 25,720円」の警告が出て、受注詳細に「この受注は与信限度額を 25,720 円 超過した状態で確定されています。」と出る。<strong>変更後の金額で判定し直されている</strong>。</p><p>ステータス履歴が4行（空欄 → 作成中、作成中 → 受注確定、受注確定 → 作成中、作成中 → 受注確定）で、新しい順に並ぶ。</p></div>
+            </li>
+          </ol>
+          <p class="note"><strong>入力中の表示と、確定のときの判定は同じ金額</strong>：入力フォームの与信の欄は、サーバーが保存のときと同じ計算で出した<strong>税込合計</strong>で「残り／超過」を表示する。確定のときに記録される超過額も税込で計算するので、入力中の「超過 25,720 円」と確定後の「超過額 25,720円」は一致する。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ2 -->
+  <section id="step2">
+    <div class="sec-head"><span class="sec-num">02</span><h2>金額計算</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>金額計算ロジック（計算順序・税率混在・値引き・端数処理）</span>
+
+    <h3>計算の順序</h3>
+    <ol class="card calc">
+      <li><span class="n">①</span><span>行金額 ＝ 数量 × 単価 ＋ 行値引き（行値引きはマイナスで入れる。得意先の端数処理方式で円単位へ丸める。単価は小数2桁まで持てる）</span></li>
+      <li><span class="n">②</span><span>税区分・税率ごとに商品の行金額を合計し、値引き行の合計を税率ごとの金額比で按分して差し引く（備考行は対象外）</span></li>
+      <li><span class="n">③</span><span>税率ごとの合計に対して、消費税を1回だけ計算</span></li>
+      <li><span class="n">④</span><span>その消費税に、得意先の端数処理方式を1回だけ適用（円未満）</span></li>
+      <li><span class="n">⑤</span><span>税抜合計・消費税額・税込合計の3つを保存（参照のたびに計算し直さない）</span></li>
+    </ol>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>消費税は「税率ごとに合計してから1回」計算する。</strong>適格請求書（インボイス制度）では、消費税の端数処理は1枚の請求書につき税率ごとに1回と決められている。行ごとに消費税を出して丸めてから足すと、行が多いほど誤差が積み上がる。<span class="ref">S3</span></li>
+      <li><strong>端数処理（四捨五入・切り捨て・切り上げ）は得意先ごとに持つ。</strong>取引先との取り決めで決まるもので、相手の計算と請求額を一致させるため。<span class="ref">S3</span></li>
+      <li><strong>伝票全体の値引きは「値引き行」で入れ、税率ごとに按分する。</strong>10%と8%の商品が混ざった伝票では、値引きを税率ごとの商品の合計の比で分けてから消費税を計算する（適格請求書には、値引き後の税率ごとの対価の額を書く必要があるため）。按分で出た円未満の端数は金額の大きい税率へ寄せ、値引き行が複数あれば合計してから1回だけ按分する。入力する人がどの税率から引くかを選ぶ必要はない（2026-11-01 に値引き行の税区分を廃止）。行ごとの値引き（行値引き）は1円単位で入れる。<span class="ref">D2・D13</span></li>
+      <li><strong>明細には、商品名・単位・税区分・税率をその時点の値で保存する。</strong>商品名を改称したり税率が改定されたりしても、過去に出した見積書の内容と金額が変わらないようにするため。税区分（制度上の区分）と税率（その時点の%）は別物で、片方からもう片方を決められないので両方持つ。<span class="ref">D4</span></li>
+      <li><strong>金額は計算した結果を保存する。</strong>参照のたびに計算し直すと、端数処理の設定を変えたときに過去の伝票の金額まで変わってしまう。005の請求・006の帳票も、保存された同じ金額を使う。入力中に表示する金額も、保存のときと同じ計算でサーバーが試算している。<span class="ref">D1</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>105円の商品（標準税率）を3行に分けて入力した場合、「行ごとに消費税を切り捨てて足す」のと「合計してから切り捨てる」のとで、消費税はいくら違う？</span></summary>
+        <div class="answer"><p>行ごと：105×10%＝10.5 → 10円、これが3行で 30円。合計してから：315×10%＝31.5 → 31円。<strong>1円違う</strong>。行が100行あれば最大で数十円ずれる。003（見積・受注）は「合計してから1回」なので31円になる。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>値引き行に『税区分』が無いのに、消費税はどうやって計算する？</span></summary>
+        <div class="answer"><p>値引きを税率ごとの商品の合計の比で按分し、それぞれの税率の合計から引いてから消費税を計算する（計算順序の②）。たとえば標準税率 1,000円・軽減税率 500円 の伝票で −100円 値引きすると、金額の小さい軽減税率の分は −100×500÷1,500＝−33.3… を円単位で切り捨てて −33円、残りの −67円 が金額の大きい標準税率に入る。片方の税率から全額を引くと消費税額が変わってしまうので、どちらにも偏らない比で分ける。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>A-6 の明細の消費税を、表を見る前に自分で計算してみよう（四捨五入・切り捨て・切り上げの3つ）</span></summary>
+        <div class="answer">
+          <p>明細：クリアファイル 12枚×76円（標準）、事務机 1台×30,400円（標準）、コーヒー豆（量り売り）1.5kg×2,980円（軽減）、値引き −2,000円、備考1行。</p>
+          <p>まず値引きを按分する。商品の合計は標準税率 912＋30,400＝31,312、軽減税率 1.5×2,980＝4,470。金額の小さい軽減税率の分は −2,000×4,470÷35,782＝−249.8… → −249、残りの −1,751 が標準税率に入る。標準税率は 31,312−1,751＝29,561 → 消費税 2,956.1。軽減税率は 4,470−249＝4,221 → 消費税 337.68。</p>
+          <p>端数処理は<strong>税率ごとに1回</strong>かける。四捨五入は 2,956＋338、切り捨ては 2,956＋337、切り上げは 2,957＋338。<strong>同じ明細でも、得意先との取り決めで消費税が1円ずつ違う</strong>。</p>
+          <div class="card table-box" style="margin-top:12px">
+            <table>
+              <thead><tr><th>端数処理</th><th>税抜合計</th><th>消費税額</th><th>税込合計</th></tr></thead>
+              <tbody>
+                <tr><td>四捨五入（アルファ商事）</td><td class="num">33,782</td><td class="num">3,294</td><td class="num">37,076</td></tr>
+                <tr><td>切り捨て（ベータ流通）</td><td class="num">33,782</td><td class="num">3,293</td><td class="num">37,075</td></tr>
+                <tr><td>切り上げ（イータ工業）</td><td class="num">33,782</td><td class="num">3,295</td><td class="num">37,077</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-6</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">端数処理の違う得意先で、同じ明細を保存する</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>見積の新規作成で、上の問いの明細を入力する。得意先をアルファ商事（四捨五入）・ベータ流通（切り捨て）・イータ工業（切り上げ）にして3件保存する</p>
+          <p><span class="lbl">見るところ</span>3件で消費税額が1円ずつ違う（入力中から金額の欄に出る）。税率ごとの内訳は2行だけで、備考行の0円の行は出ない。内訳に、按分した値引き（標準税率 −1,751円・軽減税率 −249円）が添えられる。量り売りの商品は数量に小数を入れられる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧で「＋ 新規作成」を押し、『得意先』に <code>C0001</code>「株式会社アルファ商事」、『担当者』に「山田 太郎」を選ぶ。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『見積日』に今日、『有効期限』に今日から30日後が入っている。</p></div>
+            </li>
+            <li>明細1行目の『商品』に <code>P0004</code>「クリアファイル」を選び、『数量』を 12 にする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価に 76 円が入り、行の金額が 912。</p></div>
+            </li>
+            <li>「行を追加」を押し、2行目の『商品』に <code>P0006</code>「事務机」を選ぶ（数量は 1 のまま）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価に 30,400 円が入る。</p></div>
+            </li>
+            <li>3行目を追加し、『商品』に <code>P0011</code> と入力して「コーヒー豆（量り売り）」を選び、『数量』に 1.5 と入れる。名前の似た「コーヒー豆」（<code>P0008</code>・袋・2,660円）は量り売りではないので、取り違えないよう<strong>コードで選ぶ</strong>。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価 2,980 円・行の金額 4,470。税区分は「軽減税率」。量り売りの商品（商品マスタの「量り売り」がする）なので、数量に小数を入れられる。単価が 2,660 円なら、量り売りでない P0008 を選んでいる。</p></div>
+            </li>
+            <li>4行目を追加し、『区分』を「値引き」に変える。『品名』に「お付き合い値引き」、『単価』に <code>-2000</code> と入れる。
+              <div class="check"><span class="check-lbl">確かめる</span><p>値引き行には税区分の欄が無く、「按分」と表示される。行の金額は −2,000。</p></div>
+            </li>
+            <li>5行目を追加し、『区分』を「備考」に変えて、『品名』に「※納期はご相談ください」と入れる。
+              <div class="check"><span class="check-lbl">確かめる</span><p>明細の右下に、税抜合計 33,782 円・消費税額 3,294 円・税込合計 37,076 円が出る（入力中の試算）。</p><p>税率ごとの内訳は2行だけ（備考行の0円の行は出ない）。「標準税率 対象（値引き −1,751 円を含む）29,561 円 ／ 消費税 2,956 円」と「軽減税率 対象（値引き −249 円を含む）4,221 円 ／ 消費税 338 円」。値引きが税率ごとに按分されている。</p></div>
+            </li>
+            <li>「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「見積を登録しました。」と出る。税抜合計・消費税額・税込合計と内訳が、入力中に出ていた金額と同じ。</p><p>値引き行の税区分の列は「按分」。備考行は数量・単価・金額が 0 で、税区分は空。</p></div>
+            </li>
+            <li>手順1〜7を、『得意先』を <code>C0002</code>「ベータ流通株式会社」（切り捨て）にしてくり返す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>消費税額 3,293 円（標準税率 2,956 円＋軽減税率 337 円）・税込合計 37,075 円。単価・按分した値引き・税抜合計はアルファ商事と同じ。</p></div>
+            </li>
+            <li>もう一度、『得意先』を <code>C0007</code>「イータ工業株式会社」（切り上げ）にしてくり返す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>消費税額 3,295 円（標準税率 2,957 円＋軽減税率 338 円）・税込合計 37,077 円。<strong>同じ明細でも、3件で消費税額が1円ずつ違う</strong>。</p></div>
+            </li>
+          </ol>
+          <p class="note">値引きの按分は、金額の小さい軽減税率の分を円単位で切り捨てて（−2,000 × 4,470 ÷ 35,782 ＝ −249.8… → −249）、残りの −1,751 を金額の大きい標準税率に入れている。端数処理（四捨五入・切り捨て・切り上げ）が効くのは、按分のあとの税率ごとの消費税だけ。</p>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-7</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">伝票として成り立たない明細は保存できない</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>量り売りでない商品の数量に小数／備考だけ／値引きが商品より大きい／値引きの単価がプラス、で保存してみる</p>
+          <p><span class="lbl">見るところ</span>どれも保存できない。伝票として成り立たない内容を入口で止めている</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧で「＋ 新規作成」を押し、『得意先』に <code>C0001</code>「株式会社アルファ商事」、『担当者』に「山田 太郎」を選ぶ。</li>
+            <li>明細1行目の『商品』に <code>P0004</code>「クリアファイル」（量り売りでない商品）を選び、『数量』に 1.5 と入れて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>入力の時点では止まらない（数量の欄は、どの商品でも小数を入力できる）。</p><p>保存すると、その行の数量の下に「量り売りでない商品の数量は整数で入力してください。」が、ほかの入力エラーと同じ赤い文字で出て、画面の上部に「入力内容を確認してください。」と出る。保存はされない（2026-11-01 ユーザー判断。商品マスタの「量り売り」の区分で判定する）。</p></div>
+            </li>
+            <li>明細1行目の『区分』を「備考」に変え、『品名』に「テスト」と入れて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「商品の明細行が1行以上必要です。」と出て、保存されない。</p></div>
+            </li>
+            <li>1行目の『区分』を「商品」に戻し、<code>P0004</code>「クリアファイル」を選ぶ（数量 1・単価 76 円）。「行を追加」を押して2行目の『区分』を「値引き」にし、『品名』に「値引き」、『単価』に <code>-500</code> と入れて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「値引きの合計が商品の合計を超えています。伝票の税抜合計がマイナスになる内容は保存できません。」と出て、保存されない。</p></div>
+            </li>
+            <li>2行目の『単価』を <code>500</code>（プラス）に変えて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「値引き行の単価はマイナスの金額で入力してください。」と出て、保存されない。</p></div>
+            </li>
+            <li>画面を離れ、見積一覧を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>この手順で見積は1件も作られていない（新しい見積番号が増えていない）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-8</span><span class="tag tag-opt">任意</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">区分を切り替えて保存する</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事の作成中の見積 <code>Q2026100005</code>（明細3行・見積日 2026/10/11）を編集し、1行を備考に切り替えて保存</p>
+          <p><span class="lbl">見るところ</span>金額が0、税区分と税率が空になり、ヘッダの金額が残りの行だけで計算し直される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026100005</code> と入れて検索し、「詳細」を押す（アルファ商事・作成中・明細3行）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>明細は ボールペン（黒）50本×95円、コピー用紙 5箱×2,880円、ミネラルウォーター 10箱×2,280円（軽減税率）。税抜合計 41,950 円・消費税額 3,739 円・税込合計 45,689 円。</p></div>
+            </li>
+            <li>「編集」を押す。2行目（コピー用紙）の『区分』を「備考」に変え、『品名』に「※コピー用紙は別途お見積りします」と入れる。
+              <div class="check"><span class="check-lbl">確かめる</span><p>2行目の数量・単価・行値引きの欄が消え、金額が出なくなる。</p><p>明細の右下の金額が、残りの2行だけで計算し直される（税抜合計 27,550 円・消費税額 2,299 円・税込合計 29,849 円）。</p></div>
+            </li>
+            <li>「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「見積を更新しました。」と出る。2行目は区分「備考」・品名「※コピー用紙は別途お見積りします」で、数量・単価・金額は 0、単位・税区分・税率は空。</p><p>金額は入力中と同じ（税抜合計 27,550 円・消費税額 2,299 円・税込合計 29,849 円）。</p></div>
+            </li>
+          </ol>
+          <p class="note">この見積はステップ4の A-16 でも使う。A-16 では2行目を削除するので、A-8 を飛ばしても A-16 の結果は同じになる。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ3 -->
+  <section id="step3">
+    <div class="sec-head"><span class="sec-num">03</span><h2>ステータスと排他制御</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>ステータス管理（遷移ルール・楽観的ロック・業務イベント）／トランザクション管理（排他制御）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>ステータスの移り方は表で決まっている（遷移表）。</strong>画面のボタンもサーバー側の判定も同じ表を見ているので、表に無い移り方（例：作成中からいきなり出荷完了）はできない。<span class="ref">S4</span></li>
+      <li><strong>受注のステータス変更は履歴に追記していく。</strong>「いつ・誰が・何から何へ」を書き換えずに残す監査の記録。見積に履歴テーブルが無いのは、見積は契約前の提案で、内部統制上の追跡が求められるのは契約（受注）以降だから。<span class="ref">D6・D12</span></li>
+      <li><strong>同時に編集されたら、後から保存した方を止める（楽観的ロック）。</strong>伝票ごとに「版数（version）」を持ち、開いたときの版数と保存するときの版数が違えば、他の人が先に保存したと分かる。先に鍵をかける方式（悲観的ロック）は、画面を開いたまま席を外すと他の人が誰も触れなくなるため、画面で編集する業務システムでは楽観的ロックが基本。<span class="ref">S6</span></li>
+      <li><strong>楽観的ロックの版数と、見積書の「第◯版」は別の列。</strong>楽観的ロックは保存のたびに必ず上げないと競合を見逃す。一方「第◯版」は得意先に提示したときだけ上がるべき番号。1つの列で兼ねると、誤字の修正でも「第4版」になってしまうか、上げずに競合を見逃すかのどちらかになる。<span class="ref">D7</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>AさんとBさんが同じ見積を同時に開き、Aさんが数量を2に、Bさんが3にして、Aさん→Bさんの順に保存した。楽観的ロックが無かったら何が起きる？</span></summary>
+        <div class="answer"><p>Bさんの保存がAさんの変更を黙って上書きし、数量は3になる。Aさんは自分の変更が消えたことに気づかない（「後勝ち」）。楽観的ロックがあると、Bさんの保存は「他のユーザーがこの伝票を更新しました」で止まり、最新の内容を見てから直し直すことになる（A-13）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>見積を「作成中へ戻す」と、提示日と「第1版」は消える？ 残る？</span></summary>
+        <div class="answer"><p>残る。作成中へ戻すのは「提示した見積を直す」ための操作で、提示した事実は消えない。直して再提示すると「第2版」になり、提示日はその日に上書きされる（A-9）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-9</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">2回目の提示</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事の作成中の見積 <code>Q2026100002</code>（一度提示して戻したもの・見積日 2026/10/03）で「提示」を押す</p>
+          <p><span class="lbl">見るところ</span>「第2版」になり、提示日が今日に上書きされる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026100002</code> と入れて検索し、「詳細」を押す（アルファ商事・作成中・デスクチェア5脚）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>作成中でも、提示日 2026/10/03 と提示版数「第1版」が表示されている（一度提示してから作成中へ戻した見積なので、提示した事実が残っている）。</p></div>
+            </li>
+            <li>「提示」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「提示済にしました。」と出て、ステータスが「提示済」。提示版数が「<strong>第2版</strong>」になり、提示日が今日の日付に上書きされる。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-10</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">受注の遷移と履歴</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事の作成中の受注 <code>SO2026100002</code>（受注日 2026/10/12）で、受注確定 → 作成中へ戻す → 受注確定 → キャンセル</p>
+          <p><span class="lbl">見るところ</span>操作のたびに履歴が1行ずつ増え、最初の行は書き換わらない。新しい順に並ぶ</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧の『受注番号』に <code>SO2026100002</code> と入れて検索し、「詳細」を押す（アルファ商事・作成中・受注日 2026/10/12）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ステータス履歴は1行（変更前が空欄 → 作成中）。</p></div>
+            </li>
+            <li>「受注確定」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注確定しました。」と出る。アルファ商事の与信限度額（5,000,000 円）の範囲内なので、与信の警告は出ない。履歴が2行になる。</p></div>
+            </li>
+            <li>「作成中へ戻す」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「作成中へ戻しました。」と出て、履歴が3行になる。</p></div>
+            </li>
+            <li>もう一度「受注確定」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>履歴が4行になる。いちばん下の行（空欄 → 作成中）の変更日時と変更者は、最初に見たときから変わっていない（書き換えずに追記している）。</p><p>履歴は変更日時の新しい順に並ぶ。</p></div>
+            </li>
+            <li>「キャンセル」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注をキャンセルしました。」と出て、履歴が5行になる。操作のボタンが1つも無くなる（キャンセルからはどこへも移れない）。</p></div>
+            </li>
+          </ol>
+          <p class="note">この受注は、ステップ5の A-20（キャンセルを含めて検索）で使う。</p>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-13</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">2つの画面での同時編集</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ガンマ物産の作成中の見積 <code>Q2026100004</code>（見積日 2026/10/10）を2つのタブで編集し、順に保存</p>
+          <p><span class="lbl">見るところ</span>後から保存した方が止められ、先に保存した内容が残る</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積一覧の『見積番号』に <code>Q2026100004</code> と入れて検索し、「詳細」→「編集」を押す（ガンマ物産・作成中・クリアファイル400枚）。これを「タブ1」とする。</li>
+            <li>タブ1のアドレス欄のURLをコピーし、新しいタブに貼り付けて同じ編集画面を開く。これを「タブ2」とする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>どちらのタブも数量は 400。</p></div>
+            </li>
+            <li>タブ1で『数量』を 500 にして「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「見積を更新しました。」と出て、税抜合計 38,000 円・税込合計 41,800 円になる。</p></div>
+            </li>
+            <li>タブ2（数量 400 のまま表示されている）で『数量』を 600 にして「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」と出て、保存されない。</p></div>
+            </li>
+            <li>見積詳細を開き直す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>数量は 500 のまま（先に保存したタブ1の内容が残り、タブ2の変更で黙って上書きされていない）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ4 -->
+  <section id="step4">
+    <div class="sec-head"><span class="sec-num">04</span><h2>画面の表示制御と明細</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>画面パターン（ステータスによる表示制御）／ER図・テーブル設計（ヘッダ／明細の1対多）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>できない操作のボタンは出さない。出していなくても、送られてきたらサーバー側で拒否する。</strong>画面の出し分けは使いやすさのため、サーバー側の拒否は守りのため。両者は同じ判定を見ている。<span class="ref">S4</span></li>
+      <li><strong>明細は「差分」で更新する。</strong>保存のたびに明細を全部消して作り直すと、行の識別子が変わる。004の出荷明細や在庫引当は受注明細の識別子を指すので、作り直すと紐付けが切れる。<strong>行番号は表示の順番</strong>で、行を特定する鍵ではない。<span class="ref">S6</span></li>
+      <li><strong>複製は「前回と同じ内容で見積を出す」ための機能で、分割受注の代わりにもなる。</strong>1つの見積を何回かに分けて受注したいときは、見積を複製して分ける。分割受注を正面から作ると「どこまで受注済みか」の管理が必要になり、設計が一段複雑になるため。<span class="ref">D9</span></li>
+      <li><strong>受注へ変換した見積と、確定した受注は削除できない。</strong>変換した見積は受注から参照されている。確定した受注は契約の記録なので、取り消すならキャンセルで残す。<span class="ref">S4</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>複製した見積の単価は、元の見積の単価？ それとも今の価格マスタの単価？</span></summary>
+        <div class="answer"><p>元の見積の単価を引き継ぐ（A-17 で、価格マスタを変えてから複製して確かめる）。「前回と同じ条件で」出すための機能なので、取り直さない。最新の単価にしたい場合は、複製後に編集画面で商品を選び直す。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>受注確定した受注には「編集」ボタンが出ない。では、編集画面のURLを直接開いたらどうなる？</span></summary>
+        <div class="answer"><p>受注詳細に戻され、「内容を変更するには作成中へ戻してください」と案内される（A-15）。ボタンを隠すだけでなく、サーバー側でも同じ判定で拒否している。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-14</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">見積のステータスごとのボタン</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>5つの状態の見積を開く：作成中 <code>Q2026100004</code>（ガンマ物産）、提示済 <code>Q2026100003</code>（ゼータ商事）、提示済の期限切れ <code>Q2026080010</code>（ガンマ物産・有効期限 2026/09/28）、受注確定 <code>Q2026090001</code>（アルファ商事）、失注 <code>Q2026090002</code>（ゼータ商事）。失注は既定の検索条件から外れているので、『ステータス』の「失注」にもチェックを入れて探す</p>
+          <p><span class="lbl">見るところ</span>状態ごとにボタンが変わる。<strong>期限切れの提示済には「受注へ変換」が出ない</strong>（期限切れの条件では契約できない。延長して再提示する）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>作成中の見積 <code>Q2026100004</code>（ガンマ物産）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「提示」「編集」「複製」「削除」。「失注」は出ない（提示する前の見積は失注にできない）。「受注へ変換」も出ない。</p></div>
+            </li>
+            <li>提示済の見積 <code>Q2026100003</code>（ゼータ商事・有効期限 2027/03/31）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「作成中へ戻す」「失注」「複製」「受注へ変換」「削除」。<strong>「編集」は出ない</strong>（得意先に提示した内容と画面を一致させるため、提示済の見積は直接は直せない。直すときは「作成中へ戻す」→ 編集 →「提示」で第2版にする。2026-11-03 ユーザー判断）。</p></div>
+            </li>
+            <li>提示済の期限切れの見積 <code>Q2026080010</code>（ガンマ物産・有効期限 2026/09/28）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>有効期限の横に「（期限切れ）」と出る。ボタンは「作成中へ戻す」「失注」「複製」「削除」で、<strong>「受注へ変換」と「編集」は出ない</strong>。</p></div>
+            </li>
+            <li>受注確定の見積 <code>Q2026090001</code>（アルファ商事）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「複製」だけ。</p></div>
+            </li>
+            <li>失注の見積 <code>Q2026090002</code>（ゼータ商事）の詳細を開く。見積一覧で、『見積番号』に番号を入れ、『ステータス』の「失注」にもチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「失注を取り消す」「複製」「削除」。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-15</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">受注のステータスごとのボタン</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注を3つ開く：作成中（A-2 で作った受注）、受注確定 <code>SO2026090003</code>（ベータ流通）、キャンセル <code>SO2026090002</code>（ベータ流通。既定の検索条件から外れているので『ステータス』の「キャンセル」にもチェックを入れて探す）。受注確定の受注の編集画面のURL（詳細のURLの末尾に <code>/edit</code>）を直接開く</p>
+          <p><span class="lbl">見るところ</span>キャンセルには操作ボタンが1つも無い。確定済みは編集できない</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で、A-2 で作った受注（ベータ流通・作成中・コピー用紙10箱）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「受注確定」「キャンセル」「編集」「削除」。</p></div>
+            </li>
+            <li>受注確定の受注 <code>SO2026090003</code>（ベータ流通・ミネラルウォーター50箱）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「作成中へ戻す」「キャンセル」だけ。「編集」「削除」は出ない。</p></div>
+            </li>
+            <li>ブラウザのアドレス欄で、<code>SO2026090003</code> の詳細のURLの末尾に <code>/edit</code> を足して開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>編集画面は開かず、受注詳細に戻されて「「受注確定」の受注は編集できません。内容を変更するには作成中へ戻してください。」と出る。ボタンを隠すだけでなく、サーバー側でも拒否している。</p></div>
+            </li>
+            <li>キャンセルの受注 <code>SO2026090002</code>（ベータ流通）の詳細を開く。受注一覧で、『受注番号』に番号を入れ、『ステータス』の「キャンセル」にもチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>操作のボタンが1つも無い。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-16</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">明細の追加・削除と差分更新</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事の作成中の見積 <code>Q2026100005</code>（明細3行・見積日 2026/10/11）で、2行目を削除し、1行追加して、その行をいちばん上へドラッグしてから保存</p>
+          <p><span class="lbl">見るところ</span>行番号は1・2・3に振り直されるが、残した行の識別子は変わらない（パターン定義書の「DBで確かめる方法」の要領で、tinker で見る）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>見積 <code>Q2026100005</code>（アルファ商事・作成中）の詳細で「編集」を押す。</li>
+            <li>2行目（コピー用紙。A-8 を行った場合は備考の行）の右端の「削除」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行がすぐに消え、明細の右下の金額が残りの行だけで計算し直される。</p></div>
+            </li>
+            <li>「行を追加」を押し、新しい行の『商品』に <code>P0003</code>「コピー用紙」を選んで、『数量』を 4 にする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>単価に 2,880 円（アルファ商事向けの価格）が入り、行の金額が 11,520。</p></div>
+            </li>
+            <li>新しい行（コピー用紙）の左端のハンドル（⠿）を掴み、いちばん上へドラッグする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行の並びが 1 コピー用紙・2 ボールペン（黒）・3 ミネラルウォーター に変わり、「行」の番号も振り直される。明細の右下の金額は変わらない（2026-11-02 に追加した並べ替え）。</p></div>
+            </li>
+            <li>「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「見積を更新しました。」と出る。明細は3行で、行番号1 コピー用紙（4箱）、2 ボールペン（黒）、3 ミネラルウォーター（画面で並べた順）。</p><p>税抜合計 39,070 円・消費税額 3,451 円・税込合計 42,521 円。</p></div>
+            </li>
+            <li>明細の識別子を見る。プロジェクトのフォルダで、次のコマンドを PowerShell で実行する（1行で「行番号 識別子 品名」が出る）。<br><code>php artisan tinker --execute="DB::table('quotation_details')->join('quotations', 'quotations.id', '=', 'quotation_details.quotation_id')->where('quotations.quotation_no', 'Q2026100005')->orderBy('line_no')->get(['quotation_details.id', 'line_no', 'product_name'])->each(fn (`$d) => print(`$d->line_no.' '.`$d->id.' '.`$d->product_name.PHP_EOL));"</code>
+              <div class="check"><span class="check-lbl">確かめる</span><p>保存前は「1 41 ボールペン（黒）」「2 42 コピー用紙」「3 43 ミネラルウォーター」だった。</p><p>保存後は「1 （新しい識別子） コピー用紙」「2 41 ボールペン（黒）」「3 43 ミネラルウォーター」。残した行の識別子（41・43）は、並べ替えても変わらず、<strong>行番号だけが振り直されている</strong>。削除した行（42）は無くなる。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-17</span><span class="tag tag-opt">任意</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">複製で単価を引き継ぐ</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>価格マスタでコピー用紙の全得意先共通の価格（3,040円）を3,200円に変えてから、ゼータ商事の失注の見積 <code>Q2026090002</code>（見積日 2026/09/13）を複製</p>
+          <p><span class="lbl">見るところ</span>単価は3,040円のまま（取り直さない）。提示版数・失注理由はリセットされ、作成中になる。<strong>終わったら価格を3,040円に戻す</strong></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>価格一覧で、『商品』に <code>P0003</code>「コピー用紙」、『得意先』に「全得意先共通のみ」を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>全得意先共通の価格 3,040 円の行が出る。</p></div>
+            </li>
+            <li>その行の「詳細」→「編集」を押し、編集画面の表の行（3,040 円）の『単価』を 3200 にして「保存する」を押す（適用期間は変えない。同じ得意先・商品の価格は、まとめて1つの編集画面で直す）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「価格を更新しました。」と出る。</p></div>
+            </li>
+            <li>見積一覧で、『見積番号』に <code>Q2026090002</code> と入れ、『ステータス』の「失注」にもチェックを入れて検索し、「詳細」を押す（ゼータ商事・失注・コピー用紙50箱×3,040円）。</li>
+            <li>「複製」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>編集画面に移り、「見積を複製しました。内容を確認してください。」と出る。新しい見積番号（今月の番号）が振られ、見積日は今日、有効期限は今日から30日後。</p><p>明細の単価は <strong>3,040 円のまま</strong>（価格マスタの 3,200 円を取り直していない）。</p></div>
+            </li>
+            <li>「保存する」を押して、複製した見積の詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ステータスは「作成中」。提示日・提示版数は未提示で、失注理由・補足は出ない（複製でリセットされる）。</p><p>複製元の <code>Q2026090002</code> は失注のまま、何も変わっていない。</p></div>
+            </li>
+            <li><strong>価格を元に戻す</strong>：手順1・2と同じ操作で、編集画面の表の行の『単価』を 3040 に戻して保存する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「価格を更新しました。」と出て、価格一覧の単価が 3,040 円に戻っている。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-18</span><span class="tag tag-opt">任意</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">削除できる伝票とできない伝票</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ガンマ物産の作成中の見積 <code>Q2026100004</code>（見積日 2026/10/10）と、A-2 で作った作成中の受注を削除する。受注確定の見積 <code>Q2026090001</code>（アルファ商事）と、受注確定の受注も開いてみる</p>
+          <p><span class="lbl">見るところ</span>作成中は消せる。確定済みには削除ボタンが無い（直接送信の手順は飛ばしてよい）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>作成中の見積 <code>Q2026100004</code>（ガンマ物産）の詳細で「削除」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>見積一覧に戻り、「見積を削除しました。」と出る。一覧に <code>Q2026100004</code> が出なくなる。</p></div>
+            </li>
+            <li>A-2 で作った受注（ベータ流通・作成中）の詳細で「削除」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注を削除しました。」と出る。</p></div>
+            </li>
+            <li>受注確定の見積 <code>Q2026090001</code>（アルファ商事）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「削除」ボタンが無い（受注へ変換した見積は受注から参照されているため）。</p></div>
+            </li>
+            <li>受注確定の受注 <code>SO2026090001</code>（アルファ商事）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「削除」ボタンが無い。確定した受注を取り消すときは「キャンセル」で記録を残す。</p></div>
+            </li>
+          </ol>
+          <p class="note">確定済みの伝票に削除の送信を直接行って拒否されることの確認（テストケースの手順2・4）は、学習では飛ばしてよい。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ5 -->
+  <section id="step5">
+    <div class="sec-head"><span class="sec-num">05</span><h2>検索</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>検索・絞り込み実装（未入力条件の無視・複合条件・ページネーション）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>入れなかった条件は無視する。日付の範囲は片側だけでもよい。</strong>「9月以降」「9月まで」のような探し方を自然にできるようにする。<span class="ref">S8</span></li>
+      <li><strong>番号は前方一致だけで探す。</strong>番号に年月が入っている（例：Q202610…）ので、<code>Q202610</code> と入れれば10月分に絞れる。中間一致（番号のどこかに含む）はデータが増えると遅くなるため使わない。<span class="ref">S8・D5</span></li>
+      <li><strong>一覧は、既定で終わった伝票（失注・キャンセル）を表示しない。</strong>日々の業務で見たいのは進行中の伝票。必要ならチェックを入れて含める。<span class="ref">S8</span></li>
+      <li><strong>並び順には必ず一意の列（識別子）を含める。</strong>見積日だけで並べると、同じ日の見積の順番が決まらず、ページを送ったときに同じ見積が2回出たり、1件も出ない見積ができたりする。<span class="ref">S8</span></li>
+      <li><strong>検索条件はURLに残し、一覧ごとに覚えておく。</strong>URLを渡せば同じ検索結果を共有できる。詳細や保存のあとに一覧へ戻ったときは、前の条件とページで開く。条件を消すのは、サイドメニューから一覧を開いたときだけ（何件も続けて確かめる作業で、毎回条件を入れ直さずに済むように。2026-11-03 ユーザー判断）。「クリア」は入力の欄を初期の値に戻すだけで、「検索」を押すまで結果は変わらない。<span class="ref">S8</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>伝票番号を「会社ごと・月ごとに0001から」振り直すのはなぜ？ 全社で通し番号にしない理由は？</span></summary>
+        <div class="answer"><p>月ごとにすると番号から発行月が読め、番号が短く保て、005（請求）の月次の締めとも合う。会社ごとにするのは、複数の会社で同じシステムを使うときに、全社通し番号だと番号の飛び方から他社の取引量が推測できてしまうため（学習資料「マルチ会社・拠点対応」）。削除した番号は再利用しない（A-12）。<span class="ref">D5</span></p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>見積日がすべて同じ見積が21件あるとき、1ページ20件で2ページ目に何件出るのが正しい？</span></summary>
+        <div class="answer"><p>1件。1ページ目の20件と2ページ目の1件を合わせると、21件が1回ずつ出る。並び順に識別子を含めているので、同じ見積日でも順番が毎回同じになる。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-19</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">見積一覧の検索条件</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>見積一覧で条件を1つずつ試す（得意先、見積日の片側だけ、ステータスに「失注」を含める、有効期限切れのみ）</p>
+          <p><span class="lbl">見るところ</span>既定で失注が出ない。片側だけの日付範囲で絞れる。「有効期限切れのみ」に受注確定の見積は出ない（契約済みなので期限切れ扱いにしない）。「戻る」で条件が残る</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>左のサイドメニューの「見積」を押して、見積一覧を開く（検索条件が初期の状態で開く）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『ステータス』は「作成中」「提示済」「受注確定」にチェックが入り、「失注」は外れている。失注の見積（<code>Q2026090002</code> など）は出ない。</p></div>
+            </li>
+            <li>『見積番号』に <code>Q202609</code> と入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p><code>Q2026090001</code> だけが出る（番号の前方一致で9月の見積に絞れた。9月の残り2件は失注なので既定の条件で外れる）。</p><p>アドレス欄のURLに、入れた条件が残っている。</p></div>
+            </li>
+            <li>続けて、『ステータス』の「失注」にもチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>失注の <code>Q2026090002</code>・<code>Q2026090003</code> も出て、3件になる（チェックしたステータスのどれかに当たる見積が出る）。</p></div>
+            </li>
+            <li>「クリア」を押してから、『得意先』に「ゼータ商事株式会社」を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ゼータ商事の見積のうち、失注以外（受注確定の <code>Q2026070003</code>・<code>Q2026070008</code>・<code>Q2026080003</code>、提示済の <code>Q2026100003</code>、A-17 で複製した作成中の見積）が出る。失注の <code>Q2026090002</code>・<code>Q2026080007</code> は出ない。</p></div>
+            </li>
+            <li>「クリア」を押してから、『見積日』の<strong>終了だけ</strong>に 2026/07/31 を入れて検索する（開始は空）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>見積日が 2026/07/31 以前の見積だけが、8件出る（7月の見積11件のうち、失注の3件を除く）。片側だけの日付でも絞れる。</p></div>
+            </li>
+            <li>「クリア」を押してから、『見積日』の<strong>開始だけ</strong>に 2026/10/01 を入れて検索する（終了は空）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>見積日が 2026/10/01 以降の見積だけが出る（サンプルの <code>Q202610…</code> と、自分で作った見積）。9月以前の見積は出ない。</p></div>
+            </li>
+            <li>「クリア」を押してから、『有効期限切れのみ』にチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>有効期限が今日より前の見積が出る。サンプルでは、提示済の <code>Q2026070007</code>・<code>Q2026080002</code>・<code>Q2026080006</code>・<code>Q2026080008</code>・<code>Q2026080010</code> と、作成中の <code>Q2026070011</code>・<code>Q2026080009</code> の7件。</p><p>受注確定の <code>Q2026090001</code>（有効期限 2026/10/03）は、期限を過ぎていても出ない（契約済みなので期限切れとして扱わない）。</p></div>
+            </li>
+            <li>検索結果のどれかの「詳細」を押し、ブラウザの「戻る」で一覧へ戻る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『有効期限切れのみ』にチェックが入ったまま、同じ検索結果が出る（条件がURLに残っているため）。</p></div>
+            </li>
+            <li>もう一度「詳細」を押し、詳細画面の上の「← 見積一覧に戻る」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『有効期限切れのみ』にチェックが入ったまま、同じ検索結果（同じページ）が出る。ブラウザの「戻る」でなくても、一覧に戻ると前の検索条件で開く（条件をログイン中のセッションに覚えている。2026-11-03 ユーザー判断）。</p></div>
+            </li>
+            <li>『有効期限切れのみ』のチェックが入った状態で「クリア」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>入力の欄だけが初期の値（『ステータス』は作成中・提示済・受注確定にチェック、ほかは空）に戻る。一覧の結果は、「検索」を押すまで変わらない。</p></div>
+            </li>
+            <li>左のサイドメニューの「見積」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>検索条件が初期の状態で開く。そのあと詳細を開いて「一覧に戻る」を押しても、初期の状態のまま（サイドメニューから開いたときだけ、覚えた条件を消す）。</p></div>
+            </li>
+          </ol>
+          <p class="note">件数は、ここまでに作った見積・削除した見積によって変わることがある。上の件数はサンプルの見積の分。</p>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-20</span><span class="tag tag-opt">任意</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">受注一覧の検索条件</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注一覧で『与信超過のみ』、ステータスに「キャンセル」を含める、納期の範囲を試す</p>
+          <p><span class="lbl">見るところ</span>既定でキャンセルが出ない。「与信超過のみ」で、ガンマ物産の大口の受注（と A-4・A-5 で作った受注）だけがバッジ付きで出る</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>左のサイドメニューの「受注」を押して、受注一覧を開く（検索条件が初期の状態で開く）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『ステータス』の「キャンセル」のチェックは外れている。キャンセルの <code>SO2026090002</code> と、A-10 でキャンセルした <code>SO2026100002</code> は出ない。</p></div>
+            </li>
+            <li>『与信超過のみ』にチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ガンマ物産の <code>SO2026100001</code>（超過 340,800 円）と、A-4（シータ商店・超過 320 円）・A-5（イータ工業・超過 25,720 円）で作った受注だけが、「超過 ◯ 円」のバッジ付きで出る。</p></div>
+            </li>
+            <li>「クリア」を押してから、『納期』に 2026/08/01 〜 2026/08/31 を入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>納期が8月の受注だけが、7件出る（<code>SO2026070002</code>・<code>SO2026070003</code>・<code>SO2026070004</code>・<code>SO2026070005</code>・<code>SO2026080001</code>・<code>SO2026080002</code>・<code>SO2026080003</code>）。</p></div>
+            </li>
+            <li>「クリア」を押してから、『ステータス』の「キャンセル」にもチェックを入れて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>キャンセルの <code>SO2026090002</code> と <code>SO2026100002</code> も出る。</p></div>
+            </li>
+            <li>検索結果のどれかの「詳細」を押し、ブラウザの「戻る」で一覧へ戻る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「キャンセル」にチェックが入ったまま、同じ検索結果が出る。</p></div>
+            </li>
+            <li>もう一度「詳細」を押し、詳細画面の上の「← 受注一覧に戻る」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「キャンセル」にチェックが入ったまま、同じ検索結果が出る。</p></div>
+            </li>
+            <li>左のサイドメニューの「受注」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>検索条件が初期の状態（キャンセルのチェックは外れている）で開く。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-21</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">ページ送り</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>見積一覧を何も指定せずに開き、2ページ目へ</p>
+          <p><span class="lbl">見るところ</span>既定の条件（失注を除く）で20件を超えるので2ページになる。件数表示（全◯件中 1〜20件）と2ページ目の件数を合わせると、重複も欠落も無い</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>左のサイドメニューの「見積」を押して、見積一覧を開く（検索条件が初期の状態で開く）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>表の上と下に「全◯件中 1〜20件を表示」と出て、20件が並ぶ（既定の条件で失注を除いても20件を超える）。</p></div>
+            </li>
+            <li>1ページ目のいちばん下の見積番号を控えてから、ページ送りのボタンで2ページ目へ移る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「全◯件中 21〜◯件を表示」と出て、残りの見積が並ぶ。1ページ目と2ページ目の件数を足すと、全件数と一致する。</p><p>1ページ目で控えた見積は2ページ目に出ない。並び順は見積日の新しい順で、見積日が同じなら識別子の順に決まっているため、ページをまたいで重複も欠落もしない。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ6 -->
+  <section id="step6">
+    <div class="sec-head"><span class="sec-num">06</span><h2>トランザクション</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>トランザクション管理（1トランザクションで更新・確認と更新を分離しない・ロールバック）</span>
+
+    <h3>「受注を作成する」を押したときの処理</h3>
+    <ol class="card calc">
+      <li><span class="n">1</span><span>変換できる条件か確認し直す（提示済か・有効期限内か）</span></li>
+      <li><span class="n">2</span><span>与信チェック（超えていれば超過額を控える）</span></li>
+      <li><span class="n">3–6</span><span>受注番号を採番し、受注のヘッダ・明細・ステータス履歴の1行目を作る</span></li>
+      <li><span class="n">7</span><span>見積を「受注確定」にする（ここで他の人の更新＝競合も検知する）</span></li>
+      <li><span class="n">→</span><span>すべて1つのトランザクションの中。途中のどこで失敗しても、全部なかったことにする（ロールバック）</span></li>
+    </ol>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>見積と受注の2つの伝票を、1つのまとまりとして更新する。</strong>途中で失敗したときに「見積は受注確定なのに受注が無い」「受注はあるのに見積は提示済のまま」という食い違いを残さないため。<span class="ref">S5</span></li>
+      <li><strong>画面を開いたときの確認だけに頼らず、実行するときに確認し直す。</strong>変換画面を開いてから「受注を作成する」を押すまでの間に、他の人が見積を作成中へ戻しているかもしれない。<span class="ref">S5</span></li>
+      <li><strong>番号が重複したら、変換はやり直さずに全体を巻き戻し、「もう一度変換してください」と案内する。</strong>通常の保存は1回だけ自動でやり直すが、変換は外側のトランザクションの中で採番するため、やり直しても同じ状態を読んでしまい効かない。<span class="ref">S2</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>もし「見積を受注確定にする」処理を先に、別のトランザクションで確定させていたら、何が困る？</span></summary>
+        <div class="answer"><p>その後の受注の作成で失敗すると、「受注確定なのに受注が1件も無い見積」が残る。しかも受注確定の見積は変換の条件を満たさないので、もう一度変換することもできない。だから見積の更新を最後に置き、受注の作成と同じトランザクションに入れている。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>A-23 では、受注は処理の途中で一度作られている。それなのに、なぜ1件も残らない？</span></summary>
+        <div class="answer"><p>最後の手順7（見積を受注確定にする）で競合が見つかり、トランザクション全体がロールバックされるから。手順3〜6で作った受注のヘッダ・明細・履歴もまとめて取り消される。「全部成功するか、全部なかったことにするか」がトランザクションの基本。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-22</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">実行するときに確認し直す</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ゼータ商事の提示済の見積 <code>Q2026100003</code>（見積日 2026/10/05）の変換画面を開いたまま、別のタブで同じ見積の「作成中へ戻す」を押す → 変換画面で「受注を作成する」（期限切れのガンマ物産の見積 <code>Q2026080010</code> に変換ボタンが無いことも見る）</p>
+          <p><span class="lbl">見るところ</span>実行時に確認し直され、「提示済の見積だけが変換できます」で拒否される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>提示済の期限切れの見積 <code>Q2026080010</code>（ガンマ物産・有効期限 2026/09/28）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注へ変換」のボタンが無い（期限切れの条件では契約できない）。</p></div>
+            </li>
+            <li>提示済の見積 <code>Q2026100003</code>（ゼータ商事・見積日 2026/10/05）の詳細で「受注へ変換」を押し、変換画面で『納期』に今日から7日後を入れる。<strong>まだ「受注を作成する」は押さない</strong>。これを「タブ1」とする。</li>
+            <li>新しいタブで同じ見積 <code>Q2026100003</code> の詳細を開き（タブ2）、「作成中へ戻す」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「作成中へ戻しました。」と出て、見積は「作成中」になる（別の担当者が操作した状況を再現している）。</p></div>
+            </li>
+            <li>タブ1に戻り、変換画面で「受注を作成する」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「「作成中」の見積は受注へ変換できません。提示済の見積だけが変換できます。」と出て、受注は作られない。変換画面を開いたときは提示済だったが、<strong>実行するときに確認し直して</strong>拒否している。</p><p>受注一覧に、ゼータ商事の新しい受注は増えていない。</p></div>
+            </li>
+          </ol>
+          <p class="note">作成中に戻った <code>Q2026100003</code> は、そのままでよい（「提示」を押すと「第2版」の提示済に戻る）。</p>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-23</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="tag tag-important"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M6 1 L7.5 4.2 L11 4.6 L8.4 7 L9.1 10.5 L6 8.8 L2.9 10.5 L3.6 7 L1 4.6 L4.5 4.2 Z" fill="currentColor"/></svg>重要</span><span class="case-title">競合で全体が巻き戻る</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ベータ流通の提示済の見積 <code>Q2026100001</code>（見積日 2026/10/01）の変換画面を開いたまま、別のタブで同じ見積を「作成中へ戻す」→「提示」→ 変換画面で「受注を作成する」</p>
+          <p><span class="lbl">見るところ</span>競合で拒否され、受注は1件も作られていない。見積は提示済のまま</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>提示済の見積 <code>Q2026100001</code>（ベータ流通・見積日 2026/10/01）の詳細で「受注へ変換」を押し、変換画面で『納期』に今日から7日後を入れる。<strong>まだ「受注を作成する」は押さない</strong>。これを「タブ1」とする。</li>
+            <li>新しいタブで同じ見積の詳細を開き（タブ2）、「作成中へ戻す」を押して確認で OK、続けて「提示」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「作成中へ戻しました。」「提示済にしました。」と出て、見積は提示済に戻る。提示版数は1つ上がる（第2版）。状態を2回変えたので、楽観的ロックの版数（version）も進んでいる。タブ1の変換画面は、開いたときの古い版数を持ったまま。</p></div>
+            </li>
+            <li>タブ1に戻り、変換画面で「受注を作成する」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」と出る。</p></div>
+            </li>
+            <li>見積 <code>Q2026100001</code> の詳細を開き直す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ステータスは「提示済」（タブ2で再提示した状態）。「この見積から作成された受注」の欄は出ない。</p><p>受注一覧で『得意先』に「ベータ流通株式会社」を選んで検索しても、この見積から作られた受注は無い。処理の途中で受注のヘッダ・明細・履歴を作っていたが、最後の段階（見積を受注確定にする）で競合が見つかり、<strong>全体が巻き戻された</strong>。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ7 -->
+  <section id="step7">
+    <div class="sec-head"><span class="sec-num">07</span><h2>マスタとの関係</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <span class="material"><b>学習資料</b>マスタとは何か／基本業務フロー Key Points「マスタデータが土台になる」</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>伝票から使われた得意先・商品は削除できない。取引をやめるなら「無効にする」。</strong>削除すると、過去の見積・受注がどの得意先・商品のものか辿れなくなる。無効にすれば新しい伝票では選べなくなり、過去の伝票はそのまま残る。<span class="ref">S9</span></li>
+      <li><strong>伝票から使われた得意先・商品のコードは変更できない。</strong>伝票は内部の識別子でつながっているのでシステムは壊れないが、コードは人が帳票や他のシステムと突き合わせるときの鍵。取引が始まった後に変わると、過去の伝票と照合できなくなる。<span class="ref">S9</span></li>
+      <li><strong>マスタを変えても過去の伝票は変わらない。</strong>明細に商品名・単位・税率をその時点の値で保存しているため（ステップ2の D4）。<span class="ref">D4</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>伝票は得意先を内部の識別子で参照している。それなのに、なぜコードの変更まで禁止する？</span></summary>
+        <div class="answer"><p>システムの中ではつながりが保たれても、人の業務が壊れるから。紙の見積書・受注確認書、会計システム、得意先との会話はコードで照合する。「C0001 の先月の受注」と言ったときに、そのコードが途中で別の得意先を指していたら照合できない。参照が無いうち（取引が始まる前）は自由に変えられる。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-25</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">伝票から使われたマスタの削除</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ガンマ物産（得意先）と事務机（商品）を削除してみる</p>
+          <p><span class="lbl">見るところ</span>見積・受注の件数付きで拒否され、「無効にする」を案内される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>得意先一覧で <code>C0003</code>「ガンマ物産株式会社」の詳細を開き、「削除」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「この得意先には見積7件・受注1件が紐づいているため削除できません。取引を終了する場合は削除ではなく「無効にする」を使ってください。」と出て、削除されない（件数はサンプルの状態。A-18 で削除した見積も数える）。</p></div>
+            </li>
+            <li>商品一覧で <code>P0006</code>「事務机」の詳細を開き、「削除」を押して確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「この商品には見積明細◯件・受注明細◯件が紐づいているため削除できません。販売を終了する場合は削除ではなく「無効にする」を使ってください。」と出て、削除されない。</p><p>件数は、サンプルの状態では見積明細4件・受注明細2件。A-4（受注1件）と A-6（見積3件）を済ませていれば、見積明細7件・受注明細3件になる。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-26</span><span class="tag tag-must">必須</span><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span><span class="case-title">コードの変更</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事とボールペン（黒）のコードを変えてみる。伝票の無いイプシロン商会と蛍光ペン（<code>P0009</code>）は、コードを変えてから削除する</p>
+          <p><span class="lbl">見るところ</span>使われたものは拒否、使われていないものは従来どおり変更も削除もできる（削除まで試したら、終わった後に「始める前に」の2つのコマンドで戻す。002（マスタ管理）の動作確認は蛍光ペンなどのサンプルを前提にしているため）</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>得意先 <code>C0001</code>「株式会社アルファ商事」の詳細で「編集」を押し、『得意先コード』を C0901 に変えて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『得意先コード』の下に「伝票（見積・受注）から参照されているため、得意先コードは変更できません。」と出て、保存されない。</p></div>
+            </li>
+            <li>商品 <code>P0001</code>「ボールペン（黒）」の詳細で「編集」を押し、『商品コード』を P0901 に変えて「保存する」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「伝票（見積・受注）から参照されているため、商品コードは変更できません。」と出て、保存されない。</p></div>
+            </li>
+            <li>伝票の無い得意先 <code>C0005</code>「イプシロン商会」の詳細で「編集」を押し、『得意先コード』を C0905 に変えて保存する。続けて「削除」を押し、確認で OK を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「得意先を更新しました。」と出てコードが C0905 になり、削除では「得意先を削除しました。」と出る。参照が無ければ、これまでどおり変更も削除もできる。</p></div>
+            </li>
+            <li>伝票の無い商品 <code>P0009</code>「蛍光ペン」も同じように、『商品コード』を P0909 に変えて保存し、その後「削除」する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「商品を更新しました。」「商品を削除しました。」と出る。</p></div>
+            </li>
+          </ol>
+          <p class="note">手順3・4で削除したイプシロン商会と蛍光ペンは、002（マスタ管理）の動作確認でも使う。終わったら「始める前に」の2つのコマンドで、サンプルの状態に戻す。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ8 -->
+  <section id="step8">
+    <div class="sec-head"><span class="sec-num">08</span><h2>次の機能へのつながり</h2><span class="tag tag-done"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-right:4px"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>完了</span></div>
+    <p class="lead">003（見積・受注）で作ったデータは、後続の機能が土台として使う。「なぜこの列があるのか」の答えの多くはここにある。</p>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>003で作ったもの</th><th>使う機能</th><th>どう使われるか</th></tr></thead>
+        <tbody>
+          <tr><td>受注明細の識別子・出荷済数</td><td>004 出荷・在庫引当</td><td>出荷明細と在庫引当が受注明細を識別子で指す。1つの明細を何回かに分けて出荷すると、出荷済数が積み上がる</td></tr>
+          <tr><td>受注の納期・納品先</td><td>004 出荷・在庫引当</td><td>出荷登録の初期値として引き継ぐ。分割出荷で届け先が分かれるときは出荷側で変える</td></tr>
+          <tr><td>明細の区分（商品／値引き／備考）</td><td>004 出荷・在庫引当／005 請求・入金</td><td>値引き行・備考行は在庫を引き当てず、出荷もしない。区分1つで判定できる</td></tr>
+          <tr><td>請求済数・金額の3列</td><td>005 請求・入金</td><td>請求書は保存された金額を使う。請求済数で「どこまで請求したか」を追う</td></tr>
+          <tr><td>与信使用額（受注ベースの暫定値）</td><td>005 請求・入金</td><td>売掛金残高をもとにした計算へ差し替える</td></tr>
+          <tr><td>提示版数（第◯版）</td><td>006 帳票</td><td>見積書に「第2版」と印字する</td></tr>
+          <tr><td>提示日・失注理由</td><td>010 レポート・集計</td><td>受注率、提示から受注までの期間、失注理由の傾向を分析する</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">学習資料「基本業務フロー」の Key Points「1つのデータが複数回に分かれる」は、004（出荷）で本格的に登場する（1つの受注明細が何回かの出荷に分かれる）。受注明細に受注数・出荷済数・請求済数を別の列で持っているのは、そのための準備。</p>
+  </section>
+
+  <footer>
+    <span>販売管理アプリ 学習ガイド ／ 003_quotation_order</span>
+    <span>作成日: 2026-10-22（learning_guide_old.html を作り直したもの）</span>
+  </footer>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  // 状態遷移の図の描画。ガイドの配色（藍色・Noto Sans JP）に合わせる。読み込めない環境では図の記述がそのまま表示される。
+  if (window.mermaid) {
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '"Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif',
+        fontSize: '15px',
+        primaryColor: '#FFFFFF',
+        primaryBorderColor: '#1F5F8B',
+        primaryTextColor: '#1C1E21',
+        lineColor: '#6B727D',
+        clusterBkg: 'rgba(31,95,139,0.06)',
+        clusterBorder: '#1F5F8B',
+        edgeLabelBackground: '#FFFFFF'
+      }
+    });
+  }
+</script>
+</body>
+</html>

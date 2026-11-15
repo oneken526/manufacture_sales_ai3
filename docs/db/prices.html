@@ -24,19 +24,19 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>価格ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）。NULLなら全得意先共通価格</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価</td></tr>
-        <tr><td class="col-name">valid_from</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>適用開始日</td></tr>
-        <tr><td class="col-name">valid_to</td><td class="col-type">DATE</td><td></td><td>適用終了日。NULLは無期限</td></tr>
-        <tr><td class="col-name">priority</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>優先順位判定用の値（得意先別個別価格＞得意先グループ価格＞商品標準単価の判定に使用）</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>価格ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）。NULLなら全得意先共通価格</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">unit_price</td><td>単価</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価</td></tr>
+        <tr><td class="col-name">valid_from</td><td>適用開始日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>適用開始日</td></tr>
+        <tr><td class="col-name">valid_to</td><td>適用終了日</td><td class="col-type">DATE</td><td></td><td>適用終了日。NULLは無期限。<strong>自動で決まる値</strong>：同じ得意先・商品の価格を適用開始日の新しい順に並べ、いちばん新しい価格は NULL、それ以外は1つ新しい価格の <code>valid_from</code> の前日（期間に隙間も重なりも無い。画面から入力させない。2026-11-07 改訂）</td></tr>
+        <tr><td class="col-name">priority</td><td>優先順位</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>優先順位判定用の値。<strong>値が大きいほど優先</strong>。画面からは入力させず、得意先を指定した個別価格は<strong>10</strong>、得意先未指定（全得意先共通）は<strong>0</strong>を自動設定する。<strong>5〜9は得意先グループ価格用の予約枠</strong>（002では未実装のため使わない）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
@@ -59,7 +59,7 @@
       </div>
       <div class="policy-card">
         <div class="label">優先順位</div>
-        <p>得意先別個別価格＞得意先グループ価格＞商品標準単価（<a target="_blank" href="products.html">products</a>.standard_price）の優先順位で単価を決定する。<code>priority</code>列の値を用いて判定する。</p>
+        <p>得意先別個別価格＞得意先グループ価格＞商品標準単価（<a target="_blank" href="products.html">products</a>.standard_price）の優先順位で単価を決定する。<code>priority</code>列の値を用いて判定し、値が大きいほど優先する（得意先指定あり=10 / 全得意先共通=0 を自動設定）。<strong>得意先グループ価格は得意先グループの概念自体が未実装のため002では作らず</strong>、<code>priority</code>の5〜9を将来の拡張用に空けている。同一の得意先×商品で適用期間が重なるレコードの併存を許容するため、対象日で候補が複数残った場合は「<code>priority</code>の大きい順 → <code>valid_from</code>が新しい順 → IDが大きい順」で1件に確定させる。</p>
       </div>
       <div class="policy-card">
         <div class="label">伝票へのスナップショット</div>
@@ -67,7 +67,8 @@
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
-        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。<code>is_active</code>（業務上の無効化フラグ）とは役割が異なり、両方を併用する。</p>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。このテーブルは<code>is_active</code>列を持たず、無効化は適用期間（<code>valid_to</code>）で表現する（2026-11-07 から <code>valid_to</code> は自動で決まる値のため、得意先別の価格をやめるときはそのレコードを削除する）。無効化の手段を二重に持つと「期間内だが無効」という状態が生まれ、単価決定の判定が複雑になるため。</p>
+        <p><strong>親マスタの削除に連動して削除される</strong>：価格は価格マスタ画面から個別に削除できるほか、<a target="_blank" href="customers.html">customers</a>（得意先）または<a target="_blank" href="products.html">products</a>（商品）が削除された際に併せて論理削除される。得意先の削除では<strong>その得意先を指す個別価格のみ</strong>が対象で、全得意先共通価格（<code>customer_id</code>がNULL）は残る。商品の削除では<strong>個別価格・全得意先共通価格の両方</strong>が対象になる。価格レコードを指す外部キーを持つテーブルは存在せず（伝票は単価を数値としてコピー保持する）、削除しても既存の伝票に影響しないため、親の削除を拒否せずカスケード削除する方式とした。</p>
       </div>
     </div>
   </section>
@@ -79,20 +80,20 @@
       新規に別ファイルは作らず、この設計書内に定義する。
     </p>
     <table>
-      <thead><tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <thead><tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
-        <tr><td class="col-name">price_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="prices.html">prices</a>）</td></tr>
-        <tr><td class="col-name">action</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
-        <tr><td class="col-name">changed_by</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
-        <tr><td class="col-name">changed_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
-        <tr><td class="col-name">customer_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID（NULL可）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td></td><td>変更時点の商品ID</td></tr>
-        <tr><td class="col-name">unit_price</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の単価</td></tr>
-        <tr><td class="col-name">valid_from</td><td class="col-type">DATE</td><td></td><td>変更時点の適用開始日</td></tr>
-        <tr><td class="col-name">valid_to</td><td class="col-type">DATE</td><td></td><td>変更時点の適用終了日（NULL可）</td></tr>
-        <tr><td class="col-name">priority</td><td class="col-type">INT</td><td></td><td>変更時点の優先順位判定用の値</td></tr>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">price_id</td><td>価格ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="prices.html">prices</a>）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の得意先ID（NULL可）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の商品ID</td></tr>
+        <tr><td class="col-name">unit_price</td><td>単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の単価</td></tr>
+        <tr><td class="col-name">valid_from</td><td>適用開始日</td><td class="col-type">DATE</td><td></td><td>変更時点の適用開始日</td></tr>
+        <tr><td class="col-name">valid_to</td><td>適用終了日</td><td class="col-type">DATE</td><td></td><td>変更時点の適用終了日（NULL可）</td></tr>
+        <tr><td class="col-name">priority</td><td>優先順位</td><td class="col-type">INT</td><td></td><td>変更時点の優先順位判定用の値</td></tr>
       </tbody>
     </table>
     <div class="note-box">

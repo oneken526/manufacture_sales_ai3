@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,8 +26,9 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            // company_idは002マスタ管理でcompaniesテーブルが作成されるまでの仮値。
-            'company_id' => 1,
+            // users.company_idにはcompaniesへのFK制約があるため、実在する会社を参照する。
+            // 会社が1件も無い状態で使う場合は、呼び出し側で会社を用意してから使うこと。
+            'company_id' => fn () => Company::query()->value('id'),
             'is_active' => true,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),

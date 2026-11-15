@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('permissions', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100)->unique();
-            $table->string('description', 255)->nullable();
+            $table->id()->comment('ID');
+            $table->string('name', 100)->unique()->comment('権限コード');
+            $table->string('description', 255)->nullable()->comment('権限の説明');
             $table->timestamps();
             $table->softDeletes();
         });

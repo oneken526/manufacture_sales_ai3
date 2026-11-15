@@ -24,17 +24,17 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">product_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
-        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
-        <tr><td class="col-name">actual_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>実在庫数</td></tr>
-        <tr><td class="col-name">allocated_quantity</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>引当残数</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">actual_quantity</td><td>実在庫数</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>実在庫数</td></tr>
+        <tr><td class="col-name">allocated_quantity</td><td>引当残数</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>引当残数</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
     <p class="note-box">UNIQUE制約：<code>(product_id, warehouse_id)</code> の組み合わせで一意。同一商品・同一倉庫の在庫レコードは1件のみ存在する。</p>
@@ -67,7 +67,8 @@
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
-        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。在庫レコード自体を削除する場面は稀だが、商品・倉庫の組み合わせが廃止された場合に備えてdeleted_atを付与する。</p>
+        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。削除できるのは実在庫数・引当残数がいずれも0のレコードのみ。倉庫を削除するには先にその倉庫の在庫レコードを削除する必要があるため、削除は例外的な操作ではなく通常の運用フローに含まれる。</p>
+        <p><strong>削除済みレコードの復活</strong>：<code>product_id</code>と<code>warehouse_id</code>の複合ユニーク制約は削除済みの行も対象に含むため、素直に新規作成すると一度削除した組み合わせを二度と登録できない。そこで、同じ商品×倉庫の削除済みレコードが存在する場合は<strong>新しい行を作らず既存の行を復活させ、数量を0にリセットする</strong>。<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>は同じ<code>inventory_id</code>にぶら下がったまま残るため、入出庫履歴が分断されない。重複判定のバリデーションは削除済みを除外するが、<strong>DBの複合ユニーク制約は外さない</strong>（外すと同時リクエストで生きた重複が作られ、数量更新が片方にしか反映されなくなる）。マスタの業務コードと異なり、在庫レコードは識別子ではなく数量の入れ物であり、伝票から参照されないため再利用してよい。</p>
       </div>
     </div>
   </section>

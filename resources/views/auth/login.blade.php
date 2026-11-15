@@ -5,6 +5,11 @@
         <div class="mb-4 text-sm text-green-600">{{ session('status') }}</div>
     @endif
 
+    {{-- 退職扱いになってセッションが無効化された場合などの通知（EnsureUserIsActive参照）。 --}}
+    @if (session('error'))
+        <div class="mb-4 text-sm text-red-600">{{ session('error') }}</div>
+    @endif
+
     <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
         @csrf
 
@@ -27,8 +32,8 @@
         </div>
 
         <div class="flex items-center justify-between">
-            <label class="flex items-center text-sm text-gray-600">
-                <input type="checkbox" name="remember" class="mr-2 rounded border-gray-300">
+            <label class="flex items-center gap-2 text-sm text-gray-600">
+                <input type="checkbox" name="remember">
                 ログイン状態を保持する
             </label>
             <a href="{{ route('password.request') }}" class="text-sm text-blue-600 hover:underline">

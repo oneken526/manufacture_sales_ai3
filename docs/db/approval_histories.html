@@ -24,16 +24,16 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認履歴ID</td></tr>
-        <tr><td class="col-name">approval_request_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の承認依頼（<a target="_blank" href="approval_requests.html">approval_requests</a>）</td></tr>
-        <tr><td class="col-name">level</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認段階</td></tr>
-        <tr><td class="col-name">approver_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>承認者（<a target="_blank" href="users.html">users</a>）</td></tr>
-        <tr><td class="col-name">result</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認結果（1:承認 / 2:否認 / 3:差し戻し）</td></tr>
-        <tr><td class="col-name">comment</td><td class="col-type">VARCHAR(255)</td><td></td><td>コメント（差し戻し理由等）</td></tr>
-        <tr><td class="col-name">approved_at</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認処理日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>承認履歴ID</td></tr>
+        <tr><td class="col-name">approval_request_id</td><td>対象の承認依頼</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象の承認依頼（<a target="_blank" href="approval_requests.html">approval_requests</a>）</td></tr>
+        <tr><td class="col-name">level</td><td>承認段階</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認段階</td></tr>
+        <tr><td class="col-name">approver_id</td><td>承認者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>承認者（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">result</td><td>承認結果</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認結果（1:承認 / 2:否認 / 3:差し戻し）</td></tr>
+        <tr><td class="col-name">comment</td><td>コメント</td><td class="col-type">VARCHAR(255)</td><td></td><td>コメント（差し戻し理由等）</td></tr>
+        <tr><td class="col-name">approved_at</td><td>承認処理日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>承認処理日時</td></tr>
       </tbody>
     </table>
   </section>

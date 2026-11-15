@@ -24,20 +24,20 @@
     <h2>カラム一覧</h2>
     <table>
       <thead>
-        <tr><th>カラム名</th><th>型</th><th>制約</th><th>説明</th></tr>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷ID</td></tr>
-        <tr><td class="col-name">company_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">shipment_no</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>出荷番号</td></tr>
-        <tr><td class="col-name">order_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷対象の受注（<a target="_blank" href="orders.html">orders</a>）</td></tr>
-        <tr><td class="col-name">warehouse_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷元倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
-        <tr><td class="col-name">delivery_address_id</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>届け先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。NULL可</td></tr>
-        <tr><td class="col-name">shipment_date</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷日</td></tr>
-        <tr><td class="col-name">status</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:出荷指示済 / 2:出荷済）</td></tr>
-        <tr><td class="col-name">version</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
-        <tr><td class="col-name">created_at / updated_at</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">shipment_no</td><td>出荷番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>出荷番号</td></tr>
+        <tr><td class="col-name">order_id</td><td>受注ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷対象の受注（<a target="_blank" href="orders.html">orders</a>）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷元倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">delivery_address_id</td><td>届け先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>届け先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。NULL可</td></tr>
+        <tr><td class="col-name">shipment_date</td><td>出荷日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷日</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:出荷指示済 / 2:出荷済）</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
   </section>
