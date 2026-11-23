@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 /**
  * 見積のステータス（design.html S4）。
  *
@@ -14,6 +16,8 @@ namespace App\Enums;
  */
 enum QuotationStatus: int
 {
+    use HasOptions;
+
     case Draft = 1;
     case Presented = 2;
     case Ordered = 3;
@@ -27,32 +31,6 @@ enum QuotationStatus: int
             self::Ordered => '受注確定',
             self::Lost => '失注',
         };
-    }
-
-    /**
-     * セレクトボックス・チェックボックス群用の選択肢。
-     *
-     * @return array<int, string>
-     */
-    public static function options(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $case) {
-            $options[$case->value] = $case->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * バリデーションで許容する値の一覧。
-     *
-     * @return array<int, int>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 
     /**

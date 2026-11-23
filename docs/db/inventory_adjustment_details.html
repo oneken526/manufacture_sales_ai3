@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_adjustment_details（在庫調整明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventory_adjustment_details（在庫調整明細）</h1>
+  <p class="desc">
+    在庫調整の伝票（inventory_adjustments）の明細テーブル。調整した商品・ロットと、増減の数を符号付きで1行ずつ保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫調整明細ID</td></tr>
+        <tr><td class="col-name">inventory_adjustment_id</td><td>在庫調整ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>在庫調整ヘッダ（<a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（画面の順で1から）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
+        <tr><td class="col-name">lot_id</td><td>ロットID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>ロット（<a target="_blank" href="lots.html">lots</a>）。既存のロットから選ぶ。ロット管理しない商品は NULL</td></tr>
+        <tr><td class="col-name">quantity</td><td>増減数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td><strong>符号付き</strong>（増＝＋、減＝−。0は入らない）。移動差異は −差</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(inventory_adjustment_id, line_no)</code>。インデックス名は <code>inventory_adjustment_details_adjustment_line_unique</code> と明示している（Laravel が自動で付ける名前は MariaDB の識別子の上限 64 文字を超えるため）。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>：在庫調整ヘッダ（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品（多対1）</li>
+      <li><a target="_blank" href="lots.html">lots</a>：ロット（多対1、NULL可）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">company_id を持たない</div>
+        <p>会社による自動の絞り込みが効かないため、必ず親の在庫調整（<a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>）を経由して取得する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">符号付きの数量</div>
+        <p>数量は在庫の履歴（<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>）と同じく符号付きで持ち、履歴にも同じ符号で書く。符号はヘッダの理由で選べる向きに限る（減だけの理由に＋は入らない）。減らす行は、減らしたあとの有効在庫が0以上であること。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">明細の決まり</div>
+        <p>1伝票あたり1行以上・100行まで。同じ商品・同じロットの行を2行以上入れられない。数の絶対値は量り売りでない商品は整数、量り売りの商品は小数2桁まで。無効にした商品も、片付けるために<strong>減らす行だけ</strong>明細に出せる（増やす行は有効な商品だけ）。倉庫は有効な倉庫だけを選べる（在庫が残る倉庫はそもそも無効にできない）（2026-11-23 照合で修正）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">登録後は直さない</div>
+        <p>伝票を登録後に直さないため差分更新は無い。削除しない伝票のため<code>deleted_at</code>を持たない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_adjustment_details
+</footer>
+
+</body>
+</html>

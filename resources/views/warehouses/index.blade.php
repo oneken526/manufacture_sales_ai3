@@ -18,6 +18,7 @@
         <x-search-text name="name" label="倉庫名" />
         <x-search-select name="office_id" label="所属拠点"
             :options="$offices->mapWithKeys(fn ($office) => [$office->id => $office->code.'：'.$office->name])->all()" />
+        <x-search-select name="warehouse_type" label="倉庫の区分" :options="\App\Enums\WarehouseType::options()" />
         <x-search-select name="status" label="状態" :options="['active' => '有効のみ', 'inactive' => '無効のみ', 'all' => 'すべて']" :blank="false" default="active" />
     </x-search-panel>
 
@@ -38,6 +39,7 @@
                         <th class="px-5 py-3 font-semibold">倉庫コード</th>
                         <th class="px-5 py-3 font-semibold">倉庫名</th>
                         <th class="px-5 py-3 font-semibold">所属拠点</th>
+                        <th class="px-5 py-3 font-semibold">区分</th>
                         <th class="px-5 py-3 font-semibold">状態</th>
                     </tr>
                 </thead>
@@ -51,6 +53,9 @@
                             <td class="px-5 py-3">{{ $warehouse->name }}</td>
                             <td class="px-5 py-3">{{ $warehouse->office?->name ?? '（拠点なし）' }}</td>
                             <td class="px-5 py-3">
+                                <x-warehouse-type-badge :warehouse="$warehouse" :show-normal="true" />
+                            </td>
+                            <td class="px-5 py-3">
                                 @if ($warehouse->is_active)
                                     <x-badge tone="teal">有効</x-badge>
                                 @else
@@ -60,7 +65,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する倉庫がありません。</td>
+                            <td colspan="6" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する倉庫がありません。</td>
                         </tr>
                     @endforelse
                 </tbody>

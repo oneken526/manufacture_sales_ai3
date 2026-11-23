@@ -76,7 +76,7 @@ class QuotationStatusService
         );
 
         if (! $updated) {
-            return '他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。';
+            return Quotation::CONFLICT_MESSAGE;
         }
 
         return null;

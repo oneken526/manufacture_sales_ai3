@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Warehouse;
 
 use App\Enums\PermissionCode;
+use App\Enums\WarehouseType;
 use App\Models\Office;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,7 @@ class StoreWarehouseRequest extends FormRequest
         return [
             'code' => '倉庫コード',
             'name' => '倉庫名',
+            'warehouse_type' => '倉庫の区分',
         ];
     }
 
@@ -55,6 +57,8 @@ class StoreWarehouseRequest extends FormRequest
             'office_id' => ['nullable', Rule::in(Office::selectable()->pluck('id')->all())],
             // 画面が送るのは「無効にする」チェックボックス（is_inactive）。
             'is_inactive' => ['boolean'],
+            // 1:通常 / 2:不良品（004a design.html S6）。
+            'warehouse_type' => ['required', 'integer', Rule::in(WarehouseType::values())],
         ];
     }
 }

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 在庫管理 仕様書（総覧）</title>
+<link href="../../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management</p>
+  <h1>004a 在庫管理 仕様書（総覧）</h1>
+  <p class="desc">
+    在庫の数を動かす最初の機能グループ。<a target="_blank" href="../002_master_data/design.html">002マスタ管理</a>は在庫の行を「作って見る」ところまでで、数を変える手段を持たなかった。
+    004a は<strong>入庫・在庫調整・倉庫間の移動・実地棚卸</strong>の4つの操作と、<strong>商品ごとに選べるロット管理</strong>・<strong>不良品の倉庫</strong>を作り、
+    在庫を動かすときの共通の決まり——<strong>悲観ロック・在庫の履歴（追記だけ）・棚卸中の停止</strong>——を1つのサービスにまとめる。
+    続く <strong>004b 出荷・在庫引当</strong>（引当・出荷・返品）は、このサービスの上に乗る。
+  </p>
+</header>
+
+<main>
+
+  <section id="document-set">
+    <h2>この仕様書の構成</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004a の仕様書は<strong>6つのファイルすべてで1つの正本</strong>を構成する。画面ごとの項目と操作は機能別のファイルにあり、
+      本ファイル（総覧）は<strong>画面をまたぐ共通ルール</strong>と<strong>決定の記録</strong>を持つ。
+      spec化・coding_plan作成・レビューの際は<strong>6ファイルすべてを読むこと</strong>。
+    </p>
+    <table>
+      <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">design.html<br><span class="slug">（本ファイル）</span></td><td>対象範囲・決定事項サマリ・画面一覧・共通ルール（S2〜S12）・横断注意・実装計画への引き継ぎ・付録（決定の記録）</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_inventory.html">design_inventory.html</a></td><td><strong>在庫・ロット・マスタの変更</strong>：在庫一覧・在庫詳細（入出庫履歴）・ロット一覧・ロット詳細（期限の訂正）・商品マスタと倉庫マスタに足す項目</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_receipt.html">design_receipt.html</a></td><td><strong>入庫</strong>：一覧・詳細・登録・取り消し</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_adjustment.html">design_adjustment.html</a></td><td><strong>在庫調整</strong>：一覧・詳細・登録・取り消し</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_transfer.html">design_transfer.html</a></td><td><strong>倉庫間の移動</strong>：一覧・詳細・出庫（登録）・着荷確定・取り消し</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_stocktake.html">design_stocktake.html</a></td><td><strong>実地棚卸</strong>：一覧・開始・棚卸表（実数の入力）・差の確認・確定・取りやめ</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      学習資料との照合結果は <code>coverage_check.md</code> に記録している（design.html 本体・spec・coding_plan には記載しない。進行ルール2）。
+      相談の経緯（選択肢と一般的な作りの比較）は <code>decisions_draft.md</code> に残っている。本仕様書が正本で、食い違う場合は本仕様書を優先する。
+    </div>
+
+    <h3>目次</h3>
+    <ul class="rules">
+      <li><a href="#decision-summary">決定事項サマリ</a>（14件を1表で。詳細と根拠へのリンク付き）</li>
+      <li><a href="#scope">S0. 対象範囲・非対象</a> ／ <a href="#screens">S1. 画面一覧</a></li>
+      <li><a href="#stock-service">S2. 在庫を動かす共通のサービス</a> ／ <a href="#transactions">S3. 在庫の履歴（区分・符号・取り消し）</a> ／ <a href="#inventory-rows">S4. 在庫の行（ロット付きの一意・自動作成）</a></li>
+      <li><a href="#lots">S5. ロット</a> ／ <a href="#warehouse-type">S6. 倉庫の区分（通常・不良品）</a> ／ <a href="#documents">S7. 伝票の共通の決まり（採番・日付・取り消し）</a></li>
+      <li><a href="#stocktake-freeze">S8. 棚卸中の停止</a> ／ <a href="#master-restriction">S9. マスタの参照制限</a> ／ <a href="#handover-in">S10. 先行グループからの申し送り</a></li>
+      <li><a href="#permissions">S11. 権限・サイドメニュー</a> ／ <a href="#doc-updates">S12. DB設計書・仕様書・開発データの更新</a></li>
+      <li><a href="#cross-cutting">横断注意</a> ／ <a href="#handover">実装計画への引き継ぎメモ</a> ／ <a href="#decisions">付録：決定の記録（D1〜D14）</a></li>
+    </ul>
+  </section>
+
+  <section id="decision-summary">
+    <h2>決定事項サマリ</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004a で確定した14件の判断。<strong>業務の決まりはすべてユーザー確認済み</strong>（2026-11-15）。推奨の基準は「一般的な販売管理システム（中〜大規模）の作り・実務に近いか」とした。
+      「詳細」は規則が書かれている節、「根拠」は選んだ理由と却下した案を記した付録を指す。
+    </p>
+    <table>
+      <thead><tr><th>#</th><th>決定</th><th>詳細</th><th>根拠</th></tr></thead>
+      <tbody>
+        <tr><td class="num">D1</td><td class="col-main">004 を<strong>004a 在庫管理 → 004b 出荷・在庫引当</strong>の2グループに分け、番号は枝番にする（005以降はそのまま）</td><td><a href="#scope">S0</a></td><td><a href="#d1">D1</a></td></tr>
+        <tr><td class="num">D2</td><td class="col-main"><strong>ロット管理を商品ごとに選べる形で入れる</strong>（002 Q2 の結論）</td><td><a href="#lots">S5</a></td><td><a href="#d2">D2</a></td></tr>
+        <tr><td class="num">D3</td><td class="col-main">ロット番号は<strong>メーカーの番号を入力し、空なら自動で振る</strong>。賞味期限・製造日を持ち、商品ごとに期限の必須を選べる</td><td><a href="#lots">S5</a></td><td><a href="#d3">D3</a></td></tr>
+        <tr><td class="num">D4</td><td class="col-main"><strong>期限切れのロットは引当の対象外</strong>。一覧で期限切れ・期限間近を目立たせる（間近の日数は商品ごと、空なら30日）</td><td><a href="#lots">S5</a></td><td><a href="#d4">D4</a></td></tr>
+        <tr><td class="num">D5</td><td class="col-main">在庫を動かす操作は<strong>入庫・在庫調整・倉庫間の移動・実地棚卸の4つすべて</strong>を作る</td><td><a href="#scope">S0</a></td><td><a href="#d5">D5</a></td></tr>
+        <tr><td class="num">D6</td><td class="col-main"><strong>入庫は伝票・1段階</strong>（登録で在庫が増える）。仕入れ先は持たない</td><td><a target="_blank" href="design_receipt.html">入庫</a></td><td><a href="#d6">D6</a></td></tr>
+        <tr><td class="num">D7</td><td class="col-main"><strong>在庫調整は伝票・1段階</strong>。理由は決まった区分から必ず選ぶ。承認は 007 へ申し送る</td><td><a target="_blank" href="design_adjustment.html">在庫調整</a></td><td><a href="#d7">D7</a></td></tr>
+        <tr><td class="num">D8</td><td class="col-main"><strong>倉庫間の移動は出庫→着荷確定の2段階</strong>。着いた数が少なければ<strong>移動差異</strong>として在庫調整を自動で作る</td><td><a target="_blank" href="design_transfer.html">移動</a></td><td><a href="#d8">D8</a></td></tr>
+        <tr><td class="num">D9</td><td class="col-main"><strong>実地棚卸は開始→実数の入力→差の確認→確定</strong>。<strong>棚卸中はその倉庫の実物が動く操作を止める</strong>。入力の画面に帳簿の数を出さない</td><td><a href="#stocktake-freeze">S8</a></td><td><a href="#d9">D9</a></td></tr>
+        <tr><td class="num">D10</td><td class="col-main">倉庫に<strong>区分（通常・不良品）</strong>を持たせる。不良品の倉庫は出荷倉庫に選べず、引当の対象にもならない</td><td><a href="#warehouse-type">S6</a></td><td><a href="#d10">D10</a></td></tr>
+        <tr><td class="num">D11</td><td class="col-main">在庫の数を変える権限は<strong>1つにまとめる</strong>（<code>inventory.update</code>）。伝票に登録者を持たせて誰の操作か残す</td><td><a href="#permissions">S11</a></td><td><a href="#d11">D11</a></td></tr>
+        <tr><td class="num">D12</td><td class="col-main"><strong>在庫の行を手で作る・消す画面をやめる</strong>。行は在庫を動かす処理が自動で作り、数が0になっても消さない</td><td><a href="#inventory-rows">S4</a></td><td><a href="#d12">D12</a></td></tr>
+        <tr><td class="num">D13</td><td class="col-main">在庫の履歴は<strong>符号付きの増減</strong>で記録し、取り消しは<strong>取り消した元の履歴を指す逆向きの行</strong>を追記する</td><td><a href="#transactions">S3</a></td><td><a href="#d13">D13</a></td></tr>
+        <tr><td class="num">D14</td><td class="col-main">ロット付きの在庫の一意は、<strong>「ロット無し」を0に置き換えた生成列</strong>を含む複合UNIQUEで守る</td><td><a href="#inventory-rows">S4</a></td><td><a href="#d14">D14</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="scope">
+    <h2>S0. 対象範囲・非対象</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">対象</div>
+        <p>入庫・在庫調整・倉庫間の移動・実地棚卸の伝票（一覧・詳細・登録・取り消し／着荷確定／確定・取りやめ）・ロット（商品ごとの管理の切り替え・ロットの一覧と詳細・期限の訂正）・倉庫の区分（通常・不良品）・在庫を動かす共通のサービス（悲観ロック・在庫の履歴・棚卸中の停止）・在庫一覧と在庫詳細の作り直し（ロット・期限・移動中の表示）・002 の在庫レコードの手動作成・削除の廃止・在庫の権限の作り直し・サイドメニューの「在庫管理」グループ・先行グループからの申し送り3件（S10）・開発データの直し（S12）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">非対象</div>
+        <p>在庫引当（受注明細への引当・一括引当バッチ・引当解除）・出荷（出荷指示・出荷確定・取り消し）・返品の登録と返品入庫・受注の状況（引当状況・出荷状況・打ち切り）・得意先の既定の出荷倉庫は <strong>004b</strong>。仕入れ（発注・仕入れ先）は作らない（009 は発注依頼データの生成だけ）。在庫調整の承認は 007。帳票（棚卸表・ロット番号の印字）は 006。在庫推移・理由別の集計は 010。</p>
+      </div>
+    </div>
+    <ul class="rules">
+      <li><strong>004 を2つに分けた</strong>（D1）：在庫管理（004a）を先に1サイクル回し（design.html → spec → coding_plan → 実装完了）、そのあと 004b のサイクルを回す。004b の相談で決まった内容は <code>docs/spec/004b_shipment_allocation/decisions_draft.md</code> にあり、004b の design.html を作るときの元にする。</li>
+      <li><strong>今ある「004」の記述は、ほとんどが出荷・引当のこと</strong>なので 004b と読み替える。意味が変わる箇所（在庫のテーブルの担当・申し送りのフォルダ）だけを S12 で直す。</li>
+    </ul>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      対象テーブルの詳細カラムは <a target="_blank" href="../../db/inventories.html">inventories</a>・<a target="_blank" href="../../db/inventory_transactions.html">inventory_transactions</a>・<a target="_blank" href="../../db/products.html">products</a>・<a target="_blank" href="../../db/warehouses.html">warehouses</a> を正とするが、
+      <strong>004a で列とテーブルを足す</strong>。追加内容は S12 にまとめ、実装後の仕様書同期フェーズで各ページへ反映する（新しいテーブルはページを新しく作る）。
+    </p>
+  </section>
+
+  <section id="screens">
+    <h2>S1. 画面一覧</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      画面の型は 000 の画面パターン規約と、001 が確定させた「一覧 →（詳細ボタン）→ 詳細（読み取り専用）→ 操作」の導線に従う。
+      <strong>入庫・在庫調整は登録したら直さない伝票</strong>（直すときは取り消して登録し直す）なので、編集画面を持たない。
+    </p>
+    <table>
+      <thead><tr><th>画面</th><th>URL</th><th>権限</th><th>仕様の場所</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">在庫一覧</td><td><code>/inventories</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_inventory.html#inventory-index">在庫 → 在庫一覧</a></td></tr>
+        <tr><td class="col-main">在庫詳細（入出庫履歴）</td><td><code>/inventories/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_inventory.html#inventory-show">在庫 → 在庫詳細</a></td></tr>
+        <tr><td class="col-main">ロット一覧</td><td><code>/lots</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_inventory.html#lot-index">在庫 → ロット一覧</a></td></tr>
+        <tr><td class="col-main">ロット詳細・期限の訂正</td><td><code>/lots/{id}</code>／<code>/lots/{id}/edit</code></td><td><code>inventory.view</code>／<code>inventory.update</code></td><td><a target="_blank" href="design_inventory.html#lot-show">在庫 → ロット詳細</a></td></tr>
+        <tr><td class="col-main">入庫一覧・詳細</td><td><code>/inventory-receipts</code>／<code>/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_receipt.html#receipt-index">入庫 → 一覧</a></td></tr>
+        <tr><td class="col-main">入庫の登録</td><td><code>/inventory-receipts/create</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_receipt.html#receipt-form">入庫 → 登録</a></td></tr>
+        <tr><td class="col-main">在庫調整一覧・詳細</td><td><code>/inventory-adjustments</code>／<code>/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_adjustment.html#adjustment-index">在庫調整 → 一覧</a></td></tr>
+        <tr><td class="col-main">在庫調整の登録</td><td><code>/inventory-adjustments/create</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_adjustment.html#adjustment-form">在庫調整 → 登録</a></td></tr>
+        <tr><td class="col-main">移動一覧・詳細</td><td><code>/inventory-transfers</code>／<code>/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_transfer.html#transfer-index">移動 → 一覧</a></td></tr>
+        <tr><td class="col-main">移動の出庫（登録）</td><td><code>/inventory-transfers/create</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_transfer.html#transfer-form">移動 → 出庫</a></td></tr>
+        <tr><td class="col-main">移動の着荷確定</td><td><code>/inventory-transfers/{id}/arrival</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_transfer.html#transfer-arrival">移動 → 着荷確定</a></td></tr>
+        <tr><td class="col-main">棚卸一覧</td><td><code>/stocktakes</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_stocktake.html#stocktake-index">棚卸 → 一覧</a></td></tr>
+        <tr><td class="col-main">棚卸の開始</td><td><code>/stocktakes/create</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_stocktake.html#stocktake-create">棚卸 → 開始</a></td></tr>
+        <tr><td class="col-main">棚卸詳細（棚卸表）</td><td><code>/stocktakes/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_stocktake.html#stocktake-show">棚卸 → 詳細</a></td></tr>
+        <tr><td class="col-main">実数の入力</td><td><code>/stocktakes/{id}/count</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_stocktake.html#stocktake-count">棚卸 → 実数の入力</a></td></tr>
+        <tr><td class="col-main">差の確認・確定</td><td><code>/stocktakes/{id}/review</code></td><td><code>inventory.update</code></td><td><a target="_blank" href="design_stocktake.html#stocktake-review">棚卸 → 差の確認</a></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>002 の在庫レコードの作成画面（<code>/inventories/create</code>）と削除の操作をなくす</strong>（D12）。ルートの <code>create</code> / <code>store</code> / <code>destroy</code> を外し、<code>resources/views/inventories/form.blade.php</code> を削除する。</li>
+      <li><strong>明細の入力（入庫・在庫調整・移動の出庫）</strong>は 003 の明細入力と同じく Alpine.js で行を追加・削除・並べ替える。ただし<strong>販売明細の部品（<code>document-detail-rows</code>・<code>documentForm</code>）は単価・税の列が前提のため使わない</strong>。在庫伝票用の明細入力を1つ作り、入庫・調整・移動の3画面で共用する（列の違いは設定で切り替える）。行のドラッグには 003 と同じ <code>@alpinejs/sort</code> を使う。</li>
+      <li><strong>商品は入力して絞り込んで選ぶ</strong>（003 と同じ <code>x-combobox</code>）。ロットは「商品を選んだあと、その商品のロットから選ぶ」。入庫だけは新しいロット番号を入力できる（S5）。</li>
+      <li><strong>入力欄のある表は各セルの1行目の位置をそろえる</strong>（<code>.claude/design-standards.md</code>）。<strong>ブラウザの吹き出しで送信を止めない</strong>（<code>required</code>・<code>step</code>・<code>min</code> を付けない。入力エラーは保存のときにサーバーが返し、赤い文字で出す）。数値の欄は <code>type="number"</code> に <code>step="any"</code> だけを付ける（2026-11-22 反映）。</li>
+      <li><strong>ボタンの色</strong>（<code>.claude/design-standards.md</code>）：保存（入庫・調整の登録、移動の出庫、棚卸の開始、実数の保存）＝赤。業務の流れを次へ進める操作（<strong>移動の着荷確定・棚卸の確定</strong>）＝青。流れを止める・戻す操作（<strong>入庫・調整・移動の取り消し、棚卸の取りやめ</strong>）＝グレー塗り。行を追加＝白枠。確認は既存の慣例どおり、送信用の隠しフォームの <code>confirm()</code> で行う。</li>
+    </ul>
+  </section>
+
+  <section id="stock-service">
+    <h2>S2. 在庫を動かす共通のサービス</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      在庫の数（<code>inventories.actual_quantity</code> / <code>allocated_quantity</code>）を変えてよいのは<strong>このサービスだけ</strong>とする。
+      004a の4つの伝票も、004b の引当・出荷・返品も、ここを通す（002 S5 の申し送り。004b へは S10・引き継ぎメモで申し送る）。
+      コントローラー・伝票のモデル・シーダー以外のコードが数の列を直接更新してはならない。
+    </p>
+    <h3>サービスが1回の呼び出しで行うこと</h3>
+    <table>
+      <thead><tr><th>順</th><th>処理</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">倉庫の確認</td><td>動かす倉庫の行を<strong>共有ロック</strong>（<code>sharedLock()</code>）で読み、<strong>実施中の棚卸が無い</strong>ことを確かめる（S8）。あれば業務エラー「この倉庫は棚卸中のため、在庫を動かせません。（棚卸番号 ST…）」で何もしない</td></tr>
+        <tr><td class="num">2</td><td class="col-main">在庫の行の用意</td><td>動かす「商品×倉庫×ロット」の行が無ければ作る（S4）。削除済みの行があれば生き返らせる（002 D11 の復活の処理をこのサービスへ移す）</td></tr>
+        <tr><td class="num">3</td><td class="col-main">悲観ロック</td><td>動かす在庫の行を<strong>まとめて <code>lockForUpdate()</code> で読み直す</strong>。<strong>ロックする順番は在庫の行のIDの昇順</strong>にそろえる（2つの処理が逆の順で同じ行を取り合うとデッドロックになるため）</td></tr>
+        <tr><td class="num">4</td><td class="col-main">数の確認</td><td>ロックしたあとの値で確認する（確認と更新の間に他の処理が割り込まないようにする。学習資料 transaction_management Pattern 03）。減らす操作は<strong>減らしたあとの有効在庫（実在庫 − 引当残数）が0以上</strong>になること。足りなければ業務エラー「{商品名}（{ロット番号}）の在庫が足りません。有効在庫 {n}、必要 {m}」で全体を巻き戻す。<strong>棚卸の確定だけは例外</strong>で、数えた数をそのまま正とする（S8）</td></tr>
+        <tr><td class="num">5</td><td class="col-main">数の更新</td><td>実在庫（または 004b では引当残数）を増減する</td></tr>
+        <tr><td class="num">6</td><td class="col-main">履歴の追記</td><td>在庫の履歴（<code>inventory_transactions</code>）に1行ずつ追記する（S3）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>トランザクションは呼び出す側（伝票の保存）が開く</strong>。サービスは「すでに開いているトランザクションの中で呼ばれる」前提で作り、自分ではコミットしない。伝票のヘッダ・明細の保存と在庫の更新が、<strong>すべて成功するか、すべて元に戻るか</strong>のどちらかになるようにする（学習資料 Pattern 01）。</li>
+      <li><strong>採番との関係</strong>：伝票の新規登録は 003 の <code>saveWithDocumentNumber()</code> を<strong>一番外のトランザクション</strong>として使い、明細の保存と在庫の更新はその <code>$afterSave</code> の中で行う。こうすると採番の重複時のやり直し（1回）がそのまま効く（003 S2「外側のトランザクションの内側で採番する経路ではリトライが効かない」に当たらない）。</li>
+      <li><strong>業務エラーとシステムエラーを分ける</strong>（学習資料 Pattern 04）：在庫不足・棚卸中・期限の食い違いなどの業務エラーは専用の例外でサービスから返し、コントローラーが「何も登録していません」と分かる文面でリダイレクト＋<code>with('error', ...)</code> にする（入力フォームの場合は入力値を保ったまま戻す）。DB の接続断などは通常のエラー画面になる。どちらの場合もトランザクションは巻き戻る。</li>
+      <li><strong>サービスの入口は「何のために動かすか」ごとに分ける</strong>（入庫・調整・移動の出庫・移動の着荷・棚卸の確定・取り消し）。中の処理（倉庫の確認・行の用意・ロック・履歴）は共通にし、入口ごとに履歴の区分と関連元を決める。004b は引当・引当解除・出庫・返品入庫の入口を足す。</li>
+      <li><strong>数は <code>float</code> で計算しない</strong>（003 S3 と同じ）。<code>decimal:2</code> キャストの文字列を BCMath で扱う。002 の <code>Inventory::availableQuantity</code>（<code>(float)</code> で引き算している）も BCMath に直す。</li>
+      <li><strong>楽観ロックとの役割分担</strong>：在庫の数は悲観ロックで守る。伝票の状態の変更（移動の着荷確定・取り消し、棚卸の実数の保存・確定・取りやめ、入庫・調整の取り消し）は、画面を開いてから操作するまでに他の人が同じ伝票を変えていないかを <code>version</code>（003 の <code>HasOptimisticLock</code>）で確かめる。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】ロックを伴う読み取り</strong>：棚卸中の確認（実施中の棚卸を読む）と、在庫の行を作るときに UNIQUE が重複したあとの読み直しは、ロックを伴う読み取りで行う。MySQL（MariaDB）の既定の分離レベル（REPEATABLE READ）では、通常の読み取りはトランザクションで最初に読んだ時点の状態を見続けるため、伝票の採番で先に読んでいると、倉庫のロックを待つ間に確定した棚卸の開始や他の処理が作った在庫の行が見えず、すり抜けてしまう。</li>
+      <li><strong>【同】行だけ用意する入口</strong>：数を動かさず在庫の行だけを用意する入口を持つ（移動の出庫で移動先の行を数0で用意する・シーダーで在庫0の行を作る）。この入口は棚卸中の確認をしない（移動先が棚卸中でも出庫できるため。S8）。</li>
+      <li><strong>【同】サービスの中で守る決まり</strong>：ロット管理する商品の行はロットが必須・しない商品はロット無し、ロットはその商品のもの、倉庫・商品は自社のもの、同じ在庫の行は1回の呼び出しに1行、入口ごとの数の向き（入庫は増だけ・移動の出庫は減だけ など）。違えば開発者向けのエラーにする（画面の入力チェックが先に止めるため、利用者には出ない）。棚卸の確定は、帳簿の数と今の実在庫が違えば不具合として巻き戻す（S8）。</li>
+    </ul>
+  </section>
+
+  <section id="transactions">
+    <h2>S3. 在庫の履歴（区分・符号・取り消し）</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      在庫の履歴は<strong>追記だけ</strong>で、既存の行を書き換えない・消さない（DB設計書の決まり）。010 の在庫推移は現在の数ではなくこの履歴から再現するため、<strong>数が動くたびに必ず1行書く</strong>。
+    </p>
+    <h3>区分（<code>transaction_type</code>）</h3>
+    <table>
+      <thead><tr><th>値</th><th>区分</th><th>動かす数</th><th>符号</th><th>作るグループ</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">入庫</td><td>実在庫</td><td>＋</td><td>004a（入庫）</td></tr>
+        <tr><td class="num">2</td><td class="col-main">出庫</td><td>実在庫（出荷確定では引当残数も同時に減る。その動きを履歴でどう表すか——引当解除の行を一緒に書くか——は 004b で決める）</td><td>−</td><td>004b（出荷確定）</td></tr>
+        <tr><td class="num">3</td><td class="col-main">引当</td><td>引当残数</td><td>＋</td><td>004b</td></tr>
+        <tr><td class="num">4</td><td class="col-main">引当解除</td><td>引当残数</td><td>−</td><td>004b</td></tr>
+        <tr><td class="num">5</td><td class="col-main"><strong>在庫調整</strong>（追加）</td><td>実在庫</td><td>＋／−</td><td>004a（在庫調整・移動差異）</td></tr>
+        <tr><td class="num">6</td><td class="col-main"><strong>移動出庫</strong>（追加）</td><td>実在庫（移動元）</td><td>−</td><td>004a（移動の出庫）</td></tr>
+        <tr><td class="num">7</td><td class="col-main"><strong>移動入庫</strong>（追加）</td><td>実在庫（移動先）</td><td>＋</td><td>004a（移動の着荷確定）</td></tr>
+        <tr><td class="num">8</td><td class="col-main"><strong>棚卸調整</strong>（追加）</td><td>実在庫</td><td>＋／−</td><td>004a（棚卸の確定）</td></tr>
+        <tr><td class="num">9</td><td class="col-main"><strong>返品入庫</strong>（追加・値だけ先に決める）</td><td>実在庫</td><td>＋</td><td>004b（返品）</td></tr>
+      </tbody>
+    </table>
+    <h3>関連元（<code>reference_type</code> / <code>reference_id</code>）</h3>
+    <table>
+      <thead><tr><th>値</th><th>関連元</th><th><code>reference_id</code> が指すもの</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">受注</td><td>受注（004b の引当・引当解除）</td></tr>
+        <tr><td class="num">2</td><td class="col-main">出荷</td><td>出荷（004b）</td></tr>
+        <tr><td class="num">3</td><td class="col-main"><strong>在庫調整</strong>（表示名を「棚卸調整」から変える）</td><td>在庫調整の伝票（<code>inventory_adjustments.id</code>）</td></tr>
+        <tr><td class="num">4</td><td class="col-main"><strong>入庫</strong>（追加）</td><td>入庫の伝票（<code>inventory_receipts.id</code>）</td></tr>
+        <tr><td class="num">5</td><td class="col-main"><strong>移動</strong>（追加）</td><td>移動の伝票（<code>inventory_transfers.id</code>）</td></tr>
+        <tr><td class="num">6</td><td class="col-main"><strong>棚卸</strong>（追加）</td><td>棚卸（<code>stocktakes.id</code>）</td></tr>
+        <tr><td class="num">7</td><td class="col-main"><strong>返品</strong>（追加・値だけ先に決める）</td><td>返品の伝票（004b）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>数量は符号付き</strong>（D13）：<code>quantity</code> に「動かす数の増減」を符号付きで入れる（入庫は＋、移動出庫は−、在庫調整は増なら＋・減なら−）。区分から符号が決まるものも、符号を付けて保存する。<strong>履歴の数量を足し上げると、その時点の数が再現できる</strong>ようにするため（実在庫は区分1・2・5〜9の合計。引当残数は区分3・4の合計で、出荷確定のときの表し方は 004b で決める）。</li>
+      <li><strong>取り消しは逆向きの行を追記する</strong>：入庫・在庫調整・移動を取り消すときは、その伝票の履歴のうち<strong>取り消しの行ではなく、まだ取り消されていない行</strong>を対象に（2026-11-22 反映）、元の履歴の行ごとに<strong>同じ区分・同じ関連元で、数量の符号を逆にした行</strong>を追記し、<strong><code>reversal_of_id</code>（取り消した元の履歴のID）</strong>を入れる（列を足す）。元の行は書き換えない。在庫詳細の履歴では、取り消しの行と取り消された行に「取消」の印を付ける。</li>
+      <li><strong>発生日時（<code>occurred_at</code>）</strong>：伝票の日付 ＋ 登録した時刻。取り消し・棚卸の確定は、その操作の日付（当日）＋時刻。着荷確定は<strong>着荷日（入力した日）＋時刻</strong>（2026-11-22 実装に合わせて修正。着荷日が移動先に入った業務の日付のため）。010 の在庫推移が「業務の日付」で集計できるようにするため。同じ日時の行の並びは ID の順とする。</li>
+      <li><strong>誰の操作か</strong>は履歴には持たせず、関連元の伝票の登録者・確定者でたどる（D11）。</li>
+      <li><strong>既存の開発データの履歴</strong>：シーダーが作った「入庫（関連元＝3、ID 1 のダミー）」「引当（関連元＝1、ID 1 のダミー）」の行がある。引当残数を0に直すとき（S12）に、引当の行を打ち消す行を追記した。<strong>例外として、これらのダミーの行（と、打ち消しの行）の関連元は空（NULL）にした</strong>（2026-11-22 ユーザー判断。関連元3 は 004a で「在庫調整」の意味になり、存在しない伝票や無関係な伝票へのリンクとして出てしまうため。中身の無いダミーで業務の記録ではないため、「書き換えない」の対象外とした。対象と前後の値は S12）。在庫詳細では関連元が空の行は「—」と出る。</li>
+    </ul>
+  </section>
+
+  <section id="inventory-rows">
+    <h2>S4. 在庫の行（ロット付きの一意・自動作成）</h2>
+    <ul class="rules">
+      <li><strong>在庫の行の単位</strong>：ロット管理しない商品は「商品×倉庫」で1行、ロット管理する商品は「<strong>商品×倉庫×ロット</strong>」で1行。<code>inventories.lot_id</code>（<code>lots</code> への FK、NULL 可）を足す。<strong>ロット管理する商品の行は <code>lot_id</code> が必ず入り、しない商品の行は必ず NULL</strong>（サービスが守る）。</li>
+      <li><strong>一意の制約</strong>（D14）：今の UNIQUE(<code>product_id</code>, <code>warehouse_id</code>) を外し、<strong>生成列 <code>lot_key</code>（<code>IFNULL(lot_id, 0)</code>、STORED）を足して UNIQUE(<code>product_id</code>, <code>warehouse_id</code>, <code>lot_key</code>)</strong> にする。MySQL の UNIQUE は NULL どうしを重複とみなさないため、<code>lot_id</code> をそのまま入れると「ロット無しの行」が同じ商品×倉庫に何行もできてしまうのを防ぐ。</li>
+      <li><strong>行は在庫を動かすサービスが自動で作る</strong>（D12）：入庫・移動（移動先は出庫のときに作る）・在庫調整の増・棚卸で帳簿に無かった物を数えたとき（004b では返品入庫）。作るときは会社ID・商品・倉庫・ロットを入れ、数は0から動かす。</li>
+      <li><strong>同時に同じ行を作ろうとしたとき</strong>：UNIQUE の重複エラーになった側は、作らずにもう一度読み直して既存の行を使う（行を作る部分だけ。全体はやり直さない）。</li>
+      <li><strong>数が0になった行も消さない</strong>：在庫の履歴が行を参照し続けるため。在庫一覧の「在庫0を表示しない」で隠す（初期値 ON）。<code>inventories.deleted_at</code> の列は残すが、004a 以降は削除の操作を持たない。<strong>002 で削除された行</strong>は、同じ組み合わせで在庫を動かすときにサービスが生き返らせる（数は削除の時点で0のため、0から動かす）。</li>
+      <li><strong>有効在庫数</strong>は今までどおり列に持たず、実在庫 − 引当残数で都度計算する。</li>
+    </ul>
+  </section>
+
+  <section id="lots">
+    <h2>S5. ロット</h2>
+    <h3>商品ごとの設定（商品マスタに足す）</h3>
+    <table>
+      <thead><tr><th>列</th><th>型</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>products.is_lot_managed</code></td><td>BOOLEAN NOT NULL DEFAULT false</td><td>ロット管理する。ONの商品は、在庫をロットごとに持つ</td></tr>
+        <tr><td class="col-main"><code>products.expiry_required</code></td><td>BOOLEAN NOT NULL DEFAULT false</td><td>賞味期限を必須にする。<strong>ロット管理する商品だけ</strong>選べる（しない商品は保存時に false にする）</td></tr>
+        <tr><td class="col-main"><code>products.expiry_warning_days</code></td><td>SMALLINT UNSIGNED NULL</td><td>期限間近とする日数。空なら <strong>30日</strong>。1〜999。ロット管理する商品だけ入力できる</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>ロット管理の切り替えの制限</strong>：その商品の在庫の行が1件でもある（削除済みも含む）と、<code>is_lot_managed</code> を変えられない。入力エラー「在庫の記録がある商品は、ロット管理の設定を変更できません。」（行がロットの有無で分かれてしまうため）。期限の必須・間近の日数は、いつでも変えられる（変えたあとの入庫から効く）。</li>
+      <li><code>h_products</code> にも3列を足す（変更の履歴に残す）。</li>
+    </ul>
+    <h3>ロット（<code>lots</code>。新しいテーブル）</h3>
+    <table>
+      <thead><tr><th>列</th><th>型</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code></td><td>BIGINT PK</td><td></td></tr>
+        <tr><td class="col-main"><code>company_id</code></td><td>BIGINT FK NOT NULL</td><td>所属会社</td></tr>
+        <tr><td class="col-main"><code>product_id</code></td><td>BIGINT FK NOT NULL</td><td>商品（ロット管理する商品）</td></tr>
+        <tr><td class="col-main"><code>lot_no</code></td><td>VARCHAR(50) NOT NULL</td><td>ロット番号。<strong>UNIQUE(<code>product_id</code>, <code>lot_no</code>)</strong></td></tr>
+        <tr><td class="col-main"><code>expiry_date</code></td><td>DATE NULL</td><td>賞味期限（使用期限）</td></tr>
+        <tr><td class="col-main"><code>manufactured_date</code></td><td>DATE NULL</td><td>製造日</td></tr>
+        <tr><td class="col-main"><code>first_received_date</code></td><td>DATE NOT NULL</td><td>最初に入庫した日（入庫の伝票の日付）。期限の無い商品で古い順を決めるのに使う</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>ロットができるのは入庫だけ</strong>（棚卸で帳簿に無いロットを数えたときも作れる。<a target="_blank" href="design_stocktake.html#stocktake-count">棚卸</a>）。在庫調整・移動は既存のロットから選ぶ。</li>
+      <li><strong>ロット番号の付け方</strong>（D3）：入庫の明細でメーカーの番号を入力する。<strong>空欄なら <code>{入庫日YYYYMMDD}-{連番3桁}</code></strong>（商品ごと・入庫日ごとの連番。例 <code>20261115-001</code>）を自動で振る。前後の空白は取り除き、半角の英数字と記号 <code>-</code> <code>_</code> <code>/</code> <code>.</code> だけを受け付ける（50文字まで）。</li>
+      <li><strong>同じ番号が再び入ってきたとき</strong>：同じ商品に同じロット番号があれば、<strong>同じロットとして数を足す</strong>（追加の入荷）。入力した賞味期限・製造日が登録済みの値と違う場合は入力エラー「ロット {番号} は賞味期限 {日付} で登録済みです。」（空欄なら登録済みの値を使う）。期限の誤りはロット詳細で訂正する。</li>
+      <li><strong>賞味期限の必須</strong>：<code>expiry_required</code> の商品は、新しいロットを入庫するときに賞味期限が空だと入力エラー「この商品は賞味期限の入力が必要です。」。製造日は任意。製造日は賞味期限より後にできない。</li>
+      <li><strong>期限の訂正</strong>：ロット詳細から賞味期限・製造日だけを直せる（ロット番号・商品は直せない）。変更は <code>h_lots</code>（新しい履歴テーブル。000 S6 の形：<code>lot_id</code>・<code>action</code>・<code>changed_by</code>・<code>changed_at</code>・業務の列のスナップショット）に残す。在庫の数は動かないため在庫の履歴には書かない。</li>
+      <li><strong>ロットは削除しない</strong>（在庫の行・伝票の明細から参照され続けるため）。<code>deleted_at</code> を持たない。</li>
+    </ul>
+    <h3>期限の状態（D4）</h3>
+    <table>
+      <thead><tr><th>状態</th><th>条件</th><th>表示</th><th>引当（004b）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">期限切れ</td><td>賞味期限 &lt; 今日</td><td>赤いバッジ「期限切れ」</td><td><strong>対象外</strong></td></tr>
+        <tr><td class="col-main">期限間近</td><td>今日 ≦ 賞味期限 ≦ 今日 ＋ 間近の日数（空なら30日）</td><td>橙のバッジ「期限間近」</td><td>対象</td></tr>
+        <tr><td class="col-main">期限内／期限なし</td><td>上のどちらでもない、または賞味期限が空</td><td>なし</td><td>対象</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>判定は表示のたびに「今日」で行い、列には持たない。判定の処理はロットのモデルに1つだけ置き、在庫一覧・ロット一覧・004b の引当が同じものを使う。</li>
+      <li><strong>期限切れの在庫の片付け</strong>は在庫調整（理由「廃棄」）で減らす。期限切れでも、在庫調整・移動・棚卸の対象にはできる（実物は倉庫にあるため）。</li>
+      <li>引当でどのロットから取るか（期限の近い順など）は 004b で決める（申し送る）。</li>
+    </ul>
+  </section>
+
+  <section id="warehouse-type">
+    <h2>S6. 倉庫の区分（通常・不良品）</h2>
+    <ul class="rules">
+      <li><code>warehouses.warehouse_type</code>（TINYINT UNSIGNED NOT NULL DEFAULT 1。<strong>1:通常 / 2:不良品</strong>）を足す。<code>h_warehouses</code> にも足す。値はバックエナムに集約する。</li>
+      <li><strong>不良品の倉庫の使い道</strong>（D10）：返品で戻った不良品（004b）・倉庫で見つかった不良品（移動で移す）を、<strong>在庫として数を持ったまま</strong>置いておく場所。廃棄・メーカー返却で片付けたら、在庫調整（理由「廃棄」「メーカー返却」）で減らす。</li>
+      <li><strong>不良品の倉庫でできること・できないこと</strong>：
+        <table>
+          <thead><tr><th>操作</th><th>通常の倉庫</th><th>不良品の倉庫</th></tr></thead>
+          <tbody>
+            <tr><td class="col-main">入庫</td><td>できる</td><td><strong>できない</strong>（仕入れた物は通常の倉庫へ入れる。選択肢に出さない）</td></tr>
+            <tr><td class="col-main">在庫調整・棚卸</td><td>できる</td><td>できる</td></tr>
+            <tr><td class="col-main">移動</td><td>できる</td><td>できる（通常→不良品、不良品→通常のどちらも）</td></tr>
+            <tr><td class="col-main">受注の出荷倉庫・引当・出荷（004b）</td><td>できる</td><td><strong>できない</strong></td></tr>
+            <tr><td class="col-main">返品の不良品の入庫先（004b）</td><td>—</td><td>できる</td></tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>区分の切り替えの制限</strong>：その倉庫の在庫の行が1件でもある（削除済みも含む）と区分を変えられない。入力エラー「在庫の記録がある倉庫は、区分を変更できません。」（通常の在庫と不良品の在庫が混ざるため）。</li>
+      <li>在庫一覧・倉庫一覧では、不良品の倉庫に灰色のバッジ「不良品」を付ける。在庫一覧の検索に「倉庫の区分」を足す。</li>
+    </ul>
+  </section>
+
+  <section id="documents">
+    <h2>S7. 伝票の共通の決まり（採番・日付・取り消し・明細）</h2>
+    <h3>番号</h3>
+    <table>
+      <thead><tr><th>伝票</th><th>番号の列</th><th>接頭辞</th><th>例</th><th>年月を採る日付</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">入庫</td><td><code>inventory_receipts.receipt_no</code></td><td><code>RC</code></td><td><code>RC2026110001</code></td><td>入庫日</td></tr>
+        <tr><td class="col-main">在庫調整</td><td><code>inventory_adjustments.adjustment_no</code></td><td><code>AD</code></td><td><code>AD2026110001</code></td><td>調整日</td></tr>
+        <tr><td class="col-main">移動</td><td><code>inventory_transfers.transfer_no</code></td><td><code>TR</code></td><td><code>TR2026110001</code></td><td>出庫日</td></tr>
+        <tr><td class="col-main">棚卸</td><td><code>stocktakes.stocktake_no</code></td><td><code>ST</code></td><td><code>ST2026110001</code></td><td>棚卸日</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>003 の <code>HasDocumentNumber</code>（<code>{接頭辞}{YYYYMM}{連番4桁}</code>・会社ごと年月ごと・<code>MAX()</code>＋1・UNIQUE(<code>company_id</code>, 番号)が最後の担保・重複時に1回やり直す）をそのまま使う。各モデルは接頭辞と番号の列を返すだけ。</li>
+      <li>4つの伝票は<strong>削除しない</strong>ので <code>deleted_at</code> を持たない（取り消しは状態で表す）。番号は再利用されない。</li>
+    </ul>
+    <h3>伝票の日付</h3>
+    <ul class="rules">
+      <li>入庫日・調整日・出庫日・棚卸日は<strong>今日以前</strong>（実際に起きたことの記録のため、先の日付にしない）。</li>
+      <li><strong>その倉庫で最後に確定した棚卸の棚卸日以降</strong>でなければならない。入力エラー「{倉庫名}は {日付} の棚卸を確定しているため、それより前の日付では登録できません。」（棚卸で数を確かめた日より前の動きを後から足すと、棚卸の結果が崩れるため）。棚卸日は開始した日（当日）で、確定した日の午後の入庫などは同じ日付で登録できる。移動は出庫日を移動元で、着荷日を移動先で確かめる。</li>
+      <li>入力の初期値は当日。</li>
+    </ul>
+    <h3>登録者・取り消し</h3>
+    <ul class="rules">
+      <li>4つの伝票のヘッダに<strong>登録した人</strong>（<code>created_by</code>、users への FK）を持たせる（D11）。移動は着荷確定した人（<code>arrived_by</code>）、棚卸は開始した人・確定した人、取り消した伝票は取り消した人（<code>cancelled_by</code>）と日時（<code>cancelled_at</code>）も持つ。</li>
+      <li><strong>入庫・在庫調整は登録したら直さない</strong>。間違えたら<strong>取り消して</strong>登録し直す。取り消すと伝票の状態が「取消済」になり、在庫の履歴に逆向きの行を追記して数を戻す（S3）。<strong>取り消すと在庫が足りなくなる場合は取り消せない</strong>（例：入庫した物をもう移動した）。業務エラー「この入庫を取り消すと、{商品名} の有効在庫がマイナスになるため取り消せません。」。</li>
+      <li>取り消しは<strong>当日以外でもできる</strong>が、取り消す時点で棚卸中の倉庫は止まる（S8）。<strong>その倉庫で最後に確定した棚卸を開始する前に登録した伝票は取り消せない</strong>（その伝票の動きは棚卸で数えた数に含まれているため、取り消すと棚卸で確かめた数が崩れる）。業務エラー「この伝票は {倉庫名} の棚卸（ST…）より前に登録したため取り消せません。数が違う場合は在庫調整で直してください。」。</li>
+      <li>状態の値はバックエナムに集約する。入庫・在庫調整は <strong>1:登録済 / 2:取消済</strong>。移動は <strong>1:移動中 / 2:着荷済 / 3:取消済</strong>。棚卸は <strong>1:実施中 / 2:確定済 / 3:取りやめ</strong>。</li>
+    </ul>
+    <h3>明細</h3>
+    <ul class="rules">
+      <li>明細は1伝票あたり<strong>1行以上・100行まで</strong>。<code>line_no</code> は画面の順で1から振る（伝票は登録後に直さないので差分更新は無い。003 の <code>DocumentDetailSync</code> は使わない）。</li>
+      <li><strong>同じ商品・同じロットの行を1伝票に2行以上入れられない</strong>（入力エラー「同じ商品・ロットが複数の行にあります。」）。在庫の行のロックと履歴が1行にまとまるようにするため。</li>
+      <li><strong>数の規則</strong>：0より大きい。<strong>量り売りでない商品は整数</strong>、量り売りの商品は小数2桁まで（003 の受注数と同じ。<code>products.is_sold_by_weight</code>）。上限 9,999,999,999,999.99。</li>
+      <li><strong>選べる商品</strong>：自社の有効な商品。<strong>選べる倉庫</strong>：自社の有効な倉庫（入庫は通常の倉庫だけ）。無効にした<strong>商品</strong>の在庫は、移動・調整（減らす行だけ）・棚卸の明細には出せる（片付けるため）。無効にした倉庫は選択肢に出さない（在庫が残る倉庫はそもそも無効にできないため。S9）（2026-11-23 照合で修正）。</li>
+      <li>明細の入力エラーは行ごとに出す（003 の <code>RowErrors</code> と同じ）。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】</strong>明細は<strong>送った順</strong>で <code>line_no</code> を振る（入力チェックのあとの値は規則の項目の順に組み立てられることがあるため、送ったときの位置の順に並べ直してから保存する）。</li>
+      <li><strong>【同】在庫のメッセージの名前</strong>：ロット管理する商品は「商品名（ロット番号）」、しない商品は商品名だけ（例「コーヒー豆（CB-A101）の在庫が足りません。有効在庫 6、必要 7」）。</li>
+    </ul>
+    <h3>業務エラーの文（2026-11-22 反映）</h3>
+    <ul class="rules">
+      <li>画面から登録する操作の業務エラーは「〈理由〉 何も登録していません。」の形で赤い帯に出し、入力値を保って登録画面へ戻す。入力値を保って画面へ戻す状態の変更（<strong>着荷確定</strong>）は「〈理由〉 何も更新していません。」の形。取り消し・棚卸の確定・取りやめは、理由の文をそのまま詳細の画面の赤い帯に出す（2026-11-23 照合で修正）。</li>
+      <li>取消済の伝票の取り消し：「この入庫（在庫調整）はすでに取り消されています。」。移動中でない移動の取り消し：「この移動は移動中ではないため取り消せません。」。</li>
+      <li>採番の重複が2回続いたとき：「入庫番号（在庫調整番号・移動番号・ロット番号）の採番が他の登録と重複しました。もう一度登録してください。」。棚卸の開始は「棚卸番号の採番が他の登録と重複しました。もう一度開始してください。」、実数の保存で足した新しいロットは「ロット番号の採番が他の登録と重複しました。もう一度保存してください。」（2026-11-23 照合で修正）。</li>
+      <li>楽観ロックの競合：003 と同じ「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」（入力値は復元しない）。</li>
+      <li>取り消しの手順は、①取消済・移動差異などの状態の確認 → ②最後に確定した棚卸を開始する前に登録した伝票でないかの確認 → ③1つのトランザクションで、伝票の状態を取消済にする（<code>version</code> の確認。行ロックがかかるので、同じ伝票の取り消しが重なっても2回目は競合で止まる）→ ④逆向きの履歴を追記する。</li>
+    </ul>
+  </section>
+
+  <section id="stocktake-freeze">
+    <h2>S8. 棚卸中の停止</h2>
+    <ul class="rules">
+      <li><strong>棚卸中</strong>＝その倉庫に状態が「実施中」の棚卸がある。<strong>1つの倉庫で実施中の棚卸は1つだけ</strong>（開始するときに確かめる）。</li>
+      <li><strong>棚卸中に止める操作</strong>（D9）：その倉庫の実物が動く操作すべて——入庫の登録と取り消し・在庫調整の登録と取り消し・移動の出庫（移動元）・着荷確定（移動先）・移動の取り消し（移動元）、004b の出荷確定と取り消し・返品の入庫。サービスの1番目の確認（S2）で一律に止める。</li>
+      <li><strong>止めない操作</strong>：引当・引当解除・出荷指示（004b）。実物を動かさないため。ただし棚卸の確定で実在庫が引当残数を下回ることがある（下記）。</li>
+      <li><strong>開始と在庫の動きが同時に起きたとき</strong>：棚卸の開始は倉庫の行を <code>lockForUpdate()</code> で読んでから実施中の棚卸を作り、帳簿の数を写す。在庫を動かす処理は倉庫の行を<strong>共有ロック</strong>で読むので、開始は動いている途中の処理が終わるのを待ち、開始のあとに来た処理は「棚卸中」で止まる。在庫を動かす処理どうしは共有ロックなので互いを待たない。<strong>【2026-11-22 反映】</strong>開始のときの帳簿の数は、在庫の行をロックを伴う読み取りで読んで写す（採番で先に読んでいても、倉庫のロックを待つ間に確定した在庫の動きを含めた最新の数を写すため。S2）。実数の保存は棚卸の行を共有ロックで、確定は排他ロックで読んで状態を確かめる（確定と保存が重なっても、保存は確定のあとに「実施中ではない」で止まる）。取りやめはロックせず、<code>version</code> 付きの1回の更新で状態を変える（確定が先に <code>version</code> を上げるので、取りやめは競合で止まり、結果は同じ。2026-11-23 照合で修正）。開始の手順は、採番してヘッダを保存 → 倉庫の行の排他ロック・実施中の確認・帳簿の数の写し、の順（同じトランザクションの中で、重なったら全体が巻き戻る）。</li>
+      <li><strong>確定</strong>：数えた数を正として、差（数えた数 − 帳簿の数）を在庫の履歴「棚卸調整」で反映する。棚卸中は在庫が動いていないので、開始時に写した帳簿の数が確定の時点の数と同じになる（確定の時点で在庫の行をロックし、帳簿の数と今の実在庫が一致することを念のため確かめる。違えばシステムの不具合として巻き戻す）。</li>
+      <li><strong>確定で実在庫が引当残数を下回る場合</strong>：数えた数を正とするため、<strong>確定は止めない</strong>。差の確認の画面に「引当している数より少なくなります」と警告を出し、確定後も在庫一覧で有効在庫がマイナスになる。直すのは 004b の引当解除（申し送る）。004a の時点では引当は0（S12 で直す）。</li>
+    </ul>
+  </section>
+
+  <section id="master-restriction">
+    <h2>S9. マスタの参照制限</h2>
+    <ul class="rules">
+      <li><strong>倉庫</strong>：入庫・在庫調整・移動（移動元・移動先）・棚卸の伝票から参照されている倉庫は<strong>削除できない</strong>。拒否のメッセージで「使わなくなった倉庫は削除ではなく『無効にする』を使ってください。」と案内する。<strong>伝票から参照されている場合だけ、倉庫コードを変えられない</strong>（入力エラー「伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。」）。003 の <code>ReferencedByDocuments</code>（モデル）と <code>RejectsDeletionWhenReferenced</code>（コントローラー）を使い、<code>Warehouse::documentReferences()</code> に4つの伝票を足す。</li>
+      <li><strong>倉庫の削除で在庫の行を数える部分</strong>：今は「在庫レコードがあるため削除できません。先に在庫レコードを削除してください。」。在庫の行は消せなくなるため、<strong>誘導の文を「使わなくなった倉庫は削除ではなく『無効にする』を使ってください。」に変える</strong>（伝票の参照と在庫の行の両方を同じ誘導にそろえる）。</li>
+      <li><strong>倉庫の無効化</strong>：今の「残存在庫があると無効にできない」に加えて、<strong>移動中の移動（移動元・移動先）がある・実施中の棚卸がある</strong>倉庫も無効にできない（「この倉庫には移動中の在庫（または実施中の棚卸）があるため無効にできません。」）。無効にした倉庫は、入庫・調整・移動・棚卸の倉庫の選択肢に出さない（数が0なので片付けるものが無い）。</li>
+      <li><strong>商品</strong>：入庫・在庫調整・移動・棚卸の明細から参照されている商品も削除できない。<code>Product::documentReferences()</code> に4つの明細を足す。ProductController の「在庫レコードがあるため」の誘導の文も、倉庫と同じ理由で「販売を終了する場合は削除ではなく『無効にする』を使ってください。」に変える。商品コードの変更の制限は 003 の「伝票から参照されている場合だけ」に、4つの明細の参照も含める。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】拒否の文の形</strong>：伝票の参照を先に、在庫の行を後に判定し、どちらか一方の文だけを出す。文は<strong>件数が0の種類を並べない</strong>（残りが1種類なら「この倉庫には入庫が1件あるため削除できません。使わなくなった倉庫は削除ではなく「無効にする」を使ってください。」、2種類以上なら「…入庫1件・棚卸1件が紐づいているため…」）。この変更は 003 の共通の仕組みにも効く（003 S9① に注記済み）。在庫の行のラベルは 002 のまま「在庫レコード」。在庫の行は削除済みの行も数える（S5・S6 の「在庫の記録」と同じ範囲）。倉庫の無効化の拒否は、残存在庫 → 移動中・棚卸中の順に判定する。</li>
+      <li><strong>ロット</strong>：削除の操作を持たない（S5）。</li>
+    </ul>
+  </section>
+
+  <section id="handover-in">
+    <h2>S10. 先行グループからの申し送り</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004 を分ける前の <code>docs/spec/handover/004_shipment_allocation/</code> に積まれていた8件のうち、004a が受け取るのは下の3件（002 Q1 は 004b と担当分に分けた）。残りの5件（003 S1・S4・S6・出荷予定数量・D13）は 004b が受け取る。
+      2026-11-16 にフォルダを <a target="_blank" href="../handover/004a_inventory_management/">docs/spec/handover/004a_inventory_management/</a> と <code>004b_shipment_allocation/</code> に分け、3件の状態を取込済みにした。
+    </p>
+    <h3>① ロット管理の要否（002 Q2）</h3>
+    <ul class="rules">
+      <li><strong>結論：商品ごとに選べる形で入れる</strong>（D2）。002 の申し送りが求める「結論と理由を 004 の design.html へ記録する」は、本仕様書の S5 と D2 で行う。</li>
+      <li>申し送りの指摘どおり、ロット管理は 002 RQ-4（削除済みの行と同じ組み合わせを作り直せない）とは切り離して判断した。004a では在庫の行を消さない（D12）ので、RQ-4 の問題はそもそも起きなくなる。</li>
+    </ul>
+    <h3>② 在庫数量の更新と悲観ロック（002 S5）</h3>
+    <ul class="rules">
+      <li><strong>004a の担当分</strong>：在庫の数を変える共通のサービス（S2）と悲観ロック、在庫の履歴の記録（S3）。入庫・在庫調整・移動・棚卸はこのサービスを通す。</li>
+      <li><strong>004b の担当分</strong>：引当・引当解除・出庫・返品入庫を、このサービスの入口として足す。004a から 004b へ新しく申し送る（引き継ぎメモ）。</li>
+    </ul>
+    <h3>③ 伝票から参照されているマスタの削除・コード変更の制限（002 Q1）</h3>
+    <ul class="rules">
+      <li><strong>004a の担当分</strong>：入庫・在庫調整・移動・棚卸から参照される倉庫・商品の制限（S9）。</li>
+      <li><strong>004b の担当分</strong>：出荷・返品から参照される倉庫の制限。002 Q1 の申し送りを 004a 分と 004b 分の2ファイルに分ける（S12）。</li>
+      <li>削除は拒否して「無効にする」へ案内、コードは参照があるときだけ変更禁止。003 が得意先・商品で採った形（003 S9①）と同じ。</li>
+    </ul>
+  </section>
+
+  <section id="permissions">
+    <h2>S11. 権限・サイドメニュー</h2>
+    <ul class="rules">
+      <li><strong>在庫の権限を作り直す</strong>（D11）：
+        <table>
+          <thead><tr><th>権限コード</th><th>説明</th><th>使う操作</th></tr></thead>
+          <tbody>
+            <tr><td class="col-main"><code>inventory.view</code>（今のまま）</td><td>在庫の参照</td><td>在庫一覧・在庫詳細・ロット一覧と詳細・入庫・在庫調整・移動・棚卸の一覧と詳細</td></tr>
+            <tr><td class="col-main"><code>inventory.update</code>（<strong>追加</strong>）</td><td>在庫の数の変更（入庫・在庫調整・移動・棚卸）</td><td>入庫・在庫調整の登録と取り消し、移動の出庫・着荷確定・取り消し、棚卸の開始・実数の入力・確定・取りやめ、ロットの期限の訂正</td></tr>
+            <tr><td class="col-main"><code>inventory.create</code>（<strong>削除</strong>）</td><td>在庫レコードの新規作成</td><td>（画面をなくすため不要）</td></tr>
+            <tr><td class="col-main"><code>inventory.delete</code>（<strong>削除</strong>）</td><td>在庫レコードの削除</td><td>（同上）</td></tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>権限を消す手順</strong>：権限の初期データ投入（<code>PermissionSeeder</code>）はバックエナムの値を<strong>足すだけで、消した値の行を消さない</strong>。そのため <code>inventory.create</code> / <code>inventory.delete</code> の <code>permissions</code> の行と、それを指す <code>role_permissions</code> の行は、<strong>マイグレーションで消す</strong>（バックエナムから消したコードが DB に残ると、ロール画面に説明の無い権限が出るため）。消す前後の件数を実装の報告に書く。<strong>【2026-11-22 反映】</strong>実際には、<code>permissions</code> の行は変更の履歴（<code>h_permissions</code>・<code>h_role_permissions</code>）が外部キーで指しているため物理削除できず、<strong>論理削除（<code>deleted_at</code>）</strong>にした（論理削除した行は権限一覧・ロール画面・権限の判定に出ない）。<code>role_permissions</code> の行は物理削除した。マイグレーションでは変更の履歴を書かない（003 までと同じ）。開発 DB の件数：<code>role_permissions</code> 81 → 77（2つの権限 × システム管理者・倉庫担当）→ ロールのシーダーを流し直して 79（<code>inventory.update</code> を2ロールに付与）。</li>
+      <li><strong>ロール編集画面のグループ</strong>：<code>PermissionCode::resourceGroups()['inventory']</code> の編集の権限を <code>inventory.update</code> にし、表示名を「編集（入庫・在庫調整・移動・棚卸）」にする。</li>
+      <li><strong>初期ロールへの割り当て</strong>：
+        <ul>
+          <li><strong>倉庫担当</strong>：<code>inventory.create</code> / <code>inventory.delete</code> を外し、<code>inventory.update</code> を付ける（<code>inventory.view</code> はそのまま）。今ある開発データの倉庫担当のロールにも、上のマイグレーションの後で <code>inventory.update</code> を付ける（ロールの初期データ投入を流し直せば付く）。</li>
+          <li><strong>システム管理者</strong>：全件を付けているので自動で追随する。</li>
+          <li><strong>営業担当・営業マネージャー</strong>：<code>inventory.view</code> のまま（入庫・調整・移動・棚卸の一覧も見えるようになる）。</li>
+          <li>経理担当・部長：変更なし（在庫の権限なし）。</li>
+        </ul>
+      </li>
+      <li><strong>判定の方法は今までどおり</strong>：一覧・詳細・登録画面を開くときはコントローラー冒頭の <code>Gate::authorize</code>、保存・状態の変更は FormRequest の <code>authorize()</code>。画面のボタンは <code>@can</code> で出し分ける。ロールの直接比較はしない。</li>
+      <li><strong>サイドメニュー</strong>：<code>app/Support/SideMenu.php</code> に<strong>「在庫管理」グループ</strong>を「販売管理」の後に足し、<strong>在庫一覧・ロット・入庫・在庫調整・倉庫間移動・棚卸</strong>の順に並べる（どれも <code>inventory.view</code>）。「マスタ管理」グループの「在庫」は外す（在庫一覧として「在庫管理」へ移す）。リンクは今までどおり <code>?reset=1</code> 付き。</li>
+    </ul>
+  </section>
+
+  <section id="doc-updates">
+    <h2>S12. DB設計書・仕様書・開発データの更新</h2>
+    <h3>列・テーブルの追加・変更</h3>
+    <table>
+      <thead><tr><th>テーブル</th><th>変更</th><th>節</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>products</code> / <code>h_products</code></td><td><code>is_lot_managed</code>・<code>expiry_required</code>・<code>expiry_warning_days</code> を足す</td><td>S5</td></tr>
+        <tr><td class="col-main"><code>warehouses</code> / <code>h_warehouses</code></td><td><code>warehouse_type</code> を足す</td><td>S6</td></tr>
+        <tr><td class="col-main"><code>lots</code> / <code>h_lots</code>（新規）</td><td>ロットと、その変更の履歴</td><td>S5</td></tr>
+        <tr><td class="col-main"><code>inventories</code></td><td><code>lot_id</code>・生成列 <code>lot_key</code> を足し、UNIQUE を (<code>product_id</code>, <code>warehouse_id</code>, <code>lot_key</code>) に替える</td><td>S4</td></tr>
+        <tr><td class="col-main"><code>inventory_transactions</code></td><td><code>reversal_of_id</code>（自分自身への FK、NULL 可）を足す。<code>quantity</code> を符号付きと定義する。区分・関連元の値を足す</td><td>S3</td></tr>
+        <tr><td class="col-main"><code>inventory_receipts</code> / <code>inventory_receipt_details</code>（新規）</td><td>入庫の伝票</td><td><a target="_blank" href="design_receipt.html#receipt-columns">入庫</a></td></tr>
+        <tr><td class="col-main"><code>inventory_adjustments</code> / <code>inventory_adjustment_details</code>（新規）</td><td>在庫調整の伝票</td><td><a target="_blank" href="design_adjustment.html#adjustment-columns">在庫調整</a></td></tr>
+        <tr><td class="col-main"><code>inventory_transfers</code> / <code>inventory_transfer_details</code>（新規）</td><td>移動の伝票</td><td><a target="_blank" href="design_transfer.html#transfer-columns">移動</a></td></tr>
+        <tr><td class="col-main"><code>stocktakes</code> / <code>stocktake_details</code>（新規）</td><td>棚卸と棚卸表</td><td><a target="_blank" href="design_stocktake.html#stocktake-columns">棚卸</a></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>2026-11-22 フェーズ8（仕様書同期）で反映済み</strong>：上の表の列・テーブルは <code>docs/db/</code> の各ページへ反映し、新しいテーブルはページを作った（<code>h_lots</code> は <code>lots.html</code> の中の節）。下の「記述の修正」も、000・002・003 の設計書への注記と <code>docs/db/</code> の更新で反映した。
+    </div>
+    <h3>記述の修正</h3>
+    <ul class="rules">
+      <li><code>docs/db/index.html</code>：新しいテーブル（<code>lots</code>・<code>h_lots</code>・4つの伝票と明細）を「004a 在庫管理」のグループとして足す。<code>inventories</code>・<code>inventory_transactions</code> の担当を「004a」と書く。今の「004 出荷・在庫引当」のグループ名は「004b 出荷・在庫引当」に変える。</li>
+      <li><code>docs/db/inventories.html</code>：「削除できるのは実在庫数・引当残数がいずれも0のレコードのみ」「倉庫を削除するには先にその倉庫の在庫レコードを削除する」を、<strong>「在庫の行は在庫を動かす処理が自動で作り、削除しない」</strong>に直す。復活の記述は「002 で削除された行を在庫を動かすときに生き返らせる」に直す。</li>
+      <li><code>docs/db/inventory_transactions.html</code>：区分・関連元の値、符号付きの数量、取り消しの行（<code>reversal_of_id</code>）、発生日時の決まりを書く。</li>
+      <li><code>docs/spec/000_common_design_base/design.html</code> S6：変更履歴テーブルの対象に <code>lots</code> を足す（13テーブル）。伝票ヘッダ系の <code>deleted_at</code> の対象に「004a の4つの伝票は削除せず状態で取り消す」を注記する。</li>
+      <li><code>docs/spec/002_master_data/design.html</code>：在庫（S1 の在庫・Q8）に「004a で在庫レコードの手動作成・削除をやめた（004a D12）」を注記する。</li>
+      <li><strong>（2026-11-16 実施済み）</strong><code>.work/roadmap.html</code>：機能グループ一覧の 004 を <strong>004a 在庫管理</strong>（対応トピック：transaction_management・basic_business_flow の在庫への影響／成果物：入庫・在庫調整・倉庫間移動・実地棚卸・ロット管理・不良品倉庫・在庫を動かす共通のサービス）と <strong>004b 出荷・在庫引当</strong>（basic_business_flow（出荷）／出荷登録（指示→確定・分割出荷）・在庫引当（ボタン・一括引当バッチ）・返品）の2行に分け、分けた理由を進め方に書く。「次のアクション」を 004a に更新する。</li>
+      <li><strong>（2026-11-16 実施済み）</strong><code>docs/spec/handover/</code>：<code>004_shipment_allocation/</code> を <code>004b_shipment_allocation/</code> に名前を変え、<code>004a_inventory_management/</code> を作る。002 Q2・S5 を 004a へ移し、002 Q1 は 004a 分と 004b 分に分ける（README の「宛先が複数ある場合は担当分へ分解」に従う）。取り込んだ3件は状態を「取込済み（日付 / 004a design.html S10）」にする。004a から後続への申し送りを足す（引き継ぎメモ）。<code>docs/spec/index.html</code> にも 004a を足す。</li>
+    </ul>
+    <h3>開発データの直し（入れ直さずに、1回だけ実行するスクリプトで直す）</h3>
+    <ul class="rules">
+      <li><strong>引当残数を0にする</strong>：今の開発データは、引当の行（004b）が無いのに <code>inventories.allocated_quantity</code> に値が入っている（本社倉庫のボールペン120・コピー用紙80・デスクチェア15・トナー5、大阪倉庫のミネラルウォーター24）。004a の在庫調整は「有効在庫まで」減らせる決まりなので、このままでは数が食い違う。<strong>0にし、在庫の履歴に「引当解除」（関連元はシーダーの引当の行と同じ、数量は符号付きで −）を追記して、履歴の合計と合わせる</strong>。前後の値を報告する。</li>
+      <li><strong>ロット管理の商品</strong>：ミネラルウォーター（P0007）・コーヒー豆（P0008）・コーヒー豆（量り売り、P0011）を<strong>ロット管理する</strong>にし、賞味期限を必須にする。ただし在庫の行がある商品は設定を変えられない決まり（S5）なので、<strong>スクリプトの中で</strong>、P0007 の大阪倉庫の在庫（300）をロット付きの行へ付け替える（ロット「SAMPLE-0001」・賞味期限は直す日から180日後で作り、在庫の行に <code>lot_id</code> を入れる。履歴は同じ行のまま続く）。前後の値を報告する。</li>
+      <li><strong>不良品の倉庫</strong>：開発データの会社に不良品の倉庫を1つ足す（コード <code>WH0004</code>・名称「本社不良品倉庫」・本社の拠点・区分「不良品」）。</li>
+      <li><strong>期限の表示を確かめるロット</strong>：P0008 コーヒー豆を本社倉庫に、期限切れ・期限間近・期限内の3ロットで入庫する（<strong>画面の入庫と同じサービスを通す</strong>。入庫の伝票が3件できる）。</li>
+      <li><strong>シーダーも同じ状態になるよう直す</strong>（<code>DevSampleDataSeeder</code>）：引当残数を入れない・3商品をロット管理にする・不良品の倉庫を作る・在庫は入庫のサービスを通して作る。<code>migrate:fresh</code> で入れ直したときに、スクリプトで直したあとと同じ状態になること（メモリ learning-sample-data）。</li>
+      <li><strong>確認用のパターン（CheckPattern）</strong>：<code>QuotationOrderPatternSeeder</code> の在庫（実在庫を直接入れている）は 003 の確認用のため触らない。004a の確認用のパターンは、レビュー側が必要に応じて別に作る。</li>
+    </ul>
+    <h3>開発データの直しの結果（2026-11-19・2026-11-22 実施）</h3>
+    <ul class="rules">
+      <li><strong>引当残数</strong>（前→後）：本社倉庫 P0001 120→0・P0003 80→0・P0005 15→0・P0010 5→0、大阪倉庫 P0007 24→0。在庫の履歴に引当解除（数量 −）を5行追記した。</li>
+      <li><strong>ロット管理</strong>：P0007・P0008・P0011 をロット管理する・期限必須にした。P0007 の大阪倉庫の在庫の行（300）に、ロット <code>SAMPLE-0001</code>（賞味期限 2027-05-17＝直した日の180日後。アプリの時刻は UTC のため、日本時間 2026-11-19 朝に直したときの UTC の日付 2026-11-18 から数えた、最初の入庫日＝その行の最初の履歴の日付 2026-08-01）を付け替えた（数と履歴はそのまま。在庫の記録がある商品の切り替えは画面からはできないため、スクリプトだけの直し方）。</li>
+      <li><strong>不良品の倉庫</strong>：<code>WH0004</code>「本社不良品倉庫」（本社の拠点・区分 不良品）を足した。</li>
+      <li><strong>期限の確認用ロット</strong>：P0008 を本社倉庫に、入庫の処理で3件入れた（<code>CB-A101</code> 期限切れ 6袋・<code>CB-A102</code> 期限間近 10袋・<code>CB-A103</code> 期限内 20袋。入庫日は過去の日付にずらして登録）。</li>
+      <li><strong>ダミーの履歴の関連元</strong>（2026-11-22。S3 の例外）：シーダーのダミーの16行の <code>reference_type</code>・<code>reference_id</code> を NULL にした。入庫の6行（前は 在庫調整 ID 1。その伝票は存在しなかった）と、引当5行・引当解除5行（前は 受注 ID 1。引当は 004b の機能のため仮の参照だった）。本物の関連（入庫の伝票を指す行）はそのまま。</li>
+      <li><strong>シーダー</strong>：引当残数を入れず、在庫は入庫の処理で作る。開始時点の在庫は 2026-08-01 の入庫2件（区分「その他」・備考「開始時点の在庫」）、在庫0の行は「行だけ用意する」入口で作る。<code>migrate:fresh --seed</code> の結果は、直したあとの開発 DB と在庫の数・ロット・商品の設定・倉庫が同じ（行の ID・履歴の作り・入庫の番号の順は違う）。</li>
+    </ul>
+  </section>
+
+  <section id="cross-cutting">
+    <h2>横断注意</h2>
+    <ul class="rules">
+      <li>モデル・コントローラー・FormRequest・Blade・マイグレーション・シーダー・テストの書き方は<strong>001〜003 が確立したパターンを踏襲する</strong>。特に「<code>company_id</code> を fillable に含めない」「1項目ずつ明示代入する」「<code>index/create/show</code> はコントローラー冒頭で認可を確認し、保存と状態の変更は FormRequest で認可を確認する」「業務的な拒否は例外ではなく、エラーメッセージ付きのリダイレクトにする」は必ず守る。</li>
+      <li><strong>在庫の数の列を直接更新しない</strong>（S2）。サービス以外から <code>actual_quantity</code> / <code>allocated_quantity</code> を書くコードを作らない。</li>
+      <li><strong>明細・履歴のテーブルは会社による自動の絞り込みが効かない</strong>（伝票の明細・<code>stocktake_details</code>・<code>inventory_transactions</code> は <code>company_id</code> を持たない。<code>h_lots</code> は変更時点の値を写した <code>company_id</code> を持つが、変更の履歴の他のテーブルと同じく絞り込みの対象にしない。2026-11-22 修正）。会社による自動の絞り込みが効かないため、<strong>必ず親（伝票・在庫の行・ロット）を経由して取得</strong>する。ネストしたルートにはスコープ付きのルートモデルバインディングを使う。</li>
+      <li><strong>画面から送られた商品・ロット・倉庫のIDは、自社のものかを必ず確かめる</strong>（選択肢の範囲で <code>Rule::in</code>）。ロットは「選んだ商品のロット」であることも確かめる（他の商品のロットIDを送られても受け付けない）。</li>
+      <li><strong>区分・状態・理由などの数値コードはバックエナムに集約</strong>し、Blade やコントローラーに数値を直書きしない。</li>
+      <li><strong>数を <code>float</code> で扱わない</strong>（S2）。</li>
+      <li><strong>004b が使う前提を壊さない</strong>：在庫を動かすサービスの入口の分け方、在庫の履歴の区分2〜4・9 と関連元1・2・7 の値、期限の判定の処理、倉庫の区分は、004b がそのまま使う。</li>
+    </ul>
+  </section>
+
+  <section id="handover">
+    <h2>実装計画への引き継ぎメモ</h2>
+    <ul class="rules">
+      <li>フェーズ分割は次を想定する（最終的な分割は coding_plan 作成時に決定）：
+        <ol>
+          <li><strong>在庫の基盤</strong>：バックエナム（区分・関連元・状態・理由・倉庫の区分）、<code>lots</code>・<code>h_lots</code>、<code>inventories</code> の列と UNIQUE の付け替え、<code>inventory_transactions</code> の列、商品・倉庫マスタの列と画面、<strong>在庫を動かす共通のサービス</strong>（悲観ロック・倉庫の共有ロック・行の自動作成と復活・履歴・業務エラー）。後続の全フェーズが依存するため最初に置く。<strong>サービスは Feature テストで、同時に2つの処理が同じ在庫を減らす場合・ロックの順番・巻き戻りを確かめる</strong>。</li>
+          <li><strong>在庫一覧・在庫詳細・ロットの画面と権限の作り直し</strong>：002 の作成・削除画面の廃止、<code>inventory.update</code> の追加と2つの権限の削除、サイドメニュー。</li>
+          <li><strong>入庫</strong>（在庫伝票の明細入力の部品をここで作る）。</li>
+          <li><strong>在庫調整</strong>。</li>
+          <li><strong>倉庫間の移動</strong>（移動差異の在庫調整を使うため調整の後）。</li>
+          <li><strong>実地棚卸</strong>（棚卸中の停止の確認は、入庫・調整・移動がそろってから）。</li>
+          <li><strong>既存コードへの波及と開発データ</strong>：倉庫・商品の参照制限と誘導の文（S9）、002 の Dusk テストの直し、開発データを直すスクリプトとシーダー（S12）。</li>
+          <li><strong>仕様書同期</strong>：S12 の DB設計書・000・002・ロードマップ・申し送りのフォルダ。</li>
+        </ol>
+      </li>
+      <li><strong>002 のテストへの影響</strong>：在庫レコードの作成・削除を前提にした Dusk テスト（<code>tests/Browser/MasterDataTest.php</code> の a4・a8・a12・a14・b4、メッセージを見ている a11・a15、シーダーの引当残数を見ている a13）を、004a の作りに合わせて直す。検証では「今回の変更で動作が変わる部分（A群）」と「変わっていないことの確認＝デグレ（B群）」を分ける。</li>
+      <li><strong>後続グループへの申し送り（2026-11-16 作成済み。004b へ5件・006 へ2件・007 へ1件。009・010 は情報共有のためファイルを作らない）</strong>：
+        <ul>
+          <li><strong>004b へ</strong>：①引当・引当解除・出庫・返品入庫は在庫を動かすサービスの入口として足す（ロック・棚卸中の停止・履歴の区分の決まりを守る。出庫で引当残数も減らす表し方を決める）②引当でどのロットから取るか（期限の近い順など）を決め、<strong>期限切れのロットと不良品の倉庫の在庫を除く</strong>③棚卸の確定で実在庫が引当残数を下回った在庫の直し方④出荷・返品から参照される倉庫の削除・コード変更の制限（002 Q1 の 004b 分）⑤ロットの詳細に「どの得意先に出荷したか」を足す（回収のときの追跡）。</li>
+          <li><strong>006 へ</strong>：①納品書・出荷指示書へのロット番号・賞味期限の印字②棚卸表（数える人が持つ紙。帳簿の数を載せない）の帳票の要否。</li>
+          <li><strong>007 へ</strong>：在庫調整を承認の対象にするか（D7。権限を1つにまとめた D11 と合わせて検討）。</li>
+          <li><strong>009 へ</strong>（情報共有）：入庫は発注とつないでいない。仕入発注依頼（<code>purchase_requests</code>）と入庫をつなぐ必要が出たら、入庫の明細に依頼のIDを足す形が考えられる。</li>
+          <li><strong>010 へ</strong>（情報共有）：在庫の履歴は符号付きの増減で、取り消しは逆向きの行（<code>reversal_of_id</code>）。在庫推移は区分ごと・ロットごとに集計できる。在庫調整は理由の区分ごとに集計できる。</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section id="decisions">
+    <h2>付録：決定の記録（D1〜D14）</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004a で確定した判断について、<strong>背景・選んだ理由・却下した案</strong>を記録する。
+      本文（S0〜S12・機能別ファイル）は「何を作るか」に絞り、「なぜそうしたか」はここに集約している。
+      後のセッションが同じ論点を蒸し返さないための記録であり、<strong>方針を変える場合はこの記録を更新すること</strong>。
+    </p>
+
+    <h3 id="d1">D1. 004 を 004a 在庫管理・004b 出荷・在庫引当に分け、番号は枝番にする</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：004 の相談で、一般的な作りに合わせて範囲を広げた結果（足りる分だけの引当・一括引当バッチ・出荷の2段階・返品・不良品の倉庫・ロット・入庫・在庫調整・移動・棚卸）、1つのグループとしては 003 より大きくなった。</li>
+      <li><strong>選んだ理由</strong>：引当・出荷は在庫管理の上に乗る（在庫を入れる手段とロットの仕組みが無いと確かめられない）。先に在庫管理を作って動きを確かめたほうが引当・出荷の設計で迷いが減り、ロードマップの「1グループずつサイクルを回す」進め方にも合う。番号は枝番にし、「004」「005」を書いた多数のファイル（約75・約60）の書き換えを避けた。</li>
+      <li><strong>却下した案</strong>：①1つのグループのまま機能別ファイルとフェーズで分ける → 全部の設計を終えるまで実装に入れない。②番号をずらす（004 在庫管理・005 出荷…011） → 書き換え漏れが起きやすい。</li>
+    </ul>
+
+    <h3 id="d2">D2. ロット管理を商品ごとに選べる形で入れる</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：002 Q2 が「004 の design.html 作成時にロット管理の要否を判断する」ことを求めていた。開発データの業種（オフィス用品の卸売）では入れないのが一般的だが、飲料（ミネラルウォーター・コーヒー豆）は賞味期限がある。</li>
+      <li><strong>選んだ理由</strong>：ユーザーの選択（ロット管理を学ぶ）。中〜大規模の販売管理パッケージは、いろいろな業種に対応するため商品ごとに「ロット管理する・しない」を選べる形が多い。選べる形にすると、文房具はこれまでどおり数だけで持ち、飲料だけ期限と回収の追跡ができる。</li>
+      <li><strong>却下した案</strong>：入れない（商品×倉庫の数量管理のまま）→ この業種では一般的だが、期限切れの管理・回収の追跡ができない。</li>
+      <li><strong>影響</strong>：002（商品マスタ）・004a（在庫の単位・入庫）・004b（引当のロット・出荷と返品のロット）・006（ロット番号の印字）・010（ロットごとの推移）。</li>
+    </ul>
+
+    <h3 id="d3">D3. ロット番号はメーカーの番号を入力し、空なら自動で振る</h3>
+    <ul class="rules">
+      <li><strong>選んだ理由</strong>：回収（リコール）のとき、メーカーは自分の付けた番号で連絡してくるため、同じ番号で持っていないと追えない。番号の無い商品のために、空欄なら自動で振る（一般的な作り）。</li>
+      <li><strong>却下した案</strong>：①必ず自動で振る → メーカーの番号からたどれない。②必ず入力する → 番号の無い商品で困る。</li>
+      <li><strong>同じ番号の再入荷</strong>は同じロットとして数を足す（ロット番号は商品ごとに一意）。期限が食い違ったら入力エラーにし、誤りはロット詳細で訂正する。</li>
+    </ul>
+
+    <h3 id="d4">D4. 期限切れのロットは引当の対象外にし、一覧で目立たせる</h3>
+    <ul class="rules">
+      <li><strong>選んだ理由</strong>：一般的な作り。期限切れの在庫を出荷してしまわない。期限間近の日数は会社ごとの設定ではなく商品ごとに持つ（商品によって期限の長さが違うため）。</li>
+      <li><strong>却下した案</strong>：①得意先ごとの納品期限（いわゆる3分の1ルール）も持つ → 食品業界向けの作りで、この業種では一般的でない。②表示だけ → 期限切れを引き当ててしまう。</li>
+    </ul>
+
+    <h3 id="d5">D5. 入庫・在庫調整・倉庫間の移動・実地棚卸の4つをすべて作る</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：002 S5 が「入庫・出庫・引当・引当解除・棚卸調整はすべて 004 の担当」としていた。004b の相談で返品（不良品の倉庫からの片付け）とロット（入庫で付ける）が加わった。</li>
+      <li><strong>選んだ理由</strong>：4つとも一般的な販売管理の在庫の機能。入庫が無いとロットを付ける場所が無く、調整が無いと不良品を片付けられず、移動が無いと倉庫間の在庫の移しが記録に残らず、棚卸が無いと決算の業務ができない。</li>
+    </ul>
+
+    <h3 id="d6">D6. 入庫は伝票・1段階で、仕入れ先を持たない</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：このアプリには仕入れ先のマスタも発注の画面も無い（仕入れは外の仕入システムが行う前提）。</li>
+      <li><strong>選んだ理由</strong>：発注を持たないシステムでは、届いた物を検品してから伝票1枚で登録し、その場で在庫に入れるのが一般的。004b の返品（1段階）とも手順がそろう。</li>
+      <li><strong>却下した案</strong>：①入荷予定→入庫確定の2段階 → 発注が無いので予定を手で入れることになり二度手間。②伝票を作らず1商品ずつ数を足す → 一度に届いた物がまとまらず、入庫番号で追えない。</li>
+    </ul>
+
+    <h3 id="d7">D7. 在庫調整は伝票・1段階で、理由は決まった区分から必ず選ぶ</h3>
+    <ul class="rules">
+      <li><strong>選んだ理由</strong>：在庫調整は理由を付ければ数を書き換えられる操作なので、何のために変えたかを必ず残すのが一般的。区分にすると 010 で理由ごとに集計できる。区分は後からバックエナムに足せる。</li>
+      <li><strong>却下した案</strong>：①理由を会社ごとのマスタにする → マスタの画面が増える。②自由に書く → 集計できない。</li>
+      <li><strong>承認</strong>：中〜大規模のシステムでは在庫調整に上長の承認を求めることが多い。承認の仕組みは 007 が作るため、004a では作らず 007 へ申し送る。</li>
+    </ul>
+
+    <h3 id="d8">D8. 倉庫間の移動は出庫→着荷確定の2段階にし、着いた数の差は移動差異として記録する</h3>
+    <ul class="rules">
+      <li><strong>選んだ理由</strong>：中〜大規模の一般的な作り。1段階だと、まだトラックの上にある商品を移動先の在庫として引き当て、出荷指示まで出せてしまう。着いた数が少ないときに差を記録しないと、消えた分がどこにも残らず追えない。差は移動の伝票とつながった在庫調整（理由「破損」「紛失」）として残す。</li>
+      <li><strong>却下した案</strong>：①1段階（いったん選んだあと、ユーザーが2段階に戻した）。②出した数でしか確定できない（差は別に在庫調整）→ 調整を忘れると移動先の在庫が実物より多いままになる。</li>
+      <li><strong>移動中の数</strong>：移動元からは出庫で減り、移動先には着荷確定まで入らない。移動中の数は移動の伝票から集計して在庫一覧に「移動中（入荷待ち）」として出し、在庫の行の列には持たない。</li>
+    </ul>
+
+    <h3 id="d9">D9. 実地棚卸は開始→入力→確認→確定とし、棚卸中はその倉庫の在庫の動きを止める</h3>
+    <ul class="rules">
+      <li><strong>選んだ理由</strong>：中規模の一般的な作り。数えている途中に出荷や入庫があると、比べる時点がずれて正しい差が出ない。休日や営業時間外に数える前提で、その倉庫の実物が動く操作だけを止める（引当・出荷指示は止めない）。数える人に帳簿の数を見せると数えずにその数を書いてしまうため、入力の画面には出さない（ブラインドカウント）。</li>
+      <li><strong>却下した案</strong>：①止めずに開始後の動きを差し引く → 数えた時点が商品ごとに違い、計算が複雑になる（ERP の作り）。②棚卸表を作らず一度に入力して確定 → 途中で保存できず、帳簿の数を見ながら入力することになる。</li>
+    </ul>
+
+    <h3 id="d10">D10. 倉庫に区分（通常・不良品）を持たせる</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：004b の返品の相談（R-2）で、戻ってきた不良品をどう扱うかを決めた。</li>
+      <li><strong>選んだ理由</strong>：中〜大規模の一般的な作りでは、不良品も在庫として数を持ち、引当の対象から外す（ERP では保留在庫、中規模の販売管理では不良品倉庫）。会社の中に実物がある限り数を把握しておかないと、棚卸で数が合わなくなる。</li>
+      <li><strong>却下した案</strong>：①不良品は在庫に入れず返品の記録だけ残す → 小規模向けの作り。②すべて在庫に戻す → 売れない物を引き当ててしまう。</li>
+      <li><strong>作らないもの</strong>：廃棄の損の記録（会計）とメーカーとのやり取り（仕入れ）。このアプリは「在庫から何個減らしたか」を在庫調整で記録するところまで。</li>
+    </ul>
+
+    <h3 id="d11">D11. 在庫の数を変える権限は1つにまとめ、伝票に登録者を持たせる</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：倉庫の側のロールは「倉庫担当」1つで、営業の側（営業担当・営業マネージャー）のような2段が無い。</li>
+      <li><strong>選んだ理由</strong>：ユーザーの選択。一般的な作りは「入庫・移動・棚卸の入力は担当者、在庫調整・棚卸の開始と確定は責任者」と分ける形で、推奨もそちらだった。1つにまとめると担当者も在庫調整ができるため、<strong>伝票に登録者・確定者を持たせ、在庫の履歴から伝票をたどって誰の操作か分かるようにする</strong>ことで補う。</li>
+      <li><strong>却下した案</strong>：①操作ごとに権限を分け「倉庫マネージャー」のロールを足す（推奨案）。②操作ごとに分けるがロールは足さない（責任者の仕事をシステム管理者が行う）。</li>
+      <li><strong>後で分けるとき</strong>：権限を足してロールに付け直せば分けられる（画面の判定を <code>inventory.update</code> から操作ごとの権限に替える）。007 で在庫調整を承認の対象にする場合と合わせて検討する。</li>
+    </ul>
+
+    <h3 id="d12">D12. 在庫の行を手で作る・消す画面をやめ、行は自動で作って消さない</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：002 では数を変える手段が無かったため、空の在庫の行を画面から作る・消す作りにした。削除と作り直しで RQ-4 が起き、削除済みの行を生き返らせる方式（002 D11）で直した。</li>
+      <li><strong>選んだ理由</strong>：一般的な販売管理には在庫の行を手で作る画面は無く、入庫などで初めてその倉庫に入ったときにシステムが作る。ロット管理の商品は「商品×倉庫×ロット」ごとに行ができるので、手で作ることは考えにくい。行を消さないので、削除と作り直しの問題（RQ-4）が起きなくなる。</li>
+      <li><strong>却下した案</strong>：手で作る・消す画面を残し、入庫で行が無ければ自動でも作る → 同じことをする道が2つになる。</li>
+      <li><strong>002 D11 の扱い</strong>：002 で削除された行は残っているため、在庫を動かすサービスが同じ組み合わせを動かすときに生き返らせる（復活の処理をコントローラーからサービスへ移す）。</li>
+    </ul>
+
+    <h3 id="d13">D13. 在庫の履歴は符号付きの増減で記録し、取り消しは元の履歴を指す逆向きの行を追記する</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：DB設計書は履歴を追記だけとし、訂正は「相殺するレコードを追加する」としていたが、数量の符号と相殺の表し方は決まっていなかった。今の区分は4つ（入庫・出庫・引当・引当解除）で、在庫調整・移動・棚卸を表せなかった。</li>
+      <li><strong>選んだ理由</strong>：符号付きにすると、履歴を足し上げるだけで任意の時点の数を再現できる（010 の在庫推移）。取り消しを同じ区分の逆向きの行にし、元の行のIDを持たせると、「入庫100を取り消した」ことが区分ごとの集計で自然に相殺され、どの行を取り消したかもたどれる。</li>
+      <li><strong>却下した案</strong>：①数量は常にプラスで、区分から符号を決める → 在庫調整（増減の両方がある）と取り消しで区分を増やす必要があり、集計のたびに区分ごとの符号表が要る。②「入庫取消」などの取り消し専用の区分を足す → 区分が倍になり、どの行を取り消したかが残らない。</li>
+    </ul>
+
+    <h3 id="d14">D14. ロット付きの在庫の一意は「ロット無し」を0に置き換えた生成列で守る</h3>
+    <ul class="rules">
+      <li><strong>背景</strong>：在庫の行を「商品×倉庫×ロット」にすると、ロットの無い商品の行は <code>lot_id</code> が NULL になる。MySQL の UNIQUE は NULL どうしを重複とみなさないため、UNIQUE(<code>product_id</code>, <code>warehouse_id</code>, <code>lot_id</code>) では、ロットの無い商品の行が同じ商品×倉庫に何行もできてしまう（002 D11 の議論で出た「部分ユニークインデックスが無い」と同じ問題）。</li>
+      <li><strong>選んだ理由</strong>：生成列 <code>lot_key = IFNULL(lot_id, 0)</code>（STORED）を UNIQUE に含めると、DB の制約だけで「ロット無しは1行」を守れる。<code>lot_id</code> 自体は NULL のままなので、外部キーと「ロット無し」の意味を崩さない。</li>
+      <li><strong>却下した案</strong>：①ロット無しの商品にも「ロット無し」という番号のロットを作る → ロット一覧・期限の判定に意味のない行が混ざる。②アプリだけで一意を守る（DB の制約を付けない）→ 同時に作ると重複する（002 D11 で DB の制約を外さなかったのと同じ理由）。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 作成日: 2026-11-15
+</footer>
+
+</body>
+</html>

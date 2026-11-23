@@ -31,6 +31,12 @@ trait HasOptimisticLock
     public const VERSION_COLUMN = 'version';
 
     /**
+     * 競合したときに利用者へ出す文言（003 で決めた文。004a で定数にし、2026-11-22 に 003 の見積・受注もこれを読む形にそろえた）。
+     * トレイトの定数はトレイト名から直接読めないため、使う側はモデルのクラス名から読む（InventoryReceipt::CONFLICT_MESSAGE）。
+     */
+    public const CONFLICT_MESSAGE = '他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。';
+
+    /**
      * updateWithVersion() で書き込みを許可するカラム（003 review RQ-2）。
      *
      * 1文のUPDATEはfillableを通らないため、呼び出し側が毎回1項目ずつ組み立てることだけに安全性を

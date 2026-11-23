@@ -64,13 +64,13 @@ enum PermissionCode: string
     case PriceUpdate = 'price.update';
     case PriceDelete = 'price.delete';
 
-    // --- 002 マスタ管理（フェーズ5: 在庫の参照・在庫レコード管理） ---
+    // --- 002 マスタ管理（フェーズ5: 在庫の参照） / 004a 在庫管理 ---
 
-    // 在庫数量の更新（入庫・出庫・引当・棚卸調整）は004の担当のため、
-    // 002ではinventory.updateを定義しない。
+    // 004a で在庫レコードの手動作成・削除をやめ（004a D12）、inventory.create / inventory.delete を消した。
+    // 在庫の数を変える操作（入庫・在庫調整・移動・棚卸・ロットの期限の訂正）は inventory.update の1つにまとめる
+    // （004a D11）。DB に残った2つの権限の行は、マイグレーションで論理削除している。
     case InventoryView = 'inventory.view';
-    case InventoryCreate = 'inventory.create';
-    case InventoryDelete = 'inventory.delete';
+    case InventoryUpdate = 'inventory.update';
 
     // --- 003 販売管理（フェーズ2: 見積） ---
 
@@ -126,8 +126,7 @@ enum PermissionCode: string
             self::PriceUpdate => '価格の更新',
             self::PriceDelete => '価格の削除',
             self::InventoryView => '在庫の参照',
-            self::InventoryCreate => '在庫レコードの新規作成',
-            self::InventoryDelete => '在庫レコードの削除',
+            self::InventoryUpdate => '在庫の数の変更（入庫・在庫調整・移動・棚卸）',
             self::QuotationView => '見積の参照',
             self::QuotationCreate => '見積の新規作成・複製',
             self::QuotationUpdate => '見積の更新・ステータス変更',
@@ -205,9 +204,9 @@ enum PermissionCode: string
             'inventory' => [
                 'label' => '在庫',
                 'view' => self::InventoryView,
-                // 数量の増減は004の担当のため、002の「編集」は在庫レコードの作成・削除のみ。
-                'manage' => [self::InventoryCreate, self::InventoryDelete],
-                'manage_label' => '編集（在庫レコードの作成・削除）',
+                // 在庫の数を変える操作は inventory.update の1つ（004a D11）。
+                'manage' => [self::InventoryUpdate],
+                'manage_label' => '編集（入庫・在庫調整・移動・棚卸）',
             ],
             'quotation' => [
                 'label' => '見積',

@@ -87,8 +87,9 @@ class MasterDataTest extends DuskTestCase
         $this->assertSame(0, $this->permissionCount($this->sharedRoleId('部長')), '部長は権限0件が仕様。');
         // 経理担当・倉庫担当は003で受注の参照（order.view）が加わった（003 design.html S10）。
         // 002時点の件数は経理担当2件・倉庫担当5件だった。
+        // 004a で倉庫担当の inventory.create / inventory.delete を外し、inventory.update を付けた（004a design.html S11）ため 6→5件。
         $this->assertSame(3, $this->permissionCount($this->sharedRoleId('経理担当')));
-        $this->assertSame(6, $this->permissionCount($this->sharedRoleId('倉庫担当')));
+        $this->assertSame(5, $this->permissionCount($this->sharedRoleId('倉庫担当')));
     }
 
     /** A-2: 営業担当のユーザーには得意先・商品・価格・在庫のメニューだけが表示される */
@@ -146,7 +147,11 @@ class MasterDataTest extends DuskTestCase
         });
     }
 
-    /** A-4: 倉庫担当は在庫レコードを作成・削除でき、商品は参照のみになる */
+    /**
+     * A-4: 倉庫担当には在庫レコードの作成・削除の手段がどこにも無く、商品は参照のみになる
+     *
+     * 004a で在庫レコードの手動作成・削除をやめた（004a D12）。002 では「作成・削除できる」ことを確かめていた。
+     */
     public function test_a4_warehouse_staff_inventory_and_readonly_product(): void
     {
         $email = $this->createUserWithRole('倉庫担当', 'warehouse');
@@ -157,24 +162,34 @@ class MasterDataTest extends DuskTestCase
 
         $productId = $this->createProduct();
         $warehouseId = $this->createWarehouse();
+        $inventoryId = $this->createInventory($productId, $warehouseId);
 
-        $this->browse(function (Browser $browser) use ($email, $productId, $warehouseId) {
+        $this->browse(function (Browser $browser) use ($email, $inventoryId) {
             $this->loginAs($browser, $email);
 
+            // 在庫一覧に追加のボタンが無く、作成画面のURLも無い。
+            $browser->visit('/inventories?reset=1')
+                ->assertSee('在庫一覧')
+                ->assertDontSee('在庫レコードを追加');
             $browser->visit('/inventories/create')
-                ->select('product_id', (string) $productId)
-                ->select('warehouse_id', (string) $warehouseId)
-                ->press('保存する')
-                ->waitForText('在庫レコードを作成しました')
-                ->press('削除')
-                ->acceptDialog()
-                ->waitForText('在庫レコードを削除しました。');
+                ->assertSee('ページが見つかりません');
+
+            // 在庫詳細に削除のボタンが無い。
+            $browser->visit('/inventories/'.$inventoryId)
+                ->assertSee('在庫詳細')
+                ->assertDontSee('削除');
+            $this->assertFalse(
+                str_contains($browser->driver->getPageSource(), 'delete-inventory-form'),
+                '在庫詳細に削除のフォームが描画されている。'
+            );
 
             // 商品は参照のみ（新規追加ボタンが出ない）
             $browser->visit('/products?reset=1')
                 ->assertSee('商品マスタ')
                 ->assertDontSee('＋ 新規追加');
         });
+
+        $this->assertNull(DB::table('inventories')->where('id', $inventoryId)->value('deleted_at'));
     }
 
     /** A-5: 部長のユーザーはメニューが表示されず、各画面へのアクセスが拒否される（仕様どおり） */
@@ -249,43 +264,35 @@ class MasterDataTest extends DuskTestCase
         );
     }
 
-    /** A-8: 在庫レコードを削除した後、同じ商品と倉庫の組み合わせで再登録できる */
-    public function test_a8_deleted_inventory_can_be_recreated(): void
+    /**
+     * A-8: 数が0の在庫の行も消えずに残り、履歴とともに詳細で見られる（管理者でも削除の手段が無い）
+     *
+     * 004a で在庫の行を消さない作りにした（004a D12）。002 では「削除した組み合わせを復活させて再登録できる」ことを
+     * 確かめていた。削除済みの行の復活は在庫を動かすサービスへ移した（Feature テスト StockMovementServiceTest ④）。
+     */
+    public function test_a8_zero_inventory_row_is_kept_with_history(): void
     {
         $productId = $this->createProduct();
         $warehouseId = $this->createWarehouse();
         $inventoryId = $this->createInventory($productId, $warehouseId);
         $this->createInventoryTransaction($inventoryId);
 
-        $before = DB::table('inventories')->count();
-
-        $this->browse(function (Browser $browser) use ($inventoryId, $productId, $warehouseId) {
+        $this->browse(function (Browser $browser) use ($inventoryId) {
             $this->login($browser);
 
-            $browser->visit('/inventories/'.$inventoryId)
-                ->assertSee('入庫')
-                ->press('削除')
-                ->acceptDialog()
-                ->waitForText('在庫レコードを削除しました。');
+            // 「在庫0を表示しない」を外すと一覧に出る（初期値は ON のため出ない）。
+            $browser->visit('/inventories?reset=1')
+                ->assertDontSee(self::MARK.'商品');
+            $browser->visit('/inventories?hide_zero=&warehouse_id='.DB::table('inventories')->where('id', $inventoryId)->value('warehouse_id'))
+                ->assertSee(self::MARK.'商品');
 
-            $browser->visit('/inventories/create')
-                ->select('product_id', (string) $productId)
-                ->select('warehouse_id', (string) $warehouseId)
-                ->press('保存する')
-                ->waitForText('削除済みだった在庫レコードを復活させました。')
+            $browser->visit('/inventories/'.$inventoryId)
                 ->assertSee('0.00')
-                // 削除前の入出庫履歴が残っている
-                ->assertSee('入庫');
+                ->assertSee('入庫')
+                ->assertDontSee('削除');
         });
 
-        $after = DB::table('inventories')->count();
-        $this->assertSame($before, $after, '復活時に新しい行が増えていないこと。');
-
-        $revived = DB::table('inventories')->where('id', $inventoryId)->first();
-        $this->assertNotNull($revived, '同じIDのまま復活していること。');
-        $this->assertNull($revived->deleted_at);
-        $this->assertSame('0.00', $revived->actual_quantity);
-        $this->assertSame('0.00', $revived->allocated_quantity);
+        $this->assertNull(DB::table('inventories')->where('id', $inventoryId)->value('deleted_at'));
     }
 
     /** A-9: 「無効にする」を保存すると詳細に反映され、一覧の既定では表示されなくなる */
@@ -350,7 +357,12 @@ class MasterDataTest extends DuskTestCase
         );
     }
 
-    /** A-11: 在庫レコードがある商品は削除できず、その商品の価格も残る */
+    /**
+     * A-11: 在庫レコードがある商品は削除できず、その商品の価格も残る
+     *
+     * 004a で在庫の行を消せなくなった（004a D12）ため、誘導の文が「先に在庫レコードを削除してください。」から
+     * 「販売を終了する場合は削除ではなく「無効にする」を使ってください。」に変わった（004a design.html S9）。
+     */
     public function test_a11_product_with_inventory_cannot_be_deleted(): void
     {
         $productId = $this->createProduct();
@@ -365,7 +377,9 @@ class MasterDataTest extends DuskTestCase
                 ->press('削除')
                 ->acceptDialog()
                 ->waitForText('在庫レコードが')
-                ->assertSee('あるため削除できません');
+                ->assertSee('あるため削除できません')
+                ->assertSee('販売を終了する場合は削除ではなく「無効にする」を使ってください。')
+                ->assertDontSee('先に在庫レコードを削除してください。');
 
             $browser->visit('/products?reset=1')
                 ->assertSee(self::MARK.'商品');
@@ -381,67 +395,79 @@ class MasterDataTest extends DuskTestCase
         );
     }
 
-    /** A-12: 在庫を削除してから商品を削除すると成功し、その商品の価格も併せて消える */
-    public function test_a12_product_delete_after_inventory_removal(): void
+    /**
+     * A-12: 数が0でも在庫の行がある商品は削除できず、価格も残る。在庫の行が無い商品は削除でき、価格も併せて消える
+     *
+     * 004a で在庫の行を消せなくなった（004a D12）。002 では「在庫を削除してから商品を削除できる」ことを確かめていた。
+     * 拒否の文言（誘導の文）は 004a のフェーズ7で「無効にする」へ変わるため、ここでは「あるため削除できません」だけを見る。
+     */
+    public function test_a12_product_with_zero_inventory_row_cannot_be_deleted(): void
     {
         $productId = $this->createProduct();
         $warehouseId = $this->createWarehouse();
         $customerId = $this->createCustomer();
-        $inventoryId = $this->createInventory($productId, $warehouseId);
+        $this->createInventory($productId, $warehouseId);
         $individualPriceId = $this->createPrice($customerId, $productId, '100.00');
         $sharedPriceId = $this->createPrice(null, $productId, '120.00');
 
-        $this->browse(function (Browser $browser) use ($inventoryId, $productId) {
-            $this->login($browser);
+        // 在庫の行が無い商品（削除できる側）。
+        $freeProductId = DB::table('products')->insertGetId([
+            'company_id' => self::COMPANY_ID,
+            'code' => self::CODE_PREFIX.'P002',
+            'name' => self::MARK.'商品（在庫なし）',
+            'unit' => '個',
+            'tax_category' => 1,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $freePriceId = $this->createPrice(null, $freeProductId, '130.00');
 
-            $browser->visit('/inventories/'.$inventoryId)
-                ->press('削除')
-                ->acceptDialog()
-                ->waitForText('在庫レコードを削除しました。');
+        $this->browse(function (Browser $browser) use ($productId, $freeProductId) {
+            $this->login($browser);
 
             $browser->visit('/products/'.$productId)
                 ->press('削除')
                 ->acceptDialog()
-                ->waitForText('商品を削除しました。');
+                ->waitForText('あるため削除できません');
 
-            $browser->visit('/products?reset=1')
-                ->assertDontSee(self::MARK.'商品');
+            $browser->visit('/products/'.$freeProductId)
+                ->press('削除')
+                ->acceptDialog()
+                ->waitForText('商品を削除しました。')
+                ->assertDontSee(self::MARK.'商品（在庫なし）');
         });
 
-        $this->assertNotNull(DB::table('products')->where('id', $productId)->value('deleted_at'));
-        $this->assertNotNull(
-            DB::table('prices')->where('id', $individualPriceId)->value('deleted_at'),
-            '商品削除で個別価格が消えること。'
-        );
-        $this->assertNotNull(
-            DB::table('prices')->where('id', $sharedPriceId)->value('deleted_at'),
-            '商品削除では全得意先共通価格も消えること。'
-        );
+        $this->assertNull(DB::table('products')->where('id', $productId)->value('deleted_at'), '在庫の行がある商品は削除されないこと。');
+        $this->assertNull(DB::table('prices')->where('id', $individualPriceId)->value('deleted_at'), '削除が拒否された場合、個別価格も消えないこと。');
+        $this->assertNull(DB::table('prices')->where('id', $sharedPriceId)->value('deleted_at'), '削除が拒否された場合、共通価格も消えないこと。');
+        $this->assertNotNull(DB::table('products')->where('id', $freeProductId)->value('deleted_at'));
+        $this->assertNotNull(DB::table('prices')->where('id', $freePriceId)->value('deleted_at'), '商品削除で価格も併せて消えること。');
     }
 
-    /** A-13: 在庫一覧・詳細に有効在庫数（実在庫数−引当残数）が表示される */
+    /**
+     * A-13: 在庫一覧・詳細に有効在庫数（実在庫数−引当残数）が表示される
+     *
+     * 004a で開発データの引当残数を0に直した（引当は 004b。004a design.html S12）ため、有効在庫がマイナス（-3.00）の
+     * 在庫は無くなった。マイナスの表示は確認用のデータを別に作らない限り出ないため、0.00 の表示の確認だけ残す。
+     */
     public function test_a13_available_quantity_display(): void
     {
-        $negative = DB::table('inventories')->whereNull('deleted_at')
-            ->whereRaw('actual_quantity - allocated_quantity < 0')->first();
         $zero = DB::table('inventories')->whereNull('deleted_at')
-            ->whereRaw('actual_quantity - allocated_quantity = 0')
-            ->where('actual_quantity', '>', 0)->first();
+            ->whereRaw('actual_quantity - allocated_quantity = 0')->first();
 
-        if ($negative === null || $zero === null) {
-            $this->markTestSkipped('有効在庫がマイナス／0の在庫データが存在しない。');
+        if ($zero === null) {
+            $this->markTestSkipped('有効在庫が0の在庫データが存在しない。');
         }
 
-        $this->browse(function (Browser $browser) use ($negative, $zero) {
+        $this->browse(function (Browser $browser) use ($zero) {
             $this->login($browser);
 
             $browser->visit('/inventories?reset=1')
                 ->assertSee('有効在庫数');
 
-            $browser->visit('/inventories/'.$negative->id)
-                ->assertSee('-3.00');
-
             $browser->visit('/inventories/'.$zero->id)
+                ->assertSee('有効在庫数')
                 ->assertSee('0.00');
         });
     }
@@ -460,11 +486,12 @@ class MasterDataTest extends DuskTestCase
 
             $browser->visit('/inventories/'.$inventory->id)
                 ->assertSee('実在庫数')
-                ->assertDontSee('編集');
+                ->assertDontSee('編集')
+                ->assertDontSee('削除');
 
+            // 004a で在庫レコードの作成画面をなくした（004a D12）。
             $browser->visit('/inventories/create')
-                ->assertDontSee('実在庫数')
-                ->assertDontSee('引当残数');
+                ->assertSee('ページが見つかりません');
 
             // 編集画面は定義されていない
             $browser->visit('/inventories/'.$inventory->id.'/edit')
@@ -472,7 +499,13 @@ class MasterDataTest extends DuskTestCase
         });
     }
 
-    /** A-15: 在庫が残っている倉庫は削除も無効化もできない */
+    /**
+     * A-15: 在庫が残っている倉庫は削除も無効化もできない
+     *
+     * 004a で、伝票（入庫・在庫調整・移動・棚卸）から参照されている倉庫も削除できなくなり、誘導の文が
+     * 「先に在庫レコードを削除してください。」から「使わなくなった倉庫は削除ではなく「無効にする」を使ってください。」に
+     * 変わった（004a design.html S9）。開発データの倉庫は入庫の伝票から参照されるため、伝票の参照が先に出る。
+     */
     public function test_a15_warehouse_with_stock_cannot_be_deleted_or_disabled(): void
     {
         $warehouseId = DB::table('inventories')->whereNull('deleted_at')
@@ -489,8 +522,9 @@ class MasterDataTest extends DuskTestCase
             $browser->visit('/warehouses/'.$warehouseId)
                 ->press('削除')
                 ->acceptDialog()
-                ->waitForText('在庫レコードが')
-                ->assertSee('あるため削除できません');
+                ->waitForText('削除できません')
+                ->assertSee('使わなくなった倉庫は削除ではなく「無効にする」を使ってください。')
+                ->assertDontSee('先に在庫レコードを削除してください。');
 
             $browser->visit('/warehouses/'.$warehouseId.'/edit')
                 ->check('is_inactive')
@@ -647,9 +681,12 @@ class MasterDataTest extends DuskTestCase
             $this->login($browser);
 
             $browser->visit('/roles?reset=1')->assertSee('全社共通');
+            // 004a で inventory.create / inventory.delete を消し、inventory.update を足した（004a design.html S11）。
             $browser->visit('/permissions?reset=1')
                 ->assertSee('company.manage_all')
-                ->assertSee('inventory.create')
+                ->assertSee('inventory.update')
+                ->assertDontSee('inventory.create')
+                ->assertDontSee('inventory.delete')
                 ->assertSee('price.update');
         });
     }

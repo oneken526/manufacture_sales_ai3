@@ -219,7 +219,7 @@ class OrderController extends Controller
             // 競合時は入力値を復元しない（design.html S6）。
             return redirect()->route('orders.show', $order)->with(
                 'error',
-                '他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。'
+                Order::CONFLICT_MESSAGE
             );
         }
 

@@ -180,7 +180,10 @@ return [
     */
 
     'custom' => [
-        //
+        // 小数の桁のエラー文。既定の文は分かりにくいため、明細の数量・単価（ValidatesDocumentDetails）と同じ書き方に差し替える。
+        'standard_price' => ['decimal' => '標準単価は小数2桁までで入力してください。'],
+        'cost_price' => ['decimal' => '仕入単価は小数2桁までで入力してください。'],
+        'credit_limit' => ['decimal' => '与信限度額は小数2桁までで入力してください。'],
     ],
 
     /*

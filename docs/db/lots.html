@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>lots（ロット） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>lots（ロット）</h1>
+  <p class="desc">
+    ロット管理する商品（products.is_lot_managed が true）のロットを管理するテーブル。ロット番号・賞味期限・製造日を持ち、
+    ロット管理する商品の在庫（inventories）は「商品×倉庫×ロット」の単位で持つ。004a で追加（004a design.html S5 / D2・D3）。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>ロットID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>ロット管理する商品（<a target="_blank" href="products.html">products</a>）。作成後は変えられない</td></tr>
+        <tr><td class="col-name">lot_no</td><td>ロット番号</td><td class="col-type">VARCHAR(50)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(product_id, lot_no)</td><td>メーカーの番号。入庫で空欄なら <code>{入庫日YYYYMMDD}-{連番3桁}</code>（商品ごと・入庫日ごとの連番。例 <code>20261115-001</code>）を自動で振る。前後の空白を取り除き、半角の英数字と記号 <code>- _ / .</code> だけを受け付ける。作成後は変えられない</td></tr>
+        <tr><td class="col-name">expiry_date</td><td>賞味期限</td><td class="col-type">DATE</td><td></td><td>賞味期限（使用期限）。NULL可。商品の<code>expiry_required</code>が true なら新しいロットの入庫で必須</td></tr>
+        <tr><td class="col-name">manufactured_date</td><td>製造日</td><td class="col-type">DATE</td><td></td><td>製造日。NULL可。今日以前で、賞味期限より後にできない</td></tr>
+        <tr><td class="col-name">first_received_date</td><td>最初の入庫日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>最初に入庫した伝票の日付（棚卸で帳簿に無いロットを足して作ったときは棚卸日）。期限の無い商品で古い順を決めるのに使う（2026-11-23 照合で修正）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(product_id, lot_no)</code>。インデックス：<code>(company_id, expiry_date)</code>（ロット一覧の既定の並び＝賞味期限の昇順に使う）。<code>deleted_at</code>は持たない。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：ロット管理する商品（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：倉庫ごとの在庫の行（1対多）</li>
+      <li><a target="_blank" href="inventory_receipt_details.html">inventory_receipt_details</a>・<a target="_blank" href="inventory_adjustment_details.html">inventory_adjustment_details</a>・<a target="_blank" href="inventory_transfer_details.html">inventory_transfer_details</a>・<a target="_blank" href="stocktake_details.html">stocktake_details</a>：伝票の明細から参照される（1対多）</li>
+      <li>h_lots：変更履歴（1対多。下記）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">ロットができる場面</div>
+        <p>ロットを作るのは<a target="_blank" href="inventory_receipts.html">入庫</a>と、<a target="_blank" href="stocktakes.html">棚卸</a>で帳簿に無いロットを数えて行を足したときだけ。在庫調整・移動は既存のロットから選ぶ。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">同じ番号の再入荷</div>
+        <p>同じ商品に同じロット番号があれば、新しいロットを作らず同じロットとして数を足す。入力した賞味期限・製造日が登録済みの値と違えば入力エラー（空欄なら登録済みの値を使う）。自動の番号が同時に重なったときは UNIQUE 制約で弾き、入庫の登録全体をやり直す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">期限の状態は列に持たない</div>
+        <p>期限切れ（賞味期限 &lt; 今日）・期限間近（今日 ≦ 賞味期限 ≦ 今日＋商品の<code>expiry_warning_days</code>。空なら30日）・期限内は、表示のたびに今日で判定する。判定の処理は Lot モデルの1か所だけに置き、在庫一覧・ロット一覧・004b の引当が同じものを使う。期限切れのロットは 004b の引当の対象外。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">期限の訂正</div>
+        <p>ロット詳細から<code>expiry_date</code>・<code>manufactured_date</code>だけを直せる（<code>inventory.update</code>）。ロット番号・商品は直せない。在庫の数は動かないため、在庫の履歴（<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>）には書かない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">削除しない</div>
+        <p>在庫の行・伝票の明細から参照され続けるため削除しない（削除の操作も<code>deleted_at</code>も持たない）。入庫を取り消しても、その入庫でできたロットは残る。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>変更履歴テーブル：h_lots</h2>
+    <p class="desc" style="margin:0 0 16px;">
+      lotsの作成・更新のたびに、変更後の状態をスナップショットとして記録する。
+      新規に別ファイルは作らず、この設計書内に定義する。
+    </p>
+    <table>
+      <thead><tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
+        <tr><td class="col-name">lot_id</td><td>ロットID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象行のID（<a target="_blank" href="lots.html">lots</a>）</td></tr>
+        <tr><td class="col-name">action</td><td>変更種別</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更種別（1:created（作成） / 2:updated（更新） / 3:deleted（削除））。ロットは削除しないため 3 は使わない</td></tr>
+        <tr><td class="col-name">changed_by</td><td>変更者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>変更者（users）</td></tr>
+        <tr><td class="col-name">changed_at</td><td>変更日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>変更日時</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の所属会社ID</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の商品ID</td></tr>
+        <tr><td class="col-name">lot_no</td><td>ロット番号</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点のロット番号</td></tr>
+        <tr><td class="col-name">expiry_date</td><td>賞味期限</td><td class="col-type">DATE</td><td></td><td>変更時点の賞味期限</td></tr>
+        <tr><td class="col-name">manufactured_date</td><td>製造日</td><td class="col-type">DATE</td><td></td><td>変更時点の製造日</td></tr>
+        <tr><td class="col-name">first_received_date</td><td>最初の入庫日</td><td class="col-type">DATE</td><td></td><td>変更時点の最初の入庫日</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <code>h_lots</code>はlotsの変更のたびに1行追加する追記専用テーブル。入庫・棚卸でロットを作ると action＝作成、期限を訂正すると action＝更新の行を書く。インデックス：<code>(lot_id, changed_at)</code>。スナップショットの<code>company_id</code>には会社による自動の絞り込みが効かないため、必ずロット（Lot::histories()）を経由して取得する。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ lots
+</footer>
+
+</body>
+</html>

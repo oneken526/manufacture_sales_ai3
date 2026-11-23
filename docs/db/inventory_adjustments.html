@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_adjustments（在庫調整ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventory_adjustments（在庫調整ヘッダ）</h1>
+  <p class="desc">
+    廃棄・破損・紛失・数え直しなどで在庫の数を直す在庫調整の伝票のヘッダテーブル。登録した時点で在庫が動く1段階の伝票で、
+    理由は決まった区分から必ず1つ選ぶ（004a design.html D7）。移動の着荷確定で出た差（移動差異）もこの伝票で記録する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫調整ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。ログインユーザーの会社</td></tr>
+        <tr><td class="col-name">adjustment_no</td><td>調整番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, adjustment_no)</td><td>調整番号。<code>AD</code>＋調整日の年月6桁＋連番4桁（例 <code>AD2026110001</code>）</td></tr>
+        <tr><td class="col-name">adjustment_date</td><td>調整日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>調整日。今日以前で、その倉庫で最後に確定した棚卸の棚卸日以降。移動差異は着荷日</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>調整する倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。通常・不良品のどちらも選べる。移動差異は移動先の倉庫</td></tr>
+        <tr><td class="col-name">reason</td><td>理由</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>理由（1:廃棄 / 2:メーカー返却 / 3:破損 / 4:紛失 / 5:見本・社内使用 / 6:数え直し / 9:その他）。7・8 は後から足せるよう空けている</td></tr>
+        <tr><td class="col-name">note</td><td>備考</td><td class="col-type">VARCHAR(500)</td><td></td><td>備考。理由が「その他」のときは必須</td></tr>
+        <tr><td class="col-name">inventory_transfer_id</td><td>移動ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>移動差異のとき元の移動（<a target="_blank" href="inventory_transfers.html">inventory_transfers</a>）。画面から登録した調整は NULL</td></tr>
+        <tr><td class="col-name">status</td><td>状態</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>状態（1:登録済 / 2:取消済）。登録時は 1</td></tr>
+        <tr><td class="col-name">created_by</td><td>登録者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>登録したユーザー（<a target="_blank" href="users.html">users</a>）。移動差異は着荷確定した人</td></tr>
+        <tr><td class="col-name">cancelled_by</td><td>取消者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>取り消したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">cancelled_at</td><td>取消日時</td><td class="col-type">DATETIME</td><td></td><td>取り消した日時。NULL可</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。取り消しで＋1する。画面には表示しない</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">インデックス：<code>(company_id, adjustment_date)</code>。<code>deleted_at</code>は持たない。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：調整する倉庫（多対1）</li>
+      <li><a target="_blank" href="inventory_transfers.html">inventory_transfers</a>：移動差異の元の移動（多対1、NULL可）</li>
+      <li><a target="_blank" href="users.html">users</a>：登録者・取消者（多対1）</li>
+      <li><a target="_blank" href="inventory_adjustment_details.html">inventory_adjustment_details</a>：在庫調整明細（1対多）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴（<code>reference_type</code>＝3:在庫調整、<code>reference_id</code>＝この伝票のID）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">理由と増減</div>
+        <p>理由は伝票に1つ（理由が違う調整は伝票を分ける。010 で理由ごとに集計するため）。1〜5（廃棄・メーカー返却・破損・紛失・見本・社内使用）は減だけ、6:数え直し・9:その他は増・減の両方を選べる。選べる増減と備考の必須はバックエナム（AdjustmentReason）に持たせ、画面とサーバーが同じ判定を使う。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">1段階の伝票</div>
+        <p>登録と同時に在庫を動かす共通のサービスで実在庫を増減し、在庫の履歴（区分5:在庫調整・数量は符号付き・関連元3:在庫調整）を追記する。減らせるのは有効在庫（実在庫 − 引当残数）まで。編集画面は持たず、間違えたら取り消して登録し直す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">移動差異</div>
+        <p>移動の着荷確定で着いた数が出した数より少ない行があると、<code>inventory_transfer_id</code>付きの調整を自動で作る（理由は 3:破損 / 4:紛失。差の理由ごとに1枚。調整日＝着荷日・倉庫＝移動先・登録者＝着荷確定した人）。着荷確定と一体のため、<strong>移動差異の調整は単独で取り消せない</strong>。差の数が誤っていたら別の調整（理由「数え直し」）で直す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">取り消し（逆向きの履歴）</div>
+        <p>元の履歴の行ごとに、同じ区分・同じ関連元で符号を逆にした行（<code>reversal_of_id</code>＝元の行）を追記して数を戻し、<code>status</code>を 2、<code>cancelled_by</code>・<code>cancelled_at</code>を入れ、<code>version</code>を＋1する。増やした調整を取り消して有効在庫がマイナスになる場合、棚卸中の倉庫、最後に確定した棚卸を開始する前に登録した調整は取り消せない。伝票は削除しないため<code>deleted_at</code>を持たない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">承認</div>
+        <p>在庫調整を承認の対象にするかは 007 承認ワークフローへ申し送っている。004a では登録した時点で在庫に反映する。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_adjustments
+</footer>
+
+</body>
+</html>

@@ -37,6 +37,9 @@
         <tr><td class="col-name">cost_price</td><td>仕入単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>仕入単価</td></tr>
         <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>税区分（1:標準税率 / 2:軽減税率）。税率の数値はこのコードに埋め込まず<code>config/tax.php</code>で管理し、税率改定時も区分コードは変えない。税区分が決まらないと消費税額を計算できないため002でNOT NULL（既定は標準税率）とした</td></tr>
         <tr><td class="col-name">is_sold_by_weight</td><td>量り売りフラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>量り売りの商品か。trueの商品だけ、見積・受注の明細の数量に小数を入力できる（falseの商品は整数に限る）。2026-11-01 追加（003 design.html S3）</td></tr>
+        <tr><td class="col-name">is_lot_managed</td><td>ロット管理フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>ロット管理する商品か。trueの商品は在庫を「商品×倉庫×ロット」で持ち（<a target="_blank" href="lots.html">lots</a>）、入庫でロットを決める。在庫の行が1件でもあると変えられない（下記）。004a で追加（004a design.html S5）</td></tr>
+        <tr><td class="col-name">expiry_required</td><td>賞味期限必須フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>新しいロットの入庫で賞味期限を必須にするか。ロット管理する商品だけ選べ、しない商品は保存時に false にする。004a で追加</td></tr>
+        <tr><td class="col-name">expiry_warning_days</td><td>期限間近日数</td><td class="col-type">SMALLINT UNSIGNED</td><td></td><td>ロットを「期限間近」とする日数（1〜999）。空なら30日。ロット管理する商品だけ入力でき、しない商品は NULL にする。004a で追加</td></tr>
         <tr><td class="col-name">category</td><td>商品カテゴリ</td><td class="col-type">VARCHAR(50)</td><td></td><td>商品カテゴリ</td></tr>
         <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td>DEFAULT true</td><td>有効/無効フラグ（論理削除）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -51,7 +54,8 @@
       <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
       <li><a target="_blank" href="inventories.html">inventories</a>：在庫（1対多）</li>
       <li><a target="_blank" href="prices.html">prices</a>：得意先別/期間別価格（1対多）</li>
-      <li>order_details 等の伝票明細：参照元（1対多）</li>
+      <li><a target="_blank" href="lots.html">lots</a>：ロット（1対多。ロット管理する商品だけ）</li>
+      <li>伝票の明細（<a target="_blank" href="quotation_details.html">quotation_details</a>・<a target="_blank" href="order_details.html">order_details</a>・<a target="_blank" href="inventory_receipt_details.html">inventory_receipt_details</a>・<a target="_blank" href="inventory_adjustment_details.html">inventory_adjustment_details</a>・<a target="_blank" href="inventory_transfer_details.html">inventory_transfer_details</a>・<a target="_blank" href="stocktake_details.html">stocktake_details</a> 等）：参照元（1対多）</li>
     </ul>
   </section>
 
@@ -65,8 +69,13 @@
       <div class="policy-card">
         <div class="label">無効化と削除の使い分け</div>
         <p>いずれも<strong>物理削除は行わない</strong>（過去伝票からの参照整合性を保つため）。<strong>販売終了などの業務上の無効化は<code>is_active</code>を false</strong> にして表し、レコード自体を一覧から外す<strong>削除は<code>deleted_at</code></strong>（SoftDeletes）で表す。両者は役割が異なるため併用する。販売を終了するだけなら削除ではなく無効化を使う。</p>
-        <p><strong>削除制限</strong>：<a target="_blank" href="inventories.html">inventories</a>（在庫レコード）が存在する商品は<strong>削除できない</strong>。在庫は数量という実体を持つため勝手に消せず、「在庫レコードの削除は実在庫数・引当残数がいずれも0のときのみ」という制限を迂回することにもなるため、倉庫と同じく削除を拒否する（拒否は例外ではなくリダイレクト＋エラーメッセージ）。削除を許すと在庫一覧に商品名の無い行が残り、さらにその在庫レコードがあるせいで倉庫まで削除できなくなる。</p>
-        <p><strong>削除時のカスケード</strong>：上記の在庫チェックを通過した場合、<strong>その商品を指す<a target="_blank" href="prices.html">prices</a>も併せて論理削除する</strong>。得意先別の個別価格に加えて<strong>全得意先共通価格（<code>customer_id</code>がNULL）も対象</strong>になる（その商品が無くなる以上、共通価格を残す意味がないため）。判定順序は「在庫チェック → 価格のカスケード削除」で、拒否された場合は価格も削除しない。履歴を残すため一括削除ではなく1件ずつ削除する。</p>
+        <p><strong>削除制限</strong>：伝票（見積明細・受注明細・入庫明細・在庫調整明細・移動明細・棚卸表）から参照されている商品は<strong>削除できない</strong>。<a target="_blank" href="inventories.html">inventories</a>（在庫の行。数0の行・002 で削除された行も含む）がある商品も削除できない。004a で在庫の行は消せなくなった（004a D12）ため、どちらの場合も拒否のメッセージで「販売を終了する場合は削除ではなく「無効にする」を使ってください。」と案内する（拒否は例外ではなくリダイレクト＋エラーメッセージ。判定は伝票の参照 → 在庫の行の順）。</p>
+        <p><strong>コード変更の制限</strong>：上記の伝票の明細から参照されている場合だけ、商品コードを変えられない（入力エラー「伝票（見積・受注・入庫・在庫調整・移動・棚卸）から参照されているため、商品コードは変更できません。」）。</p>
+        <p><strong>削除時のカスケード</strong>：上記の参照チェックを通過した場合、<strong>その商品を指す<a target="_blank" href="prices.html">prices</a>も併せて論理削除する</strong>。得意先別の個別価格に加えて<strong>全得意先共通価格（<code>customer_id</code>がNULL）も対象</strong>になる（その商品が無くなる以上、共通価格を残す意味がないため）。判定順序は「伝票・在庫の参照チェック → 価格のカスケード削除」で、拒否された場合は価格も削除しない。履歴を残すため一括削除ではなく1件ずつ削除する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">ロット管理の設定</div>
+        <p>その商品の在庫の行が1件でもある（削除済みも含む）と、<code>is_lot_managed</code>を変えられない（入力エラー「在庫の記録がある商品は、ロット管理の設定を変更できません。」）。在庫の行がロットの有無で分かれてしまうため。<code>expiry_required</code>・<code>expiry_warning_days</code>はロット管理する商品だけが持ち（しない商品は false／NULL）、いつでも変えられる（変えたあとの入庫から効く）。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
@@ -98,6 +107,9 @@
         <tr><td class="col-name">cost_price</td><td>仕入単価</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>変更時点の仕入単価</td></tr>
         <tr><td class="col-name">tax_category</td><td>税区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更時点の税区分（本体と同じ番号体系。1:標準10% / 2:軽減8%）</td></tr>
         <tr><td class="col-name">is_sold_by_weight</td><td>量り売りフラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>変更時点の量り売りフラグ（2026-11-01 追加。追加前の履歴行は false）</td></tr>
+        <tr><td class="col-name">is_lot_managed</td><td>ロット管理フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>変更時点のロット管理フラグ（004a で追加。追加前の履歴行は false）</td></tr>
+        <tr><td class="col-name">expiry_required</td><td>賞味期限必須フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>変更時点の賞味期限必須フラグ（004a で追加。追加前の履歴行は false）</td></tr>
+        <tr><td class="col-name">expiry_warning_days</td><td>期限間近日数</td><td class="col-type">SMALLINT UNSIGNED</td><td></td><td>変更時点の期限間近日数（004a で追加）</td></tr>
         <tr><td class="col-name">category</td><td>商品カテゴリ</td><td class="col-type">VARCHAR(50)</td><td></td><td>変更時点の商品カテゴリ</td></tr>
         <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
       </tbody>

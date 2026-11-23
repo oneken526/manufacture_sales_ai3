@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 /**
  * 見積の失注理由（design.html S4「見積の提示日・失注理由」）。
  *
@@ -14,6 +16,8 @@ namespace App\Enums;
  */
 enum LostReason: int
 {
+    use HasOptions;
+
     case Price = 1;
     case DeliveryDate = 2;
     case Competitor = 3;
@@ -31,32 +35,6 @@ enum LostReason: int
             self::ProjectCancelled => '案件中止',
             self::Other => 'その他',
         };
-    }
-
-    /**
-     * セレクトボックス用の選択肢。
-     *
-     * @return array<int, string>
-     */
-    public static function options(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $case) {
-            $options[$case->value] = $case->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * バリデーションで許容する値の一覧。
-     *
-     * @return array<int, int>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 
     /**

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 在庫・ロット 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management ／ 在庫・ロット</p>
+  <h1>在庫・ロット 画面仕様</h1>
+  <p class="desc">
+    在庫一覧・在庫詳細・ロットの一覧と詳細、および商品マスタ・倉庫マスタに足す項目について、<strong>画面にどの項目が並び、どの操作でどのカラムがどう更新されるか</strong>を定める。
+    002 の在庫の画面（在庫レコードの作成・削除）を作り直し、<strong>在庫の数は入庫・在庫調整・移動・棚卸の伝票からしか動かない</strong>画面にする。
+    画面をまたぐ規則は<a target="_blank" href="design.html">総覧（design.html）</a>の共通ルールに置き、ここでは参照する。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#inventory-index">在庫一覧</a> — 商品・倉庫・ロットごとの在庫を探す（期限切れ・期限間近・移動中が分かる）</li>
+      <li><a href="#inventory-show">在庫詳細</a> — 1つの在庫の行の数と、入出庫の履歴</li>
+      <li><a href="#lot-index">ロット一覧</a> — ロットを探す（期限の近い順に並べられる）</li>
+      <li><a href="#lot-show">ロット詳細・期限の訂正</a> — 1つのロットが、どの倉庫にいくつあるか、どう動いたか</li>
+      <li><a href="#master-changes">商品マスタ・倉庫マスタに足す項目</a> — ロット管理の設定、倉庫の区分</li>
+    </ul>
+  </section>
+
+  <section id="inventory-index">
+    <h2>在庫一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventories</code> → <code>inventories.index</code>（今のまま。<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventories/index.blade.php</code>（作り直す）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+        <tr><td class="col-main">パンくず</td><td>「在庫管理 ／ 在庫一覧」（今の「マスタ管理 ／ 在庫」から変える）</td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社の在庫の行（会社による絞り込みは共通の仕組みが自動で行う）。002 で削除された行は出さない</td></tr>
+      </tbody>
+    </table>
+
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td><code>inventories.product_id</code></td><td>入力して絞り込んで選ぶ（今のまま）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>inventories.warehouse_id</code></td><td>選択（今のまま）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">倉庫の区分</td><td><code>warehouse_type</code></td><td><code>warehouses.warehouse_type</code></td><td>選択（通常／不良品）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">ロット番号</td><td><code>lot_no</code></td><td><code>lots.lot_no</code></td><td>テキスト</td><td>空</td><td><strong>前方一致</strong>（ロット管理しない商品の行は、入力したときは出さない）</td></tr>
+        <tr><td class="col-main">有効在庫</td><td><code>stock</code></td><td>実在庫 − 引当残数</td><td>選択（今のまま：あり／なし）</td><td>未選択</td><td>あり＝0より大きい、なし＝0以下</td></tr>
+        <tr><td class="col-main">期限</td><td><code>expiry[]</code></td><td><code>lots.expiry_date</code></td><td>チェックボックス（複数）：期限切れ／期限間近</td><td>どちらも未選択</td><td>選んだ状態のどれかに当たる行（総覧 S5 の判定。ロット管理しない商品・期限の無いロットは、選んだときは出さない）</td></tr>
+        <tr><td class="col-main">在庫0を表示しない</td><td><code>hide_zero</code></td><td><code>inventories.actual_quantity</code> / <code>allocated_quantity</code></td><td>チェックボックス</td><td><strong>ON</strong></td><td>ONのとき、実在庫・引当残数・移動中（入荷待ち）がすべて0の行を出さない</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>検索パネルは 003 の共通部品（<code>x-search-panel</code>・<code>x-search-combobox</code>・<code>x-search-select</code>・<code>x-search-text</code>・<code>x-search-checkbox-group</code>）で組む（「在庫0を表示しない」も <code>x-search-checkbox-group</code> の1項目で作る。2026-11-23 照合で修正）。列数は4。商品・倉庫の選択肢には無効・削除済みも入れる（2026-11-22 反映）。</li>
+      <li>「在庫0を表示しない」の初期値 ON は、条件を付けずに開いたとき（初回・<code>?reset=1</code>）に効かせる。検索で OFF にした条件は覚えた条件として残る（<code>RememberListQuery</code>）。チェックを外して検索したことを区別するため、003 の <code>search-checkbox-group</code> と同じく空の hidden を送る。</li>
+    </ul>
+
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」（グレー塗り）</td></tr>
+        <tr><td class="col-main">商品</td><td><code>products.code</code> / <code>name</code></td><td>コード＋名称（今のまま）</td></tr>
+        <tr><td class="col-main">ロット</td><td><code>lots.lot_no</code> / <code>expiry_date</code></td><td>ロット番号と賞味期限（期限は「期限 2027-03-31」の形で2行目に小さく）。<strong>期限切れは赤いバッジ「期限切れ」、期限間近は橙のバッジ「期限間近」</strong>。ロット管理しない商品は「—」。ロット番号はロット詳細へのリンク</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouses.name</code></td><td>名称。<strong>不良品の倉庫には灰色のバッジ「不良品」</strong></td></tr>
+        <tr><td class="col-main">実在庫数</td><td><code>inventories.actual_quantity</code></td><td>今のまま（小数2桁・右寄せ）</td></tr>
+        <tr><td class="col-main">引当残数</td><td><code>inventories.allocated_quantity</code></td><td>今のまま</td></tr>
+        <tr><td class="col-main">有効在庫数</td><td>実在庫 − 引当残数</td><td>今のまま（太字）。マイナスは赤字</td></tr>
+        <tr><td class="col-main">移動中（入荷待ち）</td><td><code>inventory_transfer_details.quantity</code></td><td><strong>この倉庫へ向かっている移動（状態が「移動中」）の数の合計</strong>。0なら「—」。有効在庫には含めない</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：商品コード → 倉庫コード → ロットの賞味期限の昇順（空は最後）→ ロット番号。</li>
+      <li><strong>1ページの表示件数</strong>：20件（今のまま）。</li>
+      <li>移動中の数は、表示している行の分だけを1回の集計で取る（行ごとに問い合わせない）。</li>
+    </ul>
+
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">検索／クリア／ページ送り／詳細</td><td>今のまま</td><td>データの更新は無い</td><td>今のまま</td></tr>
+        <tr><td class="col-main">（削除）＋ 在庫レコードを追加</td><td>—</td><td><strong>ボタンをなくす</strong>（総覧 D12）</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="inventory-show">
+    <h2>在庫詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventories/{inventory}</code> → <code>inventories.show</code>（今のまま）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventories/show.blade.php</code>（作り直す）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">対象</td><td>商品・倉庫・ロット</td><td>今の商品・倉庫に、ロット（番号・賞味期限・製造日・期限のバッジ。ロット詳細へのリンク）と倉庫の区分のバッジを足す</td></tr>
+        <tr><td class="col-main">数量</td><td>実在庫・引当残数・有効在庫・移動中（入荷待ち）</td><td>今の3つに移動中を足す。単位を付ける</td></tr>
+        <tr><td class="col-main">棚卸</td><td>実施中の棚卸</td><td>この倉庫に実施中の棚卸があれば、橙の帯「この倉庫は棚卸中です（ST…）。在庫は動かせません。」を出し、棚卸詳細へリンクする</td></tr>
+        <tr><td class="col-main">入出庫履歴</td><td>下の表</td><td><strong>全件をページ送りで表示</strong>（今の「最新50件」をやめる。20件ずつ）</td></tr>
+      </tbody>
+    </table>
+    <h3>入出庫履歴の列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">発生日時</td><td><code>inventory_transactions.occurred_at</code></td><td>今のまま</td></tr>
+        <tr><td class="col-main">区分</td><td><code>transaction_type</code></td><td>区分の名前（総覧 S3）</td></tr>
+        <tr><td class="col-main">増減</td><td><code>quantity</code></td><td><strong>符号付き</strong>（＋は緑、−は赤）。引当・引当解除は「（引当）」と添え、実在庫の増減と見分ける</td></tr>
+        <tr><td class="col-main">関連伝票</td><td><code>reference_type</code> / <code>reference_id</code></td><td>伝票の番号を、その伝票の詳細へのリンクで出す（入庫 RC…・在庫調整 AD…・移動 TR…・棚卸 ST…。004b で受注・出荷・返品が加わる）。伝票が見つからない（開発データのダミー）場合は今のとおり「ラベル（ID: n）」</td></tr>
+        <tr><td class="col-main">取消</td><td><code>reversal_of_id</code></td><td>取り消しの行には「取消」のバッジ、取り消された元の行には「取消済」のバッジ</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：発生日時の降順 → ID の降順（今のまま）。</li>
+      <li><strong>削除ボタンをなくす</strong>（総覧 D12）。この画面に在庫の数を直接変える操作は無い。</li>
+      <li><strong>「＋ 在庫調整を登録」</strong>（オレンジ。<code>inventory.update</code> を持つとき）：在庫調整の登録へ <code>?inventory_id=</code> 付きで移動し、倉庫と1行目（商品・ロット）を入れておく（2026-11-22 反映。期限切れの在庫を廃棄するときの手間を減らす）。</li>
+    </ul>
+  </section>
+
+  <section id="lot-index">
+    <h2>ロット一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /lots</code> → <code>lots.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/lots/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社のロット</td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td><code>lots.product_id</code></td><td>入力して絞り込んで選ぶ（ロット管理する商品だけ）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">ロット番号</td><td><code>lot_no</code></td><td><code>lots.lot_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">賞味期限</td><td><code>expiry_date_from</code> / <code>_to</code></td><td><code>lots.expiry_date</code></td><td>日付範囲</td><td>空</td><td>片側だけの入力でも成立する</td></tr>
+        <tr><td class="col-main">期限</td><td><code>expiry[]</code></td><td><code>lots.expiry_date</code></td><td>チェックボックス（複数）：期限切れ／期限間近</td><td>未選択</td><td>在庫一覧と同じ</td></tr>
+        <tr><td class="col-main">在庫のあるロットだけ</td><td><code>in_stock</code></td><td><code>inventories.actual_quantity</code></td><td>チェックボックス</td><td><strong>ON</strong></td><td>ONのとき、どこかの倉庫に実在庫があるロット（または移動中のロット）だけ</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">商品</td><td><code>products.code</code> / <code>name</code></td><td>コード＋名称</td></tr>
+        <tr><td class="col-main">ロット番号</td><td><code>lots.lot_no</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">賞味期限</td><td><code>lots.expiry_date</code></td><td>日付と期限のバッジ。空は「—」</td></tr>
+        <tr><td class="col-main">製造日</td><td><code>lots.manufactured_date</code></td><td>空は「—」</td></tr>
+        <tr><td class="col-main">最初の入庫日</td><td><code>lots.first_received_date</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">実在庫数（合計）</td><td><code>inventories.actual_quantity</code></td><td>全倉庫の合計（不良品の倉庫を含む）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：賞味期限の昇順（空は最後）→ 商品コード → ロット番号。期限の近いロットが上に来る。</li>
+      <li>1ページ20件。操作は検索・クリア・ページ送り・詳細だけ（ロットは入庫で作られるため、新規作成のボタンは無い）。</li>
+    </ul>
+  </section>
+
+  <section id="lot-show">
+    <h2>ロット詳細・期限の訂正</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート（詳細）</td><td><code>GET /lots/{lot}</code> → <code>lots.show</code></td></tr>
+        <tr><td class="col-main">ルート（訂正）</td><td><code>GET /lots/{lot}/edit</code> → <code>lots.edit</code>／保存は <code>PUT /lots/{lot}</code> → <code>lots.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/lots/show.blade.php</code>・<code>lots/form.blade.php</code>（<code>:narrow="true"</code>）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td>詳細は <code>inventory.view</code>／訂正は <code>inventory.update</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目（詳細）</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ロット</td><td>商品（コード・名称）・ロット番号・賞味期限（期限のバッジ）・製造日・最初の入庫日</td></tr>
+        <tr><td class="col-main">倉庫ごとの在庫</td><td>このロットの在庫の行（倉庫・区分のバッジ・実在庫・引当残数・有効在庫・移動中）。行から在庫詳細へリンク。数が0の行も出す</td></tr>
+        <tr><td class="col-main">入出庫履歴</td><td>このロットのすべての在庫の行の履歴を、倉庫の列を足して1つの表で出す（列は在庫詳細と同じ＋倉庫）。20件ずつページ送り</td></tr>
+        <tr><td class="col-main">変更の履歴</td><td><code>h_lots</code>（変更日時・変更者・操作（作成／訂正）・賞味期限・製造日。2026-11-23 照合で修正）</td></tr>
+        <tr><td class="col-main">出荷先</td><td><strong>004b で足す</strong>（このロットをどの得意先に出荷したか。回収のときの追跡）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（訂正）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品・ロット番号</td><td>送信しない</td><td><code>lots.product_id</code> / <code>lot_no</code></td><td>表示のみ</td><td>—</td><td>現在値</td><td>—（変えられない）</td></tr>
+        <tr><td class="col-main">賞味期限</td><td><code>expiry_date</code></td><td><code>lots.expiry_date</code></td><td>日付</td><td>商品が期限の必須なら○</td><td>現在値</td><td>日付／製造日以降</td></tr>
+        <tr><td class="col-main">製造日</td><td><code>manufactured_date</code></td><td><code>lots.manufactured_date</code></td><td>日付</td><td>—</td><td>現在値</td><td>日付／今日以前</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">期限を訂正する（緑）</td><td>詳細で <code>inventory.update</code> を持つとき</td><td>画面遷移のみ</td><td>訂正画面</td></tr>
+        <tr><td class="col-main">保存（赤）</td><td>訂正画面</td><td>入力チェックのあと、<code>lots</code> の2列を更新し、<code>h_lots</code> に1行書く（action＝更新・変更者・変更日時・2列のスナップショット）。在庫の数・在庫の履歴は変えない</td><td>ロット詳細へ移動し「ロットの期限を訂正しました。」</td></tr>
+        <tr><td class="col-main">戻る</td><td>訂正画面</td><td>何も更新しない</td><td>ロット詳細</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>ロットの作成は入庫（と棚卸）が行い、<code>h_lots</code> に action＝作成の1行を書く。</li>
+      <li>訂正の競合：2人が同時に訂正したときは後の保存が勝つ（マスタの編集と同じ扱い。ロットに <code>version</code> は持たせない）。</li>
+      <li>訂正の入力エラーの文（2026-11-22 反映）：期限が必須の商品で空にすると「この商品は賞味期限の入力が必要です。」、製造日より前なら「賞味期限は製造日以降の日付にしてください。」、製造日が今日より後なら「製造日は今日以前の日付にしてください。」。製造日が空のときは前後を比べない。</li>
+    </ul>
+  </section>
+
+  <section id="master-changes">
+    <h2>商品マスタ・倉庫マスタに足す項目</h2>
+    <h3>商品マスタの入力フォーム（<code>resources/views/products/form.blade.php</code>）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ロット管理する</td><td><code>is_lot_managed</code></td><td><code>products.is_lot_managed</code></td><td>チェックボックス</td><td>—</td><td>OFF</td><td>真偽値／<strong>在庫の記録がある商品は変更できない</strong>（総覧 S5。編集画面では、変えられないときはチェックボックスを無効にし「在庫の記録があるため変更できません」と添える。サーバーでも確かめる）</td></tr>
+        <tr><td class="col-main">賞味期限を必須にする</td><td><code>expiry_required</code></td><td><code>products.expiry_required</code></td><td>チェックボックス</td><td>—</td><td>OFF</td><td>真偽値。ロット管理がOFFなら無効にし、保存時は false にする</td></tr>
+        <tr><td class="col-main">期限間近とする日数</td><td><code>expiry_warning_days</code></td><td><code>products.expiry_warning_days</code></td><td>数値</td><td>—</td><td>空（＝30日）</td><td>空、または1〜999の整数。ロット管理がOFFなら無効にし、保存時は空にする。入力欄の下に「空のときは30日」と添える</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>3つは「在庫」の見出しを付けた1つのまとまりにし、量り売りのチェックの後に置く。ロット管理のON・OFFで、残り2つの有効・無効を Alpine で切り替える（無効の入力は送信しない）。編集画面で切り替えを無効にしたとき（在庫の記録がある）は、今の値を hidden で送る（無効の入力は送信されず「OFF に変えた」と判定されてしまうため。表示用の入力は別の名前にする）。hidden を書き換えて送られても、サーバーが「在庫の記録があると変更できない」を確かめて拒否する（2026-11-22 反映。倉庫の区分のラジオも同じ）。</li>
+      <li>商品詳細にも3つを表示する。商品一覧には「ロット」の列（管理する商品に「ロット」のバッジ）を足す。</li>
+      <li>変更は <code>h_products</code> に残る（列を足す）。</li>
+    </ul>
+    <h3>倉庫マスタの入力フォーム（<code>resources/views/warehouses/form.blade.php</code>）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">区分</td><td><code>warehouse_type</code></td><td><code>warehouses.warehouse_type</code></td><td>ラジオ（通常／不良品）横並び</td><td>○</td><td>通常</td><td>区分の値のどれか／<strong>在庫の記録がある倉庫は変更できない</strong>（総覧 S6。商品の切り替えと同じ見せ方）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>倉庫詳細・倉庫一覧に区分を表示する（不良品に灰色のバッジ「不良品」）。倉庫一覧の検索に区分を足す。</li>
+      <li><strong>倉庫の削除・無効化・コード変更の制限</strong>は総覧 S9 のとおりに直す（誘導の文・移動中と棚卸中の無効化拒否・伝票から参照されているときのコード変更禁止）。</li>
+      <li>変更は <code>h_warehouses</code> に残る（列を足す）。</li>
+    </ul>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#transactions">S3 在庫の履歴</a></td><td>区分・符号・取り消し</td><td>在庫詳細・ロット詳細の履歴</td></tr>
+        <tr><td><a target="_blank" href="design.html#inventory-rows">S4 在庫の行</a></td><td>ロット付きの一意・自動作成・消さない</td><td>在庫一覧の行、在庫0を表示しない</td></tr>
+        <tr><td><a target="_blank" href="design.html#lots">S5 ロット</a></td><td>番号・期限の状態・切り替えの制限</td><td>ロットの画面、期限のバッジ、商品マスタ</td></tr>
+        <tr><td><a target="_blank" href="design.html#warehouse-type">S6 倉庫の区分</a></td><td>通常・不良品</td><td>バッジ、倉庫マスタ</td></tr>
+        <tr><td><a target="_blank" href="design.html#master-restriction">S9 マスタの参照制限</a></td><td>倉庫・商品の削除・コード変更・無効化</td><td>商品マスタ・倉庫マスタ</td></tr>
+        <tr><td><a target="_blank" href="design.html#permissions">S11 権限</a></td><td><code>inventory.view</code> / <code>inventory.update</code></td><td>各操作の可否</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 在庫・ロット 画面仕様
+</footer>
+
+</body>
+</html>

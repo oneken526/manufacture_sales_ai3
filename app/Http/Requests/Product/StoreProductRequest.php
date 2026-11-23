@@ -4,12 +4,15 @@ namespace App\Http\Requests\Product;
 
 use App\Enums\PermissionCode;
 use App\Enums\TaxCategory;
+use App\Http\Requests\Product\Concerns\ValidatesLotSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
 {
+    use ValidatesLotSettings;
+
     public function authorize(): bool
     {
         return (bool) $this->user()?->can(PermissionCode::ProductCreate->value);
@@ -25,6 +28,8 @@ class StoreProductRequest extends FormRequest
                 $this->merge([$key => null]);
             }
         }
+
+        $this->normalizeLotSettingInput();
     }
 
     /**
@@ -35,6 +40,7 @@ class StoreProductRequest extends FormRequest
         return [
             'code' => '商品コード',
             'name' => '商品名',
+            ...$this->lotSettingAttributes(),
         ];
     }
 
@@ -54,13 +60,15 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'spec' => ['nullable', 'string', 'max:100'],
             'unit' => ['required', 'string', 'max:20'],
-            'standard_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
-            'cost_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            // 列（DECIMAL(15,2)）に合わせて小数2桁まで。3桁目以降は DB が黙って丸めるため受け付けない（2026-11-22。画面の吹き出しで止めない代わり）。
+            'standard_price' => ['bail', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+            'cost_price' => ['bail', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
             'tax_category' => ['required', 'integer', Rule::in(TaxCategory::values())],
             // チェックボックスのため、外したときは送られてこない（false として扱う）。
             'is_sold_by_weight' => ['boolean'],
             'category' => ['nullable', 'string', 'max:50'],
             'is_inactive' => ['boolean'],
+            ...$this->lotSettingRules(),
         ];
     }
 }

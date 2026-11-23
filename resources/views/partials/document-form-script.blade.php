@@ -16,6 +16,7 @@
     このファイルは @include で読み込む。モジュール（@vite）より先に実行されるため、
     Alpineの起動前にグローバル関数として定義される。
 --}}
+@include('partials.sortable-rows-script')
 <script>
     function documentForm(config) {
         return {
@@ -213,27 +214,9 @@
                 return this.rowErrors[row.key] || [];
             },
 
-            /**
-             * ハンドルのドラッグで並べ替えた行を、rows の position の位置へ入れ直す（2026-11-02 ユーザー依頼）。
-             *
-             * SortableJS は DOM の行を先に動かしてからこの処理を呼ぶ。x-for は「DOM の並び＝前の rows の並び」を
-             * 前提に差分を当てるため、動かされた行をいったん元の位置へ戻してから rows を並べ替え、描画は x-for に任せる
-             * （戻さないと、x-for の差分の当て方と食い違って並びが崩れることがある）。
-             */
+            /** ハンドルのドラッグで並べ替えた行を、rows の position の位置へ入れ直す（partials/sortable-rows-script）。 */
             moveRow(item, position) {
-                const from = this.rows.findIndex((row) => row.key === item.key);
-
-                if (from === -1 || from === position) {
-                    return;
-                }
-
-                const tbody = this.$refs.detailRows;
-                const trs = [...tbody.children].filter((el) => el.tagName === 'TR');
-                const moved = trs.splice(position, 1)[0];
-                tbody.insertBefore(moved, trs[from] ?? null);
-
-                const [row] = this.rows.splice(from, 1);
-                this.rows.splice(position, 0, row);
+                moveSortedRow(this.rows, this.$refs.detailRows, item, position);
             },
 
             async onProductChange(row) {

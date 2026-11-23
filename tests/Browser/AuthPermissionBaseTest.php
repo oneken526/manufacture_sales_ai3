@@ -566,7 +566,9 @@ class AuthPermissionBaseTest extends DuskTestCase
     {
         // 件数は決め打ちせず、権限の定義（PermissionCode）の数と比べる。permissions テーブルの件数とも一致することを先に確かめる。
         $expected = count(PermissionCode::cases());
-        $this->assertSame($expected, DB::table('permissions')->count(), 'permissions テーブルの件数が権限の定義の数と一致しない。');
+        // 004a で inventory.create / inventory.delete を論理削除した（履歴が外部キーで指すため物理削除できない）。
+        // 論理削除した行は権限一覧に出ないため、数えるのは削除されていない行だけ。
+        $this->assertSame($expected, DB::table('permissions')->whereNull('deleted_at')->count(), 'permissions テーブルの件数が権限の定義の数と一致しない。');
 
         $this->browse(function (Browser $browser) use ($expected) {
             $this->login($browser);

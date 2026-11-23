@@ -215,7 +215,7 @@ class QuotationController extends Controller
             // 再送信しかねないため（design.html S6）。
             return redirect()->route('quotations.show', $quotation)->with(
                 'error',
-                '他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。'
+                Quotation::CONFLICT_MESSAGE
             );
         }
 

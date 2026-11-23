@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 在庫調整 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management ／ 在庫調整</p>
+  <h1>在庫調整 画面仕様</h1>
+  <p class="desc">
+    入庫・出荷・返品・移動・棚卸<strong>以外の理由</strong>で在庫を増やす・減らす<strong>在庫調整の伝票</strong>について定める。
+    廃棄・メーカー返却・破損・紛失など、<strong>理由を必ず決まった区分から選ぶ</strong>（総覧 D7）。登録した時点で在庫が変わる1段階の伝票で、間違えたら取り消して登録し直す。
+    移動で着いた数が少なかったときの差（移動差異）も、移動の伝票とつながった在庫調整として自動で作られる（<a target="_blank" href="design_transfer.html#transfer-arrival">移動の着荷確定</a>）。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#adjustment-reasons">理由の区分</a></li>
+      <li><a href="#adjustment-index">在庫調整一覧</a></li>
+      <li><a href="#adjustment-show">在庫調整詳細</a> — 内容の確認と、取り消し</li>
+      <li><a href="#adjustment-form">在庫調整の登録</a></li>
+      <li><a href="#adjustment-columns">テーブルと保存するカラム</a></li>
+    </ul>
+  </section>
+
+  <section id="adjustment-reasons">
+    <h2>理由の区分</h2>
+    <table>
+      <thead><tr><th>値</th><th>理由</th><th>選べる増減</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">廃棄</td><td>減だけ</td><td>期限切れ・不良品を捨てた</td></tr>
+        <tr><td class="num">2</td><td class="col-main">メーカー返却</td><td>減だけ</td><td>不良品を仕入れ先に送り返した</td></tr>
+        <tr><td class="num">3</td><td class="col-main">破損</td><td>減だけ</td><td>倉庫で落として割った・移動中に壊れた</td></tr>
+        <tr><td class="num">4</td><td class="col-main">紛失</td><td>減だけ</td><td>見当たらない・移動中に無くなった</td></tr>
+        <tr><td class="num">5</td><td class="col-main">見本・社内使用</td><td>減だけ</td><td>展示会の見本・社内で使った</td></tr>
+        <tr><td class="num">6</td><td class="col-main">数え直し</td><td>増・減</td><td>棚卸の日以外に数えたら合わなかった</td></tr>
+        <tr><td class="num">9</td><td class="col-main">その他</td><td>増・減</td><td>上のどれにも当たらない。<strong>備考を必須</strong>にする</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>値はバックエナムに集約し、選べる増減もバックエナムに持たせる（画面とサーバーの検証が同じものを使う）。値は後から足せる（7・8 は空けておく）。</li>
+      <li>理由は伝票（ヘッダ）に1つ。理由が違う調整は伝票を分ける（010 で理由ごとに集計するため）。</li>
+    </ul>
+  </section>
+
+  <section id="adjustment-index">
+    <h2>在庫調整一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-adjustments</code> → <code>inventory-adjustments.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-adjustments/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">調整番号</td><td><code>adjustment_no</code></td><td><code>adjustment_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">調整日</td><td><code>adjustment_date_from</code> / <code>_to</code></td><td><code>adjustment_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>warehouse_id</code></td><td>選択（無効・不良品も含む）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason[]</code></td><td><code>reason</code></td><td>チェックボックス（複数）</td><td>未選択</td><td>選んだ値のどれか</td></tr>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td><code>inventory_adjustment_details.product_id</code></td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>その商品の明細を持つ調整</td></tr>
+        <tr><td class="col-main">移動差異だけ</td><td><code>from_transfer</code></td><td><code>inventory_transfer_id</code></td><td>チェックボックス</td><td>OFF</td><td>ONのとき、移動の着荷確定で自動で作った調整だけ</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>status</code></td><td>チェックボックス（複数）</td><td>登録済にチェック</td><td>選んだ値のどれか</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">調整番号・調整日・倉庫</td><td>ヘッダ</td><td>そのまま（倉庫は名称と不良品のバッジ）</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td>理由の名前。移動差異は「（移動 TR… の差異）」と添える</td></tr>
+        <tr><td class="col-main">明細</td><td>明細</td><td>1行目の商品名と増減（例「コピー用紙 −2」）と「ほか n 件」</td></tr>
+        <tr><td class="col-main">状態・登録者</td><td><code>status</code> / <code>created_by</code></td><td>バッジ・氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>並び順：調整日の降順 → ID の降順。1ページ20件。操作は「＋ 在庫調整を登録」（オレンジ。<code>inventory.update</code>）・検索・クリア・ページ送り・詳細。</li>
+    </ul>
+  </section>
+
+  <section id="adjustment-show">
+    <h2>在庫調整詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-adjustments/{adjustment}</code> → <code>inventory-adjustments.show</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>調整番号・調整日・倉庫・理由・備考・状態・登録者と日時・取り消した人と日時。移動差異なら元の移動の番号（移動詳細へのリンク）</td></tr>
+        <tr><td class="col-main">明細</td><td>行番号・商品・ロット（番号・期限）・<strong>増減（符号付き。＋は緑、−は赤）</strong>・単位。行から在庫詳細へのリンク</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">取り消す（グレー塗り）</td>
+          <td>状態が登録済、<strong>移動差異でない</strong>、かつ <code>inventory.update</code> を持つとき</td>
+          <td>確認「この在庫調整を取り消します。在庫は調整前の数に戻ります。よろしいですか？」のあと、入庫の取り消しと同じ手順（<code>version</code> 付きの更新で状態を取消済にする → 明細ごとに逆向きの履歴（区分5・<code>reversal_of_id</code>）を追記して数を戻す。総覧 S7 の手順の順。2026-11-23 照合で修正）を1つのトランザクションで行う。<strong>増やした調整を取り消して有効在庫がマイナスになる場合</strong>は全体を巻き戻す。棚卸中の倉庫・最後に確定した棚卸を開始する前に登録した調整は取り消せない（総覧 S7）</td>
+          <td>詳細に戻り「在庫調整を取り消しました。」</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>移動差異の調整は単独で取り消せない</strong>（移動の着荷確定と一体のため。着荷確定は取り消せない。<a target="_blank" href="design_transfer.html#transfer-show">移動詳細</a>）。差の数が誤っていたら、別の在庫調整（理由「数え直し」）で直す。</li>
+    </ul>
+  </section>
+
+  <section id="adjustment-form">
+    <h2>在庫調整の登録</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-adjustments/create</code>／保存は <code>POST /inventory-adjustments</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-adjustments/create.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+        <tr><td class="col-main">初期値の受け取り</td><td>在庫詳細から開くとき <code>?inventory_id=</code> で倉庫と1行目（商品・ロット）を入れておける（期限切れの在庫を廃棄するときの手間を減らす）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">調整番号</td><td>送信しない</td><td><code>adjustment_no</code></td><td>表示のみ</td><td>—</td><td>「（保存時に採番されます）」</td><td>—</td></tr>
+        <tr><td class="col-main">調整日</td><td><code>adjustment_date</code></td><td><code>adjustment_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付／今日以前／最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>warehouse_id</code></td><td>選択</td><td>○</td><td>未選択</td><td>自社の有効な倉庫（<strong>通常・不良品の両方</strong>）</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td><code>reason</code></td><td>選択</td><td>○</td><td>未選択</td><td>理由の値のどれか（移動差異は選択肢に出さない。差異は着荷確定が作る）</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>note</code></td><td>複数行テキスト</td><td>理由が「その他」なら○</td><td>空</td><td>500文字まで</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（明細行）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>details[n][product_id]</code></td><td><code>product_id</code></td><td>入力して絞り込んで選ぶ</td><td>○</td><td>未選択</td><td>自社の商品（増やすときは有効な商品。減らすときは無効な商品も可）</td></tr>
+        <tr><td class="col-main">ロット</td><td><code>details[n][lot_id]</code></td><td><code>lot_id</code></td><td>選択（ロット管理する商品の行だけ）</td><td>ロット管理する商品なら○</td><td>未選択</td><td><strong>選んだ商品の、既存のロット</strong>のID（在庫調整では新しいロットを作らない）。選択肢は「番号（期限・この倉庫の実在庫 n）」の形で、この倉庫に在庫のあるロットを先に並べる</td></tr>
+        <tr><td class="col-main">増減</td><td><code>details[n][direction]</code></td><td>（<code>quantity</code> の符号）</td><td>ラジオ（減／増）横並び</td><td>○</td><td>減</td><td>理由が「減だけ」なら減だけ（増は無効にする）</td></tr>
+        <tr><td class="col-main">数</td><td><code>details[n][quantity]</code></td><td><code>quantity</code>（絶対値）</td><td>数値・単位</td><td>○</td><td>空</td><td>0より大きい／量り売りでない商品は整数</td></tr>
+        <tr><td class="col-main">（参考）現在の数</td><td>送信しない</td><td>実在庫・有効在庫</td><td>表示のみ</td><td>—</td><td>—</td><td>商品・ロット・倉庫が決まったら、この倉庫の実在庫と有効在庫を行に表示する（画面内のみ。保存のときにロックしたあとの値で改めて確かめる）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>減らせる数は、その在庫の行の有効在庫（実在庫 − 引当残数）まで</strong>（総覧 S2）。超えると業務エラー「{商品名}（{ロット番号}）の在庫が足りません。有効在庫 {n}、必要 {m}」で全体を巻き戻す。</li>
+      <li><strong>増やすとき</strong>、その倉庫に在庫の行が無ければ作る（総覧 S4）。</li>
+      <li>同じ商品・同じロットの行は1伝票に1行だけ（総覧 S7）。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】</strong>理由の選択肢には「（増・減）」「（減だけ）」を添える。減だけの理由に変えると、増を選んでいた行を減に戻す。入力エラーの文：「理由「{理由}」では増やせません（減だけ）。」「無効な商品は増やせません（減らすことだけできます）。」「理由が「その他」のときは、備考を入力してください。」「ロットを選んでください。」「選んだ商品のロットを選んでください。」。</li>
+      <li><strong>【同】</strong>ロットの選択肢は期限の近い順で、選んだ倉庫に実在庫のあるロットを先に並べる。商品を選び直したら、ロットの選択は外す。現在の数の参考のため、自社の在庫の行の数を画面へ渡している（件数が増えたら、問い合わせの取得口に替える余地がある）。</li>
+      <li><strong>【同】</strong>移動の着荷確定から作る移動差異の調整は、外側のトランザクションの中で採番し、番号が重なったら全体を巻き戻す（design_transfer.html 着荷確定の注記）。備考は「移動 TR… の差異」。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">登録（赤）</td><td>常時</td>
+          <td><code>saveWithDocumentNumber()</code> を一番外のトランザクションとして、ヘッダ（<code>AD</code>＋調整日の年月＋連番）・明細（<code>quantity</code> は符号付き）を保存し、在庫を動かすサービスの「在庫調整」の入口で行ごとに実在庫を増減し、在庫の履歴（区分5 在庫調整・数量は符号付き・関連元3 在庫調整・<code>reference_id</code>＝この伝票）を追記する。棚卸中・在庫不足なら全体を巻き戻す</td>
+          <td>在庫調整詳細へ移動し「在庫調整を登録しました。」</td>
+        </tr>
+        <tr><td class="col-main">登録（入力エラー／業務エラー）</td><td>—</td><td>何も更新しない</td><td>入庫の登録と同じ（入力値を保って赤い文字・赤い帯）</td></tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>在庫調整一覧</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="adjustment-columns">
+    <h2>テーブルと保存するカラム</h2>
+    <h3><code>inventory_adjustments</code>（在庫調整ヘッダ）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>company_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td>会社IDはログインユーザーの会社</td></tr>
+        <tr><td class="col-main"><code>adjustment_no</code></td><td>VARCHAR(30) NOT NULL・UNIQUE(<code>company_id</code>, <code>adjustment_no</code>)</td><td>採番した番号</td></tr>
+        <tr><td class="col-main"><code>adjustment_date</code></td><td>DATE NOT NULL</td><td>入力値（移動差異は着荷日）</td></tr>
+        <tr><td class="col-main"><code>warehouse_id</code></td><td>BIGINT FK NOT NULL</td><td>入力値（移動差異は移動先の倉庫）</td></tr>
+        <tr><td class="col-main"><code>reason</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>理由の値</td></tr>
+        <tr><td class="col-main"><code>note</code></td><td>VARCHAR(500) NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>inventory_transfer_id</code></td><td>BIGINT FK(inventory_transfers) NULL</td><td>移動差異のとき元の移動のID。画面から登録した調整は NULL</td></tr>
+        <tr><td class="col-main"><code>status</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>1（登録済）／2（取消済）</td></tr>
+        <tr><td class="col-main"><code>created_by</code> / <code>cancelled_by</code> / <code>cancelled_at</code></td><td>FK(users) NOT NULL ／ FK NULL ／ DATETIME NULL</td><td>登録者（移動差異は着荷確定した人）・取り消した人と日時</td></tr>
+        <tr><td class="col-main"><code>version</code></td><td>INT UNSIGNED NOT NULL DEFAULT 1</td><td>楽観ロック</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <h3><code>inventory_adjustment_details</code>（在庫調整明細）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>inventory_adjustment_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td></td></tr>
+        <tr><td class="col-main"><code>line_no</code></td><td>INT UNSIGNED NOT NULL・UNIQUE(<code>inventory_adjustment_id</code>, <code>line_no</code>)</td><td>画面の順で1から</td></tr>
+        <tr><td class="col-main"><code>product_id</code> / <code>lot_id</code></td><td>BIGINT FK NOT NULL ／ BIGINT FK NULL</td><td>入力値（ロット管理しない商品は NULL）</td></tr>
+        <tr><td class="col-main"><code>quantity</code></td><td>DECIMAL(15,2) NOT NULL</td><td><strong>符号付き</strong>（増＝＋、減＝−。0は入らない）</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#stock-service">S2 在庫を動かす共通のサービス</a></td><td>有効在庫まで減らせる</td><td>登録・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#transactions">S3 在庫の履歴</a></td><td>区分5 在庫調整・関連元3</td><td>登録・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#documents">S7 伝票の共通の決まり</a></td><td>採番・日付・取り消し・明細</td><td>全体</td></tr>
+        <tr><td><a target="_blank" href="design.html#stocktake-freeze">S8 棚卸中の停止</a></td><td>棚卸中の倉庫は止める</td><td>登録・取り消し</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 在庫調整 画面仕様
+</footer>
+
+</body>
+</html>

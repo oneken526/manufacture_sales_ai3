@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_receipt_details（入庫明細） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventory_receipt_details（入庫明細）</h1>
+  <p class="desc">
+    入庫の伝票（inventory_receipts）の明細テーブル。入庫した商品・ロット・数を1行ずつ保持する。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>入庫明細ID</td></tr>
+        <tr><td class="col-name">inventory_receipt_id</td><td>入庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>入庫ヘッダ（<a target="_blank" href="inventory_receipts.html">inventory_receipts</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（画面の順で1から）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）。自社の有効な商品</td></tr>
+        <tr><td class="col-name">lot_id</td><td>ロットID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>ロット（<a target="_blank" href="lots.html">lots</a>）。ロット管理する商品は決めたロットのID（新しい番号ならこの入庫で作る）、しない商品は NULL</td></tr>
+        <tr><td class="col-name">quantity</td><td>数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>入庫した数（プラス）</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(inventory_receipt_id, line_no)</code></div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="inventory_receipts.html">inventory_receipts</a>：入庫ヘッダ（多対1）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品（多対1）</li>
+      <li><a target="_blank" href="lots.html">lots</a>：ロット（多対1、NULL可）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">company_id を持たない</div>
+        <p>会社による自動の絞り込みが効かないため、必ず親の入庫（<a target="_blank" href="inventory_receipts.html">inventory_receipts</a>）を経由して取得する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">明細の決まり</div>
+        <p>1伝票あたり1行以上・100行まで。同じ商品・同じロットの行を2行以上入れられない（在庫の行のロックと履歴を1行にまとめるため）。数は0より大きく、量り売りでない商品は整数、量り売りの商品は小数2桁まで（<code>products.is_sold_by_weight</code>）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">ロットの決め方</div>
+        <p>ロット番号が空欄なら自動で振り、同じ商品に同じ番号があれば既存のロットに数を足す。賞味期限を必須にした商品は、新しいロットで賞味期限が空だと入力エラー（<a target="_blank" href="lots.html">lots</a>参照）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">登録後は直さない</div>
+        <p>伝票を登録後に直さないため差分更新は無い。削除しない伝票のため<code>deleted_at</code>を持たない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_receipt_details
+</footer>
+
+</body>
+</html>

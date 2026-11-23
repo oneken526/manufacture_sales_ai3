@@ -65,8 +65,36 @@
                 @error('office_id')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
             </div>
 
+            {{-- 倉庫の区分（004a design.html S6・design_inventory.html「倉庫マスタの入力フォーム」）。
+                 在庫の記録がある倉庫は区分を変えられない（サーバーでも確かめる）。そのときはラジオを無効にし、
+                 今の値を hidden で送る（無効のラジオは送信されないため）。 --}}
+            @php
+                $currentType = (string) old('warehouse_type', $warehouse->warehouse_type?->value ?? \App\Enums\WarehouseType::Normal->value);
+            @endphp
+            <div class="mb-4">
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">倉庫の区分 <span class="text-[#b91c1c]">*</span></p>
+                @if ($typeLocked)
+                    <input type="hidden" name="warehouse_type" value="{{ $warehouse->warehouse_type?->value }}">
+                @endif
+                <div class="flex flex-wrap gap-4">
+                    @foreach (\App\Enums\WarehouseType::options() as $value => $label)
+                        <label class="flex h-9 items-center gap-2 text-sm{{ $typeLocked ? ' cursor-not-allowed opacity-50' : '' }}">
+                            <input type="radio" name="{{ $typeLocked ? 'warehouse_type_display' : 'warehouse_type' }}" value="{{ $value }}"
+                                @checked($currentType === (string) $value) @disabled($typeLocked)>
+                            {{ $label }}
+                        </label>
+                    @endforeach
+                </div>
+                @if ($typeLocked)
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">在庫の記録があるため変更できません。</p>
+                @else
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">不良品の倉庫は、入庫の倉庫・出荷の倉庫に選べません。在庫の記録ができたあとは変更できません。</p>
+                @endif
+                @error('warehouse_type')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+            </div>
+
             <div>
-                <p class="mb-2 text-[13px] font-semibold text-[#565d6b]">区分</p>
+                <p class="mb-2 text-[13px] font-semibold text-[#565d6b]">状態</p>
                 <div class="flex flex-wrap gap-4">
                     <x-checkbox-field name="is_inactive" :checked="$warehouse->exists ? ! $warehouse->is_active : false">無効にする</x-checkbox-field>
                 </div>

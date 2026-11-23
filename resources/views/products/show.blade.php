@@ -78,6 +78,34 @@
         </div>
     </div>
 
+    {{-- ロット管理の設定（004a design_inventory.html「商品マスタ・倉庫マスタに足す項目」）。 --}}
+    <div class="mb-6 rounded-[10px] border border-[#c0c4cc] bg-white px-[26px] py-6">
+        <p class="mb-4 text-[15px] font-bold">在庫</p>
+
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">ロット管理</p>
+                <p class="text-sm">{{ $product->is_lot_managed ? 'する' : 'しない' }}</p>
+            </div>
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">賞味期限の必須</p>
+                <p class="text-sm">{{ $product->is_lot_managed ? ($product->expiry_required ? '必須' : '任意') : '—' }}</p>
+            </div>
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">期限間近とする日数</p>
+                <p class="text-sm">
+                    @if (! $product->is_lot_managed)
+                        —
+                    @elseif ($product->expiry_warning_days === null)
+                        {{ \App\Models\Lot::DEFAULT_EXPIRY_WARNING_DAYS }}日（空のときの既定）
+                    @else
+                        {{ $product->expiry_warning_days }}日
+                    @endif
+                </p>
+            </div>
+        </div>
+    </div>
+
     <div class="flex items-center justify-between">
         <div class="flex gap-2">
             @can(\App\Enums\PermissionCode::ProductUpdate->value)

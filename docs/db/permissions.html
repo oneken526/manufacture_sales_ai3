@@ -62,6 +62,10 @@
         <div class="label">論理削除（SoftDeletes）</div>
         <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。</p>
       </div>
+      <div class="policy-card">
+        <div class="label">004a での在庫の権限の作り直し</div>
+        <p>004a で在庫レコードを手で作る・削除する画面をやめたため、<code>inventory.create</code>・<code>inventory.delete</code>を消し、在庫の数を変える操作（入庫・在庫調整・移動・棚卸・ロットの期限の訂正）を<code>inventory.update</code>（追加）の1つにまとめた（004a D11・D12）。2つの行はマイグレーション（<code>2026_11_16_010000_remove_inventory_create_delete_permissions</code>）で<strong>論理削除</strong>（<code>deleted_at</code>）にした。<a target="_blank" href="permissions.html">h_permissions</a>・<a target="_blank" href="role_permissions.html">h_role_permissions</a>が外部キーでこの行を指しているため物理削除はできない。論理削除した行は権限一覧・ロール画面・権限の判定のどれにも出ない（マイグレーションは DB を直接更新するため、<code>h_permissions</code>に削除の行は書かない）。<code>inventory.update</code>はシステム管理者・倉庫担当に付ける。権限の初期データ投入（PermissionSeeder）はバックエナムの値を足すだけで消した値の行を消さないため、マイグレーションで消している。</p>
+      </div>
     </div>
   </section>
 

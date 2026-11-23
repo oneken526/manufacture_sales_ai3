@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>stocktake_details（棚卸表の行） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>stocktake_details（棚卸表の行）</h1>
+  <p class="desc">
+    実地棚卸（stocktakes）の棚卸表の行を保持するテーブル。開始のときに写した帳簿の数と、数えた数（実棚数量）を1行ずつ持つ。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>棚卸表の行ID</td></tr>
+        <tr><td class="col-name">stocktake_id</td><td>棚卸ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>棚卸ヘッダ（<a target="_blank" href="stocktakes.html">stocktakes</a>）</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始のときの並び順（商品コード → ロットの賞味期限 → ロット番号）で1から。足した行は続きの番号</td></tr>
+        <tr><td class="col-name">inventory_id</td><td>在庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>開始のときに写した在庫の行（<a target="_blank" href="inventories.html">inventories</a>）。足した行は確定のときに用意した在庫の行を入れる（それまでは NULL）。足した行の数えた数をあとの保存で0に直した場合は、確定しても在庫を動かさず、NULL のまま残る（2026-11-23 照合で修正）</td></tr>
+        <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）。在庫の行の商品、足した行は入力値</td></tr>
+        <tr><td class="col-name">lot_id</td><td>ロットID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>ロット（<a target="_blank" href="lots.html">lots</a>）。ロット管理しない商品は NULL。足した行で新しいロット番号を入れたときは、保存のときにロットを作る</td></tr>
+        <tr><td class="col-name">book_quantity</td><td>帳簿数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始のときの実在庫。足した行は0</td></tr>
+        <tr><td class="col-name">counted_quantity</td><td>実棚数量</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>数えた数。未入力は NULL</td></tr>
+        <tr><td class="col-name">is_added</td><td>追加行フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>棚卸表に無く、数えて足した行か</td></tr>
+        <tr><td class="col-name">counted_by</td><td>入力者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>最後に数えた数を保存したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">counted_at</td><td>入力日時</td><td class="col-type">DATETIME</td><td></td><td>最後に数えた数を保存した日時。NULL可</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(stocktake_id, line_no)</code></div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="stocktakes.html">stocktakes</a>：棚卸ヘッダ（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：対象の在庫の行（多対1、NULL可）</li>
+      <li><a target="_blank" href="products.html">products</a>：商品（多対1）</li>
+      <li><a target="_blank" href="lots.html">lots</a>：ロット（多対1、NULL可）</li>
+      <li><a target="_blank" href="users.html">users</a>：入力者（多対1、NULL可）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">company_id を持たない</div>
+        <p>会社による自動の絞り込みが効かないため、必ず親の棚卸（<a target="_blank" href="stocktakes.html">stocktakes</a>）を経由して取得する。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">開始のときに写す行</div>
+        <p>その倉庫の在庫の行のうち<strong>実在庫が0でない行</strong>だけを、帳簿の数ごと写す（在庫の行は消さないため、0の行を入れると増え続ける）。数えて見つかった物は行を足して入れる（<code>is_added</code>＝true・<code>book_quantity</code>＝0）。移動中の数は対象にしない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">実数の保存</div>
+        <p>何回に分けて保存してもよく、値が変わった行だけ<code>counted_quantity</code>・<code>counted_by</code>・<code>counted_at</code>を更新する。ヘッダの<code>version</code>は上げない（同じ行を2人が保存したときは後の保存が勝つ）。入力の画面には帳簿の数を出さない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">確定のときの確認</div>
+        <p>確定では差が0でない行の在庫の行をロックし、今の実在庫が<code>book_quantity</code>と一致することを確かめる（棚卸中は在庫が動かないため一致するはず。違えばシステムの不具合として巻き戻す）。足した行は在庫の行を用意して<code>inventory_id</code>に入れ、数えた数を足す。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ stocktake_details
+</footer>
+
+</body>
+</html>

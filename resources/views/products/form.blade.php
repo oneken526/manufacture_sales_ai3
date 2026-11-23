@@ -72,15 +72,16 @@
             <p class="mb-4 text-xs text-[#8a90a0]">標準単価は見積・受注時の基準値です。得意先別・期間別の単価は価格マスタで設定し、そちらが優先されます。</p>
 
             <div class="mb-4 grid grid-cols-2 gap-4">
+                {{-- ブラウザの吹き出しで止めないよう step="any" にし、min は付けない（0以上・小数2桁まではサーバーで確かめる）。 --}}
                 <div>
                     <label class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">標準単価</label>
-                    <input type="number" name="standard_price" step="0.01" min="0" value="{{ old('standard_price', $product->standard_price) }}"
+                    <input type="number" name="standard_price" step="any" value="{{ old('standard_price', $product->standard_price) }}"
                         class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
                     @error('standard_price')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">仕入単価</label>
-                    <input type="number" name="cost_price" step="0.01" min="0" value="{{ old('cost_price', $product->cost_price) }}"
+                    <input type="number" name="cost_price" step="any" value="{{ old('cost_price', $product->cost_price) }}"
                         class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
                     @error('cost_price')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>
@@ -112,6 +113,54 @@
                         @endforeach
                     </datalist>
                     @error('category')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- ロット管理の設定（004a design_inventory.html「商品マスタ・倉庫マスタに足す項目」・design.html S5）。
+             ロット管理のON・OFFで、期限の必須・期限間近の日数の有効・無効を切り替える（無効の入力は送信しない）。
+             在庫の記録がある商品はロット管理を切り替えられない（サーバーでも確かめる）。そのときはチェックボックスを
+             無効にし、今の値を hidden で送る（無効のチェックボックスは送信されず、OFF に変えたと扱われるため）。 --}}
+        @php
+            $lotManaged = session()->hasOldInput() ? (bool) old('is_lot_managed') : (bool) $product->is_lot_managed;
+        @endphp
+        <div class="mb-4 rounded-[10px] border border-[#c0c4cc] bg-white px-[26px] py-6" x-data="{ lotManaged: @js($lotManaged) }">
+            <p class="mb-4 text-[15px] font-bold">在庫</p>
+
+            <div class="mb-4">
+                @if ($lotSettingLocked)
+                    <input type="hidden" name="is_lot_managed" value="{{ $product->is_lot_managed ? '1' : '0' }}">
+                    <x-checkbox-field name="is_lot_managed_display" :checked="$product->is_lot_managed" :disabled="true">ロット管理する</x-checkbox-field>
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">在庫の記録があるため変更できません。</p>
+                @else
+                    {{-- x-checkbox-field は属性を label に付けるため、x-model を入力欄に付けられるよう直接書く。 --}}
+                    <label class="flex h-9 items-center gap-2 text-sm">
+                        <input type="checkbox" name="is_lot_managed" value="1" @checked($lotManaged) x-model="lotManaged">
+                        ロット管理する
+                    </label>
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">ONにすると、在庫をロット（賞味期限など）ごとに持ちます。在庫の記録ができたあとは変更できません。</p>
+                @endif
+                @error('is_lot_managed')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="flex h-9 items-center gap-2 text-sm" x-bind:class="lotManaged ? '' : 'cursor-not-allowed opacity-50'">
+                        <input type="checkbox" name="expiry_required" value="1"
+                            @checked(session()->hasOldInput() ? (bool) old('expiry_required') : (bool) $product->expiry_required)
+                            x-bind:disabled="! lotManaged">
+                        賞味期限を必須にする
+                    </label>
+                    @error('expiry_required')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">期限間近とする日数</label>
+                    {{-- ブラウザの吹き出しで止めないよう step="any" にし、min・max は付けない（範囲はサーバーで確かめる）。 --}}
+                    <input type="number" name="expiry_warning_days" step="any" value="{{ old('expiry_warning_days', $product->expiry_warning_days) }}"
+                        x-bind:disabled="! lotManaged"
+                        class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">空のときは30日</p>
+                    @error('expiry_warning_days')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

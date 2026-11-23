@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -57,13 +58,20 @@ trait HasDocumentNumber
      *
      * 最大値はDBのMAX()で求める。接頭辞＋年月が固定長で連番がゼロ埋めされているため、
      * 文字列としての最大値と数値としての最大値が一致する。
+     *
+     * 004a の4つの伝票（入庫・在庫調整・移動・棚卸）は削除せず状態で取り消すため SoftDeletes を
+     * 使わない（deleted_at を持たない）。その場合は withTrashed() が無いので、通常のクエリで全件を見る。
      */
     public static function generateDocumentNumber(CarbonInterface $date): string
     {
         $prefix = static::documentNumberPrefix().$date->format('Ym');
         $digits = static::documentNumberSequenceDigits();
 
-        $maxNumber = static::withTrashed()
+        $query = in_array(SoftDeletes::class, class_uses_recursive(static::class), true)
+            ? static::withTrashed()
+            : static::query();
+
+        $maxNumber = $query
             ->where(static::documentNumberColumn(), 'like', $prefix.'%')
             ->max(static::documentNumberColumn());
 

@@ -3,18 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>inventories（在庫：商品×倉庫） | DB設計書</title>
+<title>inventories（在庫：商品×倉庫×ロット） | DB設計書</title>
 <link href="../common.css" rel="stylesheet">
 </head>
 <body>
 
 <header>
   <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
-  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
-  <h1>inventories（在庫：商品×倉庫）</h1>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventories（在庫：商品×倉庫×ロット）</h1>
   <p class="desc">
-    商品×倉庫の組み合わせ単位で実在庫数・引当残数を保持するテーブル。
+    商品×倉庫（ロット管理する商品は商品×倉庫×ロット）の単位で実在庫数・引当残数を保持するテーブル。
     受注可否判定に使用する有効在庫数の算出元であり、社内における在庫数量の正となる。
+    テーブルは 002 マスタ管理で作成し、004a 在庫管理でロットの列を足して担当を 004a に移した。
   </p>
 </header>
 
@@ -31,13 +32,15 @@
         <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
         <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>商品（<a target="_blank" href="products.html">products</a>）</td></tr>
         <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
+        <tr><td class="col-name">lot_id</td><td>ロットID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>ロット（<a target="_blank" href="lots.html">lots</a>）。NULL＝ロット無し。ロット管理する商品の行は必ず入り、しない商品の行は必ず NULL（在庫を動かすサービスが守る）。004a で追加</td></tr>
+        <tr><td class="col-name">lot_key</td><td>ロットキー</td><td class="col-type">BIGINT UNSIGNED</td><td>生成列 STORED</td><td>一意制約用の生成列。<code>IFNULL(lot_id, 0)</code>（ロット無しは0）。画面・コードから書き込まない。開発・本番の MariaDB では STORED。Feature テストの SQLite（<code>:memory:</code>）は既存の表に STORED の生成列を足せないため VIRTUAL にしている（同じ一意の制約を守れる）。004a で追加（004a D14）</td></tr>
         <tr><td class="col-name">actual_quantity</td><td>実在庫数</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>実在庫数</td></tr>
         <tr><td class="col-name">allocated_quantity</td><td>引当残数</td><td class="col-type">DECIMAL(15,2)</td><td>DEFAULT 0</td><td>引当残数</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
         <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
-    <p class="note-box">UNIQUE制約：<code>(product_id, warehouse_id)</code> の組み合わせで一意。同一商品・同一倉庫の在庫レコードは1件のみ存在する。</p>
+    <p class="note-box">UNIQUE制約：<code>(product_id, warehouse_id, lot_key)</code> の組み合わせで一意（004a で <code>(product_id, warehouse_id)</code> から付け替え）。MariaDB の UNIQUE は NULL どうしを重複とみなさないため、<code>lot_id</code>をそのまま入れると「ロット無しの行」が同じ商品×倉庫に何行もできてしまう。ロット無しを0に置き換えた<code>lot_key</code>を含めることで、ロット無しの行は商品×倉庫で1行、ロット付きの行は商品×倉庫×ロットで1行に保つ。</p>
   </section>
 
   <section>
@@ -45,7 +48,9 @@
     <ul class="rules">
       <li><a target="_blank" href="products.html">products</a>：対象商品（多対1）</li>
       <li><a target="_blank" href="warehouses.html">warehouses</a>：保管倉庫（多対1）</li>
+      <li><a target="_blank" href="lots.html">lots</a>：ロット（多対1、NULL可）</li>
       <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：入出庫履歴（1対多）</li>
+      <li><a target="_blank" href="stocktake_details.html">stocktake_details</a>：棚卸表の行（1対多）</li>
       <li>inventory_allocations：引当明細（1対多）</li>
     </ul>
   </section>
@@ -66,9 +71,20 @@
         <p>在庫数の変動は必ず<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>に記録し、現在値との整合性を保つ。</p>
       </div>
       <div class="policy-card">
+        <div class="label">数を書いてよいのはサービスだけ</div>
+        <p><code>actual_quantity</code>・<code>allocated_quantity</code>を変えてよいのは在庫を動かす共通のサービス（StockMovementService）だけ（開発データのシーダーと直しのスクリプトを除く）。004a の入庫・在庫調整・移動・棚卸も、004b の引当・出荷・返品も、このサービスを通す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">悲観ロック</div>
+        <p>サービスは動かす在庫の行をまとめて<code>lockForUpdate()</code>で読み直してから、ロックしたあとの値で数を確かめて更新する。ロックする順番は在庫の行の<strong>IDの昇順</strong>にそろえる（2つの処理が逆の順で同じ行を取り合うとデッドロックになるため）。減らす操作は減らしたあとの有効在庫が0以上であること（棚卸の確定だけは数えた数を正とする）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">行の自動作成・削除しない</div>
+        <p>在庫の行は在庫を動かすサービスが自動で作る（入庫・移動の出庫のときの移動先・在庫調整の増・棚卸で帳簿に無い物を数えたとき。004b では返品入庫）。作るときは数0から動かす。同時に同じ行を作ろうとして UNIQUE の重複になった側は、作らずに読み直して既存の行を使う。<strong>数が0になった行も削除しない</strong>（在庫の履歴が行を参照し続けるため。在庫一覧の「在庫0を表示しない」で隠す）。004a で在庫レコードを手で作る・削除する画面と権限をやめた（004a D12）。</p>
+      </div>
+      <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
-        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。削除できるのは実在庫数・引当残数がいずれも0のレコードのみ。倉庫を削除するには先にその倉庫の在庫レコードを削除する必要があるため、削除は例外的な操作ではなく通常の運用フローに含まれる。</p>
-        <p><strong>削除済みレコードの復活</strong>：<code>product_id</code>と<code>warehouse_id</code>の複合ユニーク制約は削除済みの行も対象に含むため、素直に新規作成すると一度削除した組み合わせを二度と登録できない。そこで、同じ商品×倉庫の削除済みレコードが存在する場合は<strong>新しい行を作らず既存の行を復活させ、数量を0にリセットする</strong>。<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>は同じ<code>inventory_id</code>にぶら下がったまま残るため、入出庫履歴が分断されない。重複判定のバリデーションは削除済みを除外するが、<strong>DBの複合ユニーク制約は外さない</strong>（外すと同時リクエストで生きた重複が作られ、数量更新が片方にしか反映されなくなる）。マスタの業務コードと異なり、在庫レコードは識別子ではなく数量の入れ物であり、伝票から参照されないため再利用してよい。</p>
+        <p><code>deleted_at</code>の列は残すが、004a 以降は削除の操作を持たない。物理削除は行わない。<strong>002 で削除された行</strong>は、同じ商品×倉庫（×ロット）で在庫を動かすときにサービスが生き返らせ、0から動かす（削除の時点で数は0のため）。<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>は同じ<code>inventory_id</code>にぶら下がったまま続くため、入出庫履歴は分断されない。</p>
       </div>
     </div>
   </section>

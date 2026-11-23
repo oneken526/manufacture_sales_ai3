@@ -10,20 +10,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * 在庫。「商品×倉庫」の組み合わせごとに1件だけ存在する。
+ * 在庫の行。ロット管理しない商品は「商品×倉庫」、する商品は「商品×倉庫×ロット」で1行（004a design.html S4）。
  *
- * 002ではこのレコードの作成・参照・削除までを扱い、数量（actual_quantity / allocated_quantity）を
- * 動かす処理は実装しない。入庫・出庫・引当・引当解除・棚卸調整はすべて004の担当。
- * そのため002では000のS4が定める悲観ロック（SELECT ... FOR UPDATE）も不要。
+ * 一意は生成列 lot_key（IFNULL(lot_id, 0)）を含む UNIQUE(product_id, warehouse_id, lot_key) で守る（D14）。
+ * 行は在庫を動かすサービス（App\Services\Inventory\StockMovementService）が自動で作り、数が0になっても
+ * 消さない（D12）。deleted_at の列は残すが 004a 以降は削除の操作を持たず、002 で削除された行は
+ * 同じ組み合わせを動かすときにサービスが生き返らせる。
  *
- * h_inventoriesは作らない。数量の増減履歴はinventory_transactionsが担う（000のS6）。
- * is_active列も持たない。無効化は商品・倉庫側で行う。
+ * 数（actual_quantity / allocated_quantity）を書いてよいのはサービスだけ（S2。シーダーと開発データの
+ * 直しのスクリプトを除く）。このモデルに数を書き換えるセッター・メソッドを作らないこと。
+ *
+ * h_inventories は作らない。数の増減の履歴は inventory_transactions が担う（000 S6）。
  */
 class Inventory extends Model
 {
     use BelongsToCompany, SoftDeletes;
 
-    // すべてコントローラーで明示代入するため空のままにする（数量は画面から入力させない）。
+    // 数は画面から入力させず、行の作成もサービスが1項目ずつ明示代入するため空のままにする。
     protected $fillable = [];
 
     protected function casts(): array
@@ -39,20 +42,13 @@ class Inventory extends Model
      *
      * 引当済みの数量は実在庫としては存在するが新たな受注には使えないため、
      * 画面表示や受注可否の判定ではこちらを見る。列としては保持せず都度計算する。
+     * float を経由すると桁の大きい数で誤差が入るため、decimal:2 の文字列のまま BCMath で引く（S2）。
      */
     protected function availableQuantity(): Attribute
     {
         return Attribute::get(
-            fn (): float => (float) $this->actual_quantity - (float) $this->allocated_quantity
+            fn (): string => bcsub((string) $this->actual_quantity, (string) $this->allocated_quantity, 2)
         );
-    }
-
-    /**
-     * 数量がすべて0か。削除してよいかの判定に使う。
-     */
-    public function isEmpty(): bool
-    {
-        return (float) $this->actual_quantity === 0.0 && (float) $this->allocated_quantity === 0.0;
     }
 
     public function company(): BelongsTo
@@ -68,6 +64,14 @@ class Inventory extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /**
+     * ロット。ロット管理しない商品の行は NULL。
+     */
+    public function lot(): BelongsTo
+    {
+        return $this->belongsTo(Lot::class);
     }
 
     /**

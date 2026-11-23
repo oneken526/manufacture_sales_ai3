@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_receipts（入庫ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventory_receipts（入庫ヘッダ）</h1>
+  <p class="desc">
+    倉庫に物が入ったことを記録する入庫の伝票のヘッダテーブル。登録した時点で在庫が増える1段階の伝票で、
+    直すときは取り消して登録し直す。仕入れ先・発注は持たない（004a design.html D6）。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>入庫ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。ログインユーザーの会社を入れ、画面から受け取らない</td></tr>
+        <tr><td class="col-name">receipt_no</td><td>入庫番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, receipt_no)</td><td>入庫番号。<code>RC</code>＋入庫日の年月6桁＋連番4桁（例 <code>RC2026110001</code>）。003 の採番の仕組み（HasDocumentNumber）を使う</td></tr>
+        <tr><td class="col-name">receipt_date</td><td>入庫日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>入庫日。今日以前で、その倉庫で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>入庫する倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。自社の有効な<strong>通常の倉庫</strong>だけ（不良品の倉庫には入庫しない）</td></tr>
+        <tr><td class="col-name">receipt_type</td><td>入庫区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>入庫区分（1:仕入入庫 / 2:その他）。外の仕入システムで買った物が届いたときは仕入入庫、見本の受け入れなどはその他</td></tr>
+        <tr><td class="col-name">note</td><td>備考</td><td class="col-type">VARCHAR(500)</td><td></td><td>備考</td></tr>
+        <tr><td class="col-name">status</td><td>状態</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>状態（1:登録済 / 2:取消済）。登録時は 1</td></tr>
+        <tr><td class="col-name">created_by</td><td>登録者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>登録したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">cancelled_by</td><td>取消者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>取り消したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">cancelled_at</td><td>取消日時</td><td class="col-type">DATETIME</td><td></td><td>取り消した日時。NULL可</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。取り消しで＋1する。画面には表示しない</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">インデックス：<code>(company_id, receipt_date)</code>（一覧の既定の並び＝入庫日の降順に使う）。<code>deleted_at</code>は持たない。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：入庫する倉庫（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：登録者・取消者（多対1）</li>
+      <li><a target="_blank" href="inventory_receipt_details.html">inventory_receipt_details</a>：入庫明細（1対多）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴（<code>reference_type</code>＝4:入庫、<code>reference_id</code>＝この伝票のID）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">1段階の伝票</div>
+        <p>登録と同時に、在庫を動かす共通のサービスで明細ごとに実在庫を増やし、在庫の履歴（区分1:入庫・数量＋・関連元4:入庫）を追記する。ヘッダ・明細の保存と在庫の更新は1つのトランザクションで行う。編集画面は持たず、間違えたら取り消して登録し直す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">取り消し（逆向きの履歴）</div>
+        <p>取り消すと、元の履歴の行ごとに同じ区分・同じ関連元で符号を逆にした行（<code>reversal_of_id</code>＝元の行）を追記して数を戻し、<code>status</code>を 2、<code>cancelled_by</code>・<code>cancelled_at</code>を入れ、<code>version</code>を＋1する。元の履歴は書き換えない。取り消すと有効在庫がマイナスになる場合（例：入庫した物をもう移動した）、棚卸中の倉庫、その倉庫で最後に確定した棚卸を開始する前に登録した伝票は取り消せない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">削除しない</div>
+        <p>取り消しは状態で表し、伝票は削除しないため<code>deleted_at</code>を持たない。番号は再利用されない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">楽観ロック</div>
+        <p>取り消しのときに、画面を開いた時点の<code>version</code>と同じことを確かめる（003 の HasOptimisticLock）。在庫の数そのものは在庫の行の悲観ロックで守る。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_receipts
+</footer>
+
+</body>
+</html>

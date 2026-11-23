@@ -25,7 +25,7 @@ class Product extends Model
 {
     use BelongsToCompany, HasActiveFlag, HasHistoryLog, HasMasterCode, ReferencedByDocuments, SoftDeletes;
 
-    // company_id・tax_category・is_sold_by_weight・is_activeは意図的にfillableへ含めない。
+    // company_id・tax_category・is_sold_by_weight・is_active・ロット管理の3列は意図的にfillableへ含めない。
     protected $fillable = [
         'code',
         'name',
@@ -36,6 +36,14 @@ class Product extends Model
         'category',
     ];
 
+    /**
+     * DB の既定値と同じ初期値（004a）。代入せずに作ったときも、変更の履歴（h_products）に正しい値を残すため。
+     */
+    protected $attributes = [
+        'is_lot_managed' => false,
+        'expiry_required' => false,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -44,6 +52,10 @@ class Product extends Model
             'tax_category' => TaxCategory::class,
             // 量り売りの商品だけ、伝票明細の数量に小数を入力できる（2026-11-01 ユーザー判断）。
             'is_sold_by_weight' => 'boolean',
+            // ロット管理の設定（004a design.html S5）。ロット管理する商品は在庫を「商品×倉庫×ロット」で持つ。
+            'is_lot_managed' => 'boolean',
+            'expiry_required' => 'boolean',
+            'expiry_warning_days' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -95,6 +107,23 @@ class Product extends Model
     }
 
     /**
+     * 在庫の記録（在庫の行）があるか。削除済みの行も数える（004a design.html S5）。
+     * ある商品はロット管理を切り替えられない。編集画面の出し分けと入力チェックの両方で使う。
+     */
+    public function hasInventoryRecords(): bool
+    {
+        return $this->inventories()->withTrashed()->exists();
+    }
+
+    /**
+     * この商品のロット（ロット管理する商品だけが持つ。004a）。
+     */
+    public function lots(): HasMany
+    {
+        return $this->hasMany(Lot::class);
+    }
+
+    /**
      * この商品を参照している見積明細（003で追加）。
      */
     public function quotationDetails(): HasMany
@@ -113,6 +142,7 @@ class Product extends Model
     /**
      * この商品を参照している伝票明細（design.html S9①）。削除の拒否とコード変更の制限で使う。
      * 明細はソフトデリートを持たず、親の伝票を削除しても行が残るため、削除済み伝票の明細も数えられる。
+     * 004a で入庫・在庫調整・移動・棚卸の明細を足した（004a design.html S9。取り消した伝票の明細も数える）。
      *
      * @return array<string, \Illuminate\Contracts\Database\Query\Builder>
      */
@@ -121,6 +151,10 @@ class Product extends Model
         return [
             '見積明細' => $this->quotationDetails(),
             '受注明細' => $this->orderDetails(),
+            '入庫明細' => $this->hasMany(InventoryReceiptDetail::class),
+            '在庫調整明細' => $this->hasMany(InventoryAdjustmentDetail::class),
+            '移動明細' => $this->hasMany(InventoryTransferDetail::class),
+            '棚卸表' => $this->hasMany(StocktakeDetail::class),
         ];
     }
 
@@ -146,6 +180,9 @@ class Product extends Model
             'cost_price' => $this->cost_price,
             'tax_category' => $this->tax_category?->value,
             'is_sold_by_weight' => $this->is_sold_by_weight,
+            'is_lot_managed' => $this->is_lot_managed,
+            'expiry_required' => $this->expiry_required,
+            'expiry_warning_days' => $this->expiry_warning_days,
             'category' => $this->category,
             'is_active' => $this->is_active,
         ];

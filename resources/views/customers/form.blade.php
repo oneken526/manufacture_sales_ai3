@@ -64,9 +64,10 @@
             <p class="mb-4 text-xs text-[#8a90a0]">与信限度額は受注時の与信チェック、締め日・支払条件は請求書の発行タイミングと回収予定日の算出に使います。</p>
 
             <div class="mb-4 grid grid-cols-2 gap-4">
+                {{-- ブラウザの吹き出しで止めないよう step="any" にし、min は付けない（0以上・小数2桁まではサーバーで確かめる）。 --}}
                 <div>
                     <label class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">与信限度額</label>
-                    <input type="number" name="credit_limit" step="0.01" min="0" value="{{ old('credit_limit', $customer->credit_limit) }}"
+                    <input type="number" name="credit_limit" step="any" value="{{ old('credit_limit', $customer->credit_limit) }}"
                         class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
                     @error('credit_limit')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>

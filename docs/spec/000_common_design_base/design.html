@@ -213,7 +213,7 @@
       <thead><tr><th>カラム</th><th>役割</th><th>対象</th></tr></thead>
       <tbody>
         <tr><td class="col-name">is_active</td><td>業務上の有効/無効の切り替え（トグル可能、一覧のフィルタ条件として使う）</td><td>元々is_activeを持つマスタ系テーブル</td></tr>
-        <tr><td class="col-name">deleted_at</td><td>実際の削除操作（Laravel標準のSoftDeletesトレイト）。物理削除は行わない</td><td>マスタ系12テーブル＋伝票ヘッダ系5テーブル（下記）</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>実際の削除操作（Laravel標準のSoftDeletesトレイト）。物理削除は行わない</td><td>マスタ系11テーブル＋伝票ヘッダ系5テーブル（下記。2026-11-23 照合で修正：下の一覧の数に合わせて12→11）</td></tr>
       </tbody>
     </table>
     <p style="color:var(--text-dim); font-size:13.5px;">
@@ -223,6 +223,7 @@
       <li>マスタ系（11）：<a target="_blank" href="../../db/users.html">users</a>（旧staff統合済み）, <a target="_blank" href="../../db/roles.html">roles</a>, <a target="_blank" href="../../db/permissions.html">permissions</a>, <a target="_blank" href="../../db/companies.html">companies</a>, <a target="_blank" href="../../db/offices.html">offices</a>, <a target="_blank" href="../../db/customers.html">customers</a>, <a target="_blank" href="../../db/customer_delivery_addresses.html">customer_delivery_addresses</a>, <a target="_blank" href="../../db/products.html">products</a>, <a target="_blank" href="../../db/warehouses.html">warehouses</a>, <a target="_blank" href="../../db/inventories.html">inventories</a>, <a target="_blank" href="../../db/prices.html">prices</a></li>
       <li>伝票ヘッダ系（5）：<a target="_blank" href="../../db/quotations.html">quotations</a>, <a target="_blank" href="../../db/orders.html">orders</a>, <a target="_blank" href="../../db/shipments.html">shipments</a>, <a target="_blank" href="../../db/invoices.html">invoices</a>, <a target="_blank" href="../../db/payments.html">payments</a></li>
       <li>対象外：ログ・履歴系テーブル（<code>order_status_histories</code>・<code>inventory_transactions</code>・<code>batch_execution_logs</code>等）、中間テーブル（<code>role_permissions</code>・<code>user_roles</code>）、明細テーブル（<code>quotation_details</code>等、ヘッダの削除に追従する）</li>
+      <li><strong>【004a で追加・004a が上位】</strong>004a の4つの伝票（<code>inventory_receipts</code>・<code>inventory_adjustments</code>・<code>inventory_transfers</code>・<code>stocktakes</code>）は<strong>削除せず状態で取り消す</strong>ため <code>deleted_at</code> を持たない（取り消しは在庫の履歴に逆向きの行を追記して表す。<a target="_blank" href="../004a_inventory_management/design.html#documents">004a design.html S7</a>）。<code>inventories</code> は <code>deleted_at</code> の列を残すが、004a 以降は削除の操作を持たない（<a target="_blank" href="../004a_inventory_management/design.html#inventory-rows">004a S4</a>）。</li>
     </ul>
 
     <h3>変更履歴テーブル（h_接頭辞）</h3>
@@ -232,6 +233,7 @@
     </p>
     <ul class="rules">
       <li>対象：users, roles, permissions, role_permissions, user_roles, companies, offices, customers, customer_delivery_addresses, products, warehouses, prices（計12）</li>
+      <li><strong>【004a で追加・004a が上位】</strong>004a のロット（<code>lots</code>）を対象に加え、<strong>計13</strong>とする（<code>h_lots</code>。賞味期限・製造日の訂正を残す。<a target="_blank" href="../../db/lots.html">lots の設計書ページ</a>に追記。<a target="_blank" href="../004a_inventory_management/design.html#lots">004a design.html S5</a>）。</li>
       <li>汎用カラム構成：<code>id</code>（履歴ID）, <code>{table}_id</code>（対象行への参照）, <code>action</code>（created/updated/deleted、中間テーブルはgranted/revoked）, <code>changed_by</code>（<a target="_blank" href="../../db/users.html">users</a>）, <code>changed_at</code>、および元テーブルの業務カラムを変更時点のスナップショットとして保持する。</li>
       <li><code>inventories</code>は既に<code>inventory_transactions</code>という専用の増減履歴を持つため、h_テーブルは重複するので対象外とする。</li>
       <li>パスワード等の機微情報はスナップショット対象から除外する（<code>h_users</code>に<code>password</code>は含めない）。</li>
@@ -256,7 +258,7 @@
       <li>company_idの共通スコープ処理（Eloquentのグローバルスコープ等）の実装方式は、001認証・権限基盤のcoding_plan作成時に決定する。</li>
       <li>楽観ロック（version列）・悲観ロックの具体的な実装（Eloquentでの排他制御方法）は、003・004のcoding_plan作成時に決定する。</li>
       <li>Alpine.jsでの行ごとの状態管理（子コンポーネント的なスコープ分割）・debounce設計の具体的な実装パターンは、003見積・受注管理のcoding_plan作成時に決定する。</li>
-      <li>h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_atの共通4〜5カラム＋業務カラムのスナップショット）は12テーブルで完全に同一パターンのため、個別モデルに実装を複製せず、共通のモデルトレイト（例：作成・更新・削除のEloquentモデルイベントをフックする<code>HasHistoryLog</code>）に切り出す。001認証・権限基盤のcoding_plan作成時に実装方式を決定する。カラム追加時の記録漏れを防ぐため、個別実装は避ける。</li>
+      <li>h_テーブルへの記録処理（id/{table}_id/action/changed_by/changed_atの共通4〜5カラム＋業務カラムのスナップショット）は12テーブル（004a で <code>lots</code> を足して13）で完全に同一パターンのため、個別モデルに実装を複製せず、共通のモデルトレイト（例：作成・更新・削除のEloquentモデルイベントをフックする<code>HasHistoryLog</code>）に切り出す。001認証・権限基盤のcoding_plan作成時に実装方式を決定する。カラム追加時の記録漏れを防ぐため、個別実装は避ける。</li>
       <li>ステータス・種別・アクション等を数値コード化した列（<code>orders.status</code>、<code>h_*.action</code>等）の「番号の意味」は、DB設計書のコメントにのみ記載すると実装側でマジックナンバーが散在するリスクがある。PHPのバックエナム（例：<code>enum OrderStatus: int { case Draft = 1; ... }</code>）で番号の意味を1箇所に集約し、コメントと実装がずれないようにする。各グループのcoding_plan作成時に、対象の列ごとにenumを用意する。</li>
       <li>当初「担当者マスタ（staff）」を002所有の別テーブルとして設計する想定だったが、<code>users.company_id</code>との二重管理を避けるため、001のフェーズ1実装時に<code>staff</code>を<code>users</code>へ統合した（<code>is_staff</code>フラグで担当者として計上するかどうかを判定）。002以降で「担当者」に言及する際は<code>docs/db/users.html</code>を参照する。</li>
     </ul>

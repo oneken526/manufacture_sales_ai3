@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 倉庫間移動 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management ／ 倉庫間移動</p>
+  <h1>倉庫間移動 画面仕様</h1>
+  <p class="desc">
+    ある倉庫から別の倉庫へ在庫を移す<strong>移動の伝票</strong>について定める。移動は<strong>出庫 → 着荷確定の2段階</strong>（総覧 D8）で、
+    出庫で移動元の在庫が減り、着荷確定で移動先の在庫が増える。その間の在庫は「移動中」で、<strong>どちらの倉庫でも引き当てられない</strong>。
+    着いた数が出した数より少なければ、差を<strong>移動差異</strong>として在庫調整に残す。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#transfer-flow">移動の流れ</a></li>
+      <li><a href="#transfer-index">移動一覧</a></li>
+      <li><a href="#transfer-show">移動詳細</a> — 内容の確認と、取り消し</li>
+      <li><a href="#transfer-form">移動の出庫（登録）</a></li>
+      <li><a href="#transfer-arrival">移動の着荷確定</a></li>
+      <li><a href="#transfer-columns">テーブルと保存するカラム</a></li>
+    </ul>
+  </section>
+
+  <section id="transfer-flow">
+    <h2>移動の流れ</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">本社倉庫のコピー用紙10箱を大阪倉庫へ移し、着いたら9箱だった（1箱は破損）例。</p>
+    <table>
+      <thead><tr><th>時点</th><th>移動の状態</th><th>本社</th><th>移動中</th><th>大阪</th><th>在庫の履歴</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">移動前</td><td>—</td><td>50</td><td>0</td><td>5</td><td></td></tr>
+        <tr><td class="col-main">出庫（本社）</td><td>移動中</td><td><strong>40</strong></td><td><strong>10</strong></td><td>5</td><td>本社：移動出庫 −10</td></tr>
+        <tr><td class="col-main">着荷確定（大阪・9箱）</td><td>着荷済</td><td>40</td><td>0</td><td><strong>14</strong></td><td>大阪：移動入庫 ＋10、在庫調整 −1（破損・移動差異 AD…）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>着荷確定では、出した数をいったん移動先に入れ、差を在庫調整で減らす</strong>。移動入庫と出庫の数がそろい（移動の記録として出した数と入った数が一致する）、消えた分は理由付きの在庫調整として残るため（総覧 D8）。移動先の在庫が実物の数（9）と一致する結果は同じ。</li>
+      <li>状態は <strong>1:移動中 → 2:着荷済</strong>。移動中のうちだけ <strong>3:取消済</strong> にできる。着荷確定は取り消せない（間違えたら、逆向きの移動を登録するか、在庫調整で直す）。</li>
+    </ul>
+  </section>
+
+  <section id="transfer-index">
+    <h2>移動一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-transfers</code> → <code>inventory-transfers.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-transfers/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">移動番号</td><td><code>transfer_no</code></td><td><code>transfer_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">出庫日</td><td><code>transfer_date_from</code> / <code>_to</code></td><td><code>transfer_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立</td></tr>
+        <tr><td class="col-main">移動元</td><td><code>from_warehouse_id</code></td><td><code>from_warehouse_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">移動先</td><td><code>to_warehouse_id</code></td><td><code>to_warehouse_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td>明細の <code>product_id</code></td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>その商品の明細を持つ移動</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>status</code></td><td>チェックボックス（複数）</td><td><strong>移動中・着荷済にチェック</strong></td><td>選んだ値のどれか</td></tr>
+        <tr><td class="col-main">差異ありだけ</td><td><code>has_shortage</code></td><td>明細の <code>arrived_quantity</code> &lt; <code>quantity</code></td><td>チェックボックス</td><td>OFF</td><td>ONのとき、着いた数が少なかった移動だけ</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>「詳細」。状態が移動中で <code>inventory.update</code> を持つときは「着荷確定」（青）も出す</td></tr>
+        <tr><td class="col-main">移動番号・出庫日・着荷日</td><td>そのまま（着荷日は着荷済だけ）</td></tr>
+        <tr><td class="col-main">移動元 → 移動先</td><td>倉庫の名称（不良品のバッジ付き）</td></tr>
+        <tr><td class="col-main">明細</td><td>1行目の商品名と数・「ほか n 件」</td></tr>
+        <tr><td class="col-main">状態</td><td>バッジ（移動中＝accent、着荷済＝teal、取消済＝muted）。差異があれば「差異あり」のバッジを添える</td></tr>
+        <tr><td class="col-main">登録者</td><td>氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>並び順：<strong>移動中を先</strong>、その中は出庫日の昇順（古い移動中ほど上。着いていないものに気づけるように）。着荷済・取消済は出庫日の降順。1ページ20件。操作は「＋ 移動を登録」（オレンジ）・検索・クリア・ページ送り・詳細。</li>
+    </ul>
+  </section>
+
+  <section id="transfer-show">
+    <h2>移動詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-transfers/{transfer}</code> → <code>inventory-transfers.show</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>移動番号・状態・移動元・移動先・出庫日・着荷日・備考・登録者と日時・着荷確定した人（氏名だけ。2026-11-23 照合で修正）・取り消した人と日時。移動差異の在庫調整があれば、その番号（調整詳細へのリンク）</td></tr>
+        <tr><td class="col-main">明細</td><td>行番号・商品・ロット（番号・期限）・出した数・<strong>着いた数</strong>（着荷済だけ）・<strong>差</strong>（少なければ赤字で −n と理由）・単位</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">着荷確定（青）</td><td>移動中、かつ <code>inventory.update</code></td><td>画面遷移のみ</td><td>着荷確定の画面</td></tr>
+        <tr>
+          <td class="col-main">取り消す（グレー塗り）</td><td>移動中、かつ <code>inventory.update</code></td>
+          <td>確認「この移動を取り消します。移動中の在庫は移動元の倉庫に戻ります。よろしいですか？」のあと、1つのトランザクションで：<code>version</code> 付きの更新で状態を取消済にする（<code>cancelled_by</code>・<code>cancelled_at</code>・<code>version</code>＋1）→ 在庫を動かすサービスの「取り消し」の入口で、明細ごとに移動出庫の逆向きの行（区分6・数量＋・<code>reversal_of_id</code>）を追記して移動元の実在庫を戻す（総覧 S7 の手順の順。2026-11-23 照合で修正）。<strong>移動元が棚卸中なら止める</strong>。移動先に作った在庫の行（数0）は残す</td>
+          <td>詳細に戻り「移動を取り消しました。」</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="transfer-form">
+    <h2>移動の出庫（登録）</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-transfers/create</code>／保存は <code>POST /inventory-transfers</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-transfers/create.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">移動番号</td><td>送信しない</td><td><code>transfer_no</code></td><td>表示のみ</td><td>—</td><td>「（保存時に採番されます）」</td><td>—</td></tr>
+        <tr><td class="col-main">出庫日</td><td><code>transfer_date</code></td><td><code>transfer_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付／今日以前／<strong>移動元</strong>で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-main">移動元</td><td><code>from_warehouse_id</code></td><td><code>from_warehouse_id</code></td><td>選択</td><td>○</td><td>未選択</td><td>自社の有効な倉庫（通常・不良品）</td></tr>
+        <tr><td class="col-main">移動先</td><td><code>to_warehouse_id</code></td><td><code>to_warehouse_id</code></td><td>選択</td><td>○</td><td>未選択</td><td>自社の有効な倉庫（通常・不良品）／<strong>移動元と違う</strong>（「移動元と移動先に同じ倉庫は選べません。」）</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>note</code></td><td>複数行テキスト</td><td>—</td><td>空</td><td>500文字まで（運送会社・送り状の番号など）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（明細行）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>details[n][product_id]</code></td><td><code>product_id</code></td><td>入力して絞り込んで選ぶ</td><td>○</td><td>未選択</td><td>自社の商品（無効な商品も可。片付けのため）</td></tr>
+        <tr><td class="col-main">ロット</td><td><code>details[n][lot_id]</code></td><td><code>lot_id</code></td><td>選択（ロット管理する商品の行だけ）</td><td>ロット管理する商品なら○</td><td>未選択</td><td>選んだ商品の既存のロットのID。選択肢は<strong>移動元に実在庫があるロット</strong>を「番号（期限・有効在庫 n）」の形で、期限の近い順に並べる</td></tr>
+        <tr><td class="col-main">数</td><td><code>details[n][quantity]</code></td><td><code>quantity</code></td><td>数値・単位</td><td>○</td><td>空</td><td>0より大きい／量り売りでない商品は整数／<strong>移動元の有効在庫まで</strong>（保存のときロックしたあとの値で確かめる）</td></tr>
+        <tr><td class="col-main">（参考）移動元の数</td><td>送信しない</td><td>実在庫・有効在庫</td><td>表示のみ</td><td>—</td><td>—</td><td>在庫調整と同じ</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">出庫（赤）</td><td>常時</td>
+          <td><code>saveWithDocumentNumber()</code> を一番外のトランザクションとして：ヘッダ（<code>TR</code>＋出庫日の年月＋連番・状態 1 移動中）と明細を保存 → 在庫を動かすサービスの「移動の出庫」の入口で、<strong>移動元</strong>の在庫の行の実在庫を減らし、在庫の履歴（区分6 移動出庫・数量−・関連元5 移動）を追記 → <strong>移動先</strong>の在庫の行が無ければ作る（数は0のまま。移動中の数を在庫一覧で出す行を用意するため）。移動元が棚卸中・在庫不足なら全体を巻き戻す</td>
+          <td>移動詳細へ移動し「移動を登録しました。着いたら着荷確定をしてください。」</td>
+        </tr>
+        <tr><td class="col-main">出庫（入力エラー／業務エラー）</td><td>—</td><td>何も更新しない</td><td>入庫の登録と同じ</td></tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>移動一覧</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>移動先が棚卸中でも出庫はできる（移動先の在庫は着荷確定まで動かないため）。</li>
+    </ul>
+  </section>
+
+  <section id="transfer-arrival">
+    <h2>移動の着荷確定</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-transfers/{transfer}/arrival</code> → <code>inventory-transfers.arrival</code>／確定は <code>PATCH /inventory-transfers/{transfer}/arrival</code> → <code>inventory-transfers.arrival.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-transfers/arrival.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>状態が移動中のときだけ（それ以外は移動詳細へ戻し「この移動は着荷確定できる状態ではありません。」）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">着荷日</td><td><code>arrival_date</code></td><td><code>arrival_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付／出庫日以降／今日以前／<strong>移動先</strong>で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-main">（明細ごと）着いた数</td><td><code>details[id][arrived_quantity]</code></td><td><code>arrived_quantity</code></td><td>数値・単位（行に出した数を並べて表示）</td><td>○</td><td><strong>出した数</strong></td><td>0以上・<strong>出した数以下</strong>（「出した数より多くは入力できません。」）／量り売りでない商品は整数</td></tr>
+        <tr><td class="col-main">（明細ごと）差の理由</td><td><code>details[id][shortage_reason]</code></td><td><code>shortage_reason</code></td><td>選択（破損／紛失）</td><td><strong>着いた数が出した数より少ないとき○</strong></td><td>未選択</td><td>在庫調整の理由の「破損」「紛失」のどちらか（「着いた数が少ない行は、差の理由を選んでください。」）。少なくないときは送信しない</td></tr>
+        <tr><td class="col-main">排他制御</td><td><code>version</code></td><td><code>version</code></td><td>画面に出さない</td><td>○</td><td>開いた時点の値</td><td>保存時の値と一致すること</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>明細の送信名の <code>id</code> は移動明細のID。<strong>この移動の明細のIDだけ</strong>を受け付ける（他の移動の明細を書き換えさせない。003 の <code>Rule::in</code> と同じ）。行の追加・削除はできない。</li>
+      <li>差のある行は、着いた数の欄の右に「差 −n」を赤字で即時に表示する（画面内のみ）。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】</strong>入力エラーの文：「着いた数は0以上で入力してください。」「出した数より多くは入力できません。」「この移動の明細ではない行が送られました。」（送られなかった明細は必須のエラー）。差の理由の選択は差のある行だけ有効にし、差のある行があるときだけ送信の前に確認の文を出す。</li>
+      <li><strong>【同】</strong>着荷確定は、移動の行をロックしてから <code>version</code> と状態（移動中）を確かめる。移動先が棚卸中・在庫調整の採番の重複のときは全体を巻き戻し、着荷確定の画面へ入力値を保って「… 何も更新していません。」で戻す。移動差異の在庫調整の備考は「移動 TR… の差異」。</li>
+      <li><strong>【同】</strong>一覧の「差異あり」は、着いた数が出した数より少ない明細を持つ移動。移動詳細の「着荷確定した人」は氏名だけを出す（日時は履歴の発生日時で分かる）。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">着荷確定（青）</td><td>常時</td>
+          <td>
+            差のある行があれば、確認「着いた数が少ない行があります。差は在庫調整（移動差異）として記録します。よろしいですか？」。<strong>1つのトランザクションで</strong>：
+            <ol>
+              <li><code>version</code> と状態（移動中）を確かめる</li>
+              <li>明細ごとに <code>arrived_quantity</code>・<code>shortage_reason</code> を保存する</li>
+              <li>在庫を動かすサービスの「移動の着荷」の入口で、<strong>移動先</strong>の在庫の行に<strong>出した数</strong>を足し、在庫の履歴（区分7 移動入庫・数量＋・関連元5 移動）を追記する</li>
+              <li>差のある行があれば、<strong>在庫調整の伝票を1枚作る</strong>（<code>AD</code> を採番・調整日＝着荷日・倉庫＝移動先・<code>inventory_transfer_id</code>＝この移動・登録者＝確定した人）。理由は差の理由ごとに伝票を分ける（破損と紛失が混ざれば2枚）。明細は差のある行（数量＝−差）。在庫を動かすサービスの「在庫調整」の入口で移動先の実在庫を減らし、履歴（区分5・関連元3）を追記する</li>
+              <li>移動の状態を着荷済にし、<code>arrival_date</code>・<code>arrived_by</code>・<code>version</code>＋1</li>
+            </ol>
+            移動先が棚卸中なら全体を巻き戻す
+          </td>
+          <td>移動詳細へ移動し「着荷を確定しました。」（差があれば「差は在庫調整 AD… に記録しました。」を添える）</td>
+        </tr>
+        <tr><td class="col-main">着荷確定（入力エラー）</td><td>—</td><td>何も更新しない</td><td>着荷確定の画面へ戻り、入力値を保ってエラーを赤い文字で出す</td></tr>
+        <tr><td class="col-main">着荷確定（競合）</td><td>—</td><td>何も更新しない</td><td>移動詳細へ戻り、003 と同じ競合のメッセージ。入力値は復元しない</td></tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>移動詳細</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <strong>採番が外側のトランザクションの内側になる経路。</strong>
+      着荷確定は移動の状態の更新と同じトランザクションの中で在庫調整の番号を採番するため、003 S2 のとおり<strong>採番の重複時のやり直しが効かない</strong>。
+      重複した場合は全体を巻き戻し、「在庫調整の番号の採番が他の登録と重複しました。もう一度着荷確定してください。」と案内する（もう一度操作すれば新しいトランザクションで採番されて成功する）。
+    </div>
+  </section>
+
+  <section id="transfer-columns">
+    <h2>テーブルと保存するカラム</h2>
+    <h3><code>inventory_transfers</code>（移動ヘッダ）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>company_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td>会社IDはログインユーザーの会社</td></tr>
+        <tr><td class="col-main"><code>transfer_no</code></td><td>VARCHAR(30) NOT NULL・UNIQUE(<code>company_id</code>, <code>transfer_no</code>)</td><td>採番した番号</td></tr>
+        <tr><td class="col-main"><code>from_warehouse_id</code> / <code>to_warehouse_id</code></td><td>BIGINT FK NOT NULL ／ BIGINT FK NOT NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>transfer_date</code></td><td>DATE NOT NULL</td><td>出庫日</td></tr>
+        <tr><td class="col-main"><code>arrival_date</code></td><td>DATE NULL</td><td>着荷日（着荷確定で入る）</td></tr>
+        <tr><td class="col-main"><code>note</code></td><td>VARCHAR(500) NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>status</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>1（移動中）／2（着荷済）／3（取消済）</td></tr>
+        <tr><td class="col-main"><code>created_by</code> / <code>arrived_by</code> / <code>cancelled_by</code> / <code>cancelled_at</code></td><td>FK(users) NOT NULL ／ FK NULL ／ FK NULL ／ DATETIME NULL</td><td>登録者・着荷確定した人・取り消した人と日時（着荷確定の日時は <code>updated_at</code> ではなく履歴の発生日時で分かる）</td></tr>
+        <tr><td class="col-main"><code>version</code></td><td>INT UNSIGNED NOT NULL DEFAULT 1</td><td>楽観ロック</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <h3><code>inventory_transfer_details</code>（移動明細）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>inventory_transfer_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td></td></tr>
+        <tr><td class="col-main"><code>line_no</code></td><td>INT UNSIGNED NOT NULL・UNIQUE(<code>inventory_transfer_id</code>, <code>line_no</code>)</td><td>画面の順で1から</td></tr>
+        <tr><td class="col-main"><code>product_id</code> / <code>lot_id</code></td><td>BIGINT FK NOT NULL ／ BIGINT FK NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>quantity</code></td><td>DECIMAL(15,2) NOT NULL</td><td>出した数（プラス）</td></tr>
+        <tr><td class="col-main"><code>arrived_quantity</code></td><td>DECIMAL(15,2) NULL</td><td>着いた数（着荷確定で入る）</td></tr>
+        <tr><td class="col-main"><code>shortage_reason</code></td><td>TINYINT UNSIGNED NULL</td><td>差の理由（在庫調整の理由の 3 破損／4 紛失）。差が無ければ NULL</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>移動中の数</strong>（在庫一覧の「移動中（入荷待ち）」）は、状態が移動中の移動の明細を「移動先・商品・ロット」で合計して求める。列には持たない。</li>
+    </ul>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#stock-service">S2 在庫を動かす共通のサービス</a></td><td>ロック・有効在庫まで</td><td>出庫・着荷確定・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#transactions">S3 在庫の履歴</a></td><td>区分6 移動出庫・7 移動入庫・関連元5</td><td>出庫・着荷確定・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#documents">S7 伝票の共通の決まり</a></td><td>採番・日付・取り消し</td><td>全体</td></tr>
+        <tr><td><a target="_blank" href="design.html#stocktake-freeze">S8 棚卸中の停止</a></td><td>移動元（出庫・取り消し）・移動先（着荷確定）</td><td>出庫・着荷確定・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design_adjustment.html">在庫調整</a></td><td>移動差異の在庫調整</td><td>着荷確定</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 倉庫間移動 画面仕様
+</footer>
+
+</body>
+</html>

@@ -14,7 +14,7 @@
 
         <div>
             <label for="email" class="block text-sm font-medium text-gray-700">メールアドレス</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+            <input id="email" type="text" inputmode="email" autocomplete="email" name="email" value="{{ old('email') }}" autofocus
                 class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
             @error('email')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

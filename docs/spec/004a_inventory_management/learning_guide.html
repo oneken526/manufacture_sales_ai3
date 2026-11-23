@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在庫管理 学習ガイド</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Zen+Kaku+Gothic+New:wght@700;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F4F5F2;
+    --surface: #FFFFFF;
+    --ink: #1C1E21;
+    --text: #3A3F47;
+    --muted: #4E5560;
+    --line: #DCDFE3;
+    --line-soft: #E6E8EB;
+    --tint: #EDEFEB;
+    --accent: #1F5F8B;
+    --accent-dark: #16476A;
+    --accent-tint: #E3ECF4;
+    --warn: #8A3B0E;
+    --warn-tint: #F6E8DF;
+    --sans: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    --display: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.8; }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dark); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--tint); padding: 2px 6px; border-radius: 4px; color: var(--ink); overflow-wrap: anywhere; }
+  strong { color: var(--ink); }
+
+  /* ナビ */
+  .topnav { position: sticky; top: 0; z-index: 10; background: rgba(244, 245, 242, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .topnav-inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .topnav-title { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .04em; margin-right: auto; }
+  .topnav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topnav-links a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+  .topnav-links a:hover { border-color: var(--accent); color: var(--accent); }
+  /* ケースがすべて完了したステップの番号（完了バッジと同じ藍色） */
+  .topnav-links a.done { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .topnav-links a.done:hover { background: #174A6D; border-color: #174A6D; color: #FFFFFF; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 72px; }
+
+  /* 表紙 */
+  .hero { display: flex; flex-direction: column; gap: 20px; }
+  .eyebrow { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .12em; }
+  .hero h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(36px, 6vw, 56px); line-height: 1.2; letter-spacing: -.01em; }
+  .hero p { margin: 0; max-width: 760px; font-size: 18px; color: var(--text); text-wrap: pretty; }
+  .pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--text); }
+  .pill b { font-family: var(--mono); color: var(--accent); }
+
+  /* 節 */
+  section { display: flex; flex-direction: column; gap: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .sec-num { font-family: var(--mono); font-size: 44px; font-weight: 700; color: var(--accent); line-height: 1; }
+  h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.4; }
+  h3 { margin: 12px 0 0; font-size: 19px; line-height: 1.5; }
+  h4 { margin: 18px 0 6px; font-size: 15px; color: var(--muted); }
+  .lead { margin: 0; max-width: 780px; color: var(--text); text-wrap: pretty; }
+  .material { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .material b { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--accent); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .howto { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .howto .n { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .howto h3 { margin: 0; font-size: 18px; }
+  .howto p { margin: 0; color: var(--text); font-size: 15px; }
+
+  .list { margin: 0; padding: 24px 24px 24px 48px; display: flex; flex-direction: column; gap: 14px; color: var(--text); }
+
+  /* 表 */
+  .table-box { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-weight: 700; color: var(--muted); font-size: 13px; padding: 10px 14px; background: var(--tint); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 15px; line-height: 1.7; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+
+  .tag { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag-must { background: var(--accent-tint); color: var(--accent); }
+  .tag-opt { background: #ECEDEF; color: #474D57; }
+  .tag-skip { background: var(--warn-tint); color: var(--warn); }
+  .tag-done { background: var(--accent); color: #FFFFFF; }
+  /* 自分が重要だと思ったケース（important_cases.md に記録したもの） */
+  .tag-important { background: var(--warn); color: #FFFFFF; }
+  .ref { font-family: var(--mono); font-size: 12px; color: var(--muted); border: 1px solid #D3D7DD; border-radius: 4px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+  .note { margin: 0; padding: 14px 18px; background: var(--tint); border-radius: 10px; color: var(--text); font-size: 15px; }
+
+  /* 学習ルート */
+  .route { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+  .route a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); }
+  .route a:hover { border-color: var(--accent); }
+  .route .s { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+  .route .t { font-size: 17px; font-weight: 700; }
+  .route .c { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  /* 業務上の意味 */
+  .meaning { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .meaning li { padding: 16px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .meaning li:last-child { border-bottom: none; }
+  .meaning li strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+  /* 考える問い */
+  .qa { display: flex; flex-direction: column; gap: 10px; }
+  details.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.q > summary { list-style: none; cursor: pointer; display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; min-height: 44px; font-weight: 700; }
+  details.q > summary::-webkit-details-marker { display: none; }
+  details.q > summary .mark { flex: none; font-family: var(--mono); font-size: 14px; font-weight: 700; color: #FFFFFF; background: var(--accent); width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+  details.q > summary .hint { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  details.q[open] > summary { border-bottom: 1px solid var(--line-soft); }
+  .answer { padding: 16px 20px 18px 60px; color: var(--text); }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+
+  /* 状態遷移の図（Mermaid） */
+  .diagram { margin: 0; padding: 20px 22px 14px; overflow-x: auto; }
+  .diagram pre.mermaid { margin: 0; background: transparent; text-align: center; font-size: 14px; color: var(--muted); }
+  .diagram figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  /* 計算の順序 */
+  .calc { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .calc li { display: flex; gap: 16px; align-items: flex-start; padding: 14px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .calc li:last-child { border-bottom: none; }
+  .calc .n { flex: none; font-family: var(--mono); font-weight: 700; color: var(--accent); width: 28px; }
+
+  /* 体験するケース */
+  .cases { display: flex; flex-direction: column; gap: 12px; }
+  .case { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .case-id { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+  .case-title { font-weight: 700; }
+  .case-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 28px; }
+  .case-body .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; margin-bottom: 2px; }
+  .case-body p { margin: 0; color: var(--text); font-size: 15px; }
+  details.steps { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+  details.steps > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  details.steps > summary::-webkit-details-marker { display: none; }
+  details.steps > summary::before { content: ""; width: 0; height: 0; border-left: 6px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
+  details.steps[open] > summary::before { transform: rotate(90deg); }
+  details.steps ol, details.steps ul { margin: 0; padding-left: 22px; color: var(--text); font-size: 15px; }
+  details.steps li { margin-bottom: 6px; }
+  details.steps .note { margin-top: 12px; }
+  details.steps ol.op-list > li { margin-bottom: 14px; }
+  details.steps .check { margin: 8px 0 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: #F3F7FA; border-radius: 0 8px 8px 0; font-size: 14px; }
+  details.steps .check-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .06em; margin-bottom: 2px; }
+  details.steps .check p { margin: 0 0 4px; }
+  details.steps .check p:last-child { margin-bottom: 0; }
+  details.steps code { overflow-wrap: anywhere; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 16px 72px; gap: 56px; }
+    .topnav-inner { padding: 10px 16px; }
+    .answer { padding-left: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="ガイドの目次">
+  <div class="topnav-inner">
+    <span class="topnav-title">004a 在庫管理 ／ 学習ガイド</span>
+    <div class="topnav-links">
+      <a href="#setup">始める前に</a>
+      <a href="#route">ルート</a>
+      <a href="#sample">サンプル</a>
+      <a href="#step0">0</a>
+      <a href="#step1">1</a>
+      <a href="#step2">2</a>
+      <a href="#step3">3</a>
+      <a href="#step4">4</a>
+      <a href="#step5">5</a>
+      <a href="#step6">6</a>
+      <a href="#step7">7</a>
+      <a href="#step8">8</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">LEARNING GUIDE ／ 004a INVENTORY MANAGEMENT</span>
+    <h1>在庫管理 学習ガイド</h1>
+    <p>004a（在庫管理）の画面を実際に動かしながら、在庫の数が<strong>どこから来て、どう記録され、どう守られているか</strong>を理解するための手引き。テストケースを学習の順に並べ直し、各ステップに<strong>業務上の意味</strong>と<strong>操作の前に考える問い</strong>を添えた。合否の判定には使わない（判定はテストケースで行う）。</p>
+    <div class="pills">
+      <span class="pill"><b>9</b>ステップ</span>
+      <span class="pill">期限とロットの日付は <b>サンプルを入れた日</b>から数える</span>
+      <span class="pill">進み具合 <b>未着手</b></span>
+    </div>
+  </header>
+
+  <section id="howto">
+    <h2>この資料の使い方</h2>
+    <div class="grid">
+      <div class="card howto"><span class="n">01</span><h3>問いを考える</h3><p>各ステップの「考える問い」を、<strong>画面を触る前に</strong>自分なりに答えてみる。答えは問いを押すと開く。</p></div>
+      <div class="card howto"><span class="n">02</span><h3>動かして確かめる</h3><p>「体験するケース」の<strong>やること</strong>に沿って操作し、<strong>見るところ</strong>に注目する。各ケースの「詳しい手順」を開くと、操作と、その操作のあとに確かめることが順に書いてある。</p></div>
+      <div class="card howto"><span class="n">03</span><h3>意味と結びつける</h3><p>「業務上の意味」を読み、見た動きが<strong>どの業務上の理由から来ているか</strong>を学習資料と結びつける。</p></div>
+    </div>
+
+    <h3>一緒に見る資料</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>資料</th><th>ファイル（このフォルダからの位置）</th><th>使いどころ</th></tr></thead>
+        <tbody>
+          <tr><td>テストケース</td><td><a href="changes/001_20261116/001_7_dusk_testcase_004a_inventory_management.md"><code>changes/001_20261116/001_7_dusk_testcase_004a_inventory_management.md</code></a></td><td>各ケースの操作手順と期待結果。このガイドではケース番号（A-1 など）で参照する。検証用データ（ZZ の印付き）の名前で書いてあるので、このガイドのサンプルに読み替える</td></tr>
+          <tr><td>仕様書の総覧</td><td><a href="design.html"><code>design.html</code></a></td><td>付録「決定の記録（D1〜D14）」に、このガイドで引用する設計判断の理由と却下した案がある</td></tr>
+          <tr><td>相談の記録</td><td><a href="decisions_draft.md"><code>decisions_draft.md</code></a></td><td>ロット管理・棚卸・権限などを、一般的な販売管理と比べてどう選んだかの経緯</td></tr>
+          <tr><td>学習ロードマップ</td><td><a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/sales_management_roadmap.html"><code>販売管理2/sales_management_roadmap.html</code></a></td><td>各ステップの「学習資料」のテーマの資料がある（特に phase3「トランザクション管理」）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>始める前に</h2>
+    <ol class="card list">
+      <li><strong>まっさらな状態から始める</strong>：プロジェクトのフォルダで、次の2つを順に実行する（今のデータはすべて消えて作り直される）。<br><code>php artisan migrate:fresh --seed</code>（全テーブルを作り直し、会社・管理者・ロール・権限を入れる）<br><code>php artisan db:seed --class=DevSampleDataSeeder</code>（得意先・商品・価格・在庫・担当者と、見積・受注のサンプルを入れる）</li>
+      <li>途中からやり直したいときも、同じ2つを実行する（自分で作った伝票も消えて、サンプルの状態に戻る）。在庫の伝票（入庫・在庫調整・移動・棚卸）は<strong>削除の操作が無い</strong>ので、やり直しはこの方法で行う。</li>
+      <li>初期管理者（<code>admin@example.com</code> ／ <code>password</code>）でログインする。在庫の画面は、サイドメニューの<strong>「在庫管理」</strong>（在庫一覧・ロット・入庫・在庫調整・倉庫間移動・棚卸）にまとまっている。</li>
+      <li>明細の『商品』は、<strong>コードか名称の一部を入力すると候補が出る</strong>ので、候補から選ぶ（例：<code>P0008</code> と入力して Enter）。</li>
+      <li>コーヒー豆のロットの期限は、<strong>サンプルを入れた日から数えて</strong>作られる（期限切れ＝10日前、期限間近＝10日後、期限内＝200日後）。いつ入れ直しても、3つの状態がそろう。入庫の番号（<code>RC…</code>）は入れた月で変わるので、このガイドでは<strong>ロット番号</strong>で指す。</li>
+      <li><strong>棚卸は「外部委託倉庫」（<code>WH0003</code>）で行う</strong>。棚卸を始めると、確定か取りやめまで、その倉庫の在庫が動かせなくなるため。ほかの倉庫で始めてしまったら、棚卸詳細で「取りやめる」を押せば元に戻る。</li>
+    </ol>
+  </section>
+
+  <section id="route">
+    <h2>学習ルート</h2>
+    <p class="lead">上から順に進める。ステップ1が最も大事で、ここで「在庫の数は伝票と履歴から決まる」ことをつかむと、後のステップの意味が分かりやすくなる。</p>
+    <div class="route">
+      <a href="#step0"><span class="s">STEP 0</span><span class="t">まず通しで触る</span><span class="c">入庫 → 移動 → 廃棄</span></a>
+      <a href="#step1"><span class="s">STEP 1</span><span class="t">在庫の数はどこから来るか</span><span class="c">A-1 A-3 A-20</span></a>
+      <a href="#step2"><span class="s">STEP 2</span><span class="t">ロットと賞味期限</span><span class="c">A-2 A-15 A-16 A-17</span></a>
+      <a href="#step3"><span class="s">STEP 3</span><span class="t">在庫調整と不良品の倉庫</span><span class="c">A-4 A-5 A-18</span></a>
+      <a href="#step4"><span class="s">STEP 4</span><span class="t">倉庫間の移動</span><span class="c">A-6 A-7 A-8</span></a>
+      <a href="#step5"><span class="s">STEP 5</span><span class="t">実地棚卸</span><span class="c">A-9 A-10 A-11 A-14</span></a>
+      <a href="#step6"><span class="s">STEP 6</span><span class="t">トランザクションと排他制御</span><span class="c">A-12 A-13</span></a>
+      <a href="#step7"><span class="s">STEP 7</span><span class="t">マスタとの関係</span><span class="c">A-19</span></a>
+      <a href="#step8"><span class="s">STEP 8</span><span class="t">次の機能へのつながり</span><span class="c">読むだけ</span></a>
+    </div>
+
+    <h3>学習では飛ばしてよいケース</h3>
+    <p class="lead">次のケースは「壊れていないか」を確かめるための確認で、業務の理解にはあまり役立たない。動作確認として実施する場合はテストケースに沿って別に行う。</p>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>ケース</th><th>内容</th><th>飛ばしてよい理由</th></tr></thead>
+        <tbody>
+          <tr><td><code>A-21</code> <span class="tag tag-opt">任意</span></td><td>4つの伝票の一覧の検索</td><td>003 の一覧と同じ部品で作っていて、考え方は 003 のステップ5で学んだとおり</td></tr>
+          <tr><td><code>A-22</code> <span class="tag tag-opt">任意</span></td><td>明細入力（行の追加・削除・並べ替え・入力エラー）</td><td>003 の明細入力と同じ作り。ステップ0の入庫で一度触れば十分</td></tr>
+          <tr><td><code>A-23</code> <span class="tag tag-opt">任意</span></td><td>営業担当・倉庫担当の権限</td><td>サンプルに倉庫担当のユーザーがいないため、ユーザー管理でユーザーを作ってから行う。考え方はステップ8の問いで扱う</td></tr>
+          <tr><td><code>B-1〜B-6</code> <span class="tag tag-skip">飛ばす</span></td><td>既存画面と 001〜003 の自動テスト</td><td>004a の改修で既存機能が壊れていないかの確認（リグレッション）。考え方は学習資料「保守・改修のコツ」で学ぶ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sample">
+    <h2>サンプルデータの中身</h2>
+    <p class="lead">オフィス用品の卸売の会社を想定したデータ。飲料だけが賞味期限を持ち、ロット管理する商品になっている。</p>
+
+    <h3>倉庫</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>コード・名称</th><th>区分</th><th>特徴</th><th>主に使うステップ</th></tr></thead>
+        <tbody>
+          <tr><td><code>WH0001</code> 本社倉庫</td><td>通常</td><td>在庫の大半がある。コーヒー豆の3ロットもここ</td><td>0〜4・6</td></tr>
+          <tr><td><code>WH0002</code> 大阪倉庫</td><td>通常</td><td>ボールペン（黒）200本・ミネラルウォーター300箱</td><td>0・4</td></tr>
+          <tr><td><code>WH0003</code> 外部委託倉庫</td><td>通常</td><td>在庫が無い。<strong>棚卸の練習はこの倉庫で行う</strong></td><td>5</td></tr>
+          <tr><td><code>WH0004</code> 本社不良品倉庫</td><td><strong>不良品</strong></td><td>売れない在庫を、数を持ったまま置いておく倉庫。入庫の倉庫には選べず、引当（004b）の対象にもならない</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>在庫（サンプルを入れた直後）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>商品</th><th>倉庫</th><th>ロット</th><th>実在庫</th><th>備考</th></tr></thead>
+        <tbody>
+          <tr><td><code>P0001</code> ボールペン（黒）</td><td>本社倉庫</td><td>—</td><td class="num">500</td><td></td></tr>
+          <tr><td><code>P0001</code> ボールペン（黒）</td><td>大阪倉庫</td><td>—</td><td class="num">200</td><td></td></tr>
+          <tr><td><code>P0003</code> コピー用紙</td><td>本社倉庫</td><td>—</td><td class="num">80</td><td></td></tr>
+          <tr><td><code>P0004</code> クリアファイル</td><td>本社倉庫</td><td>—</td><td class="num">0</td><td>在庫0の行（在庫一覧の「在庫0を表示しない」の確認用）</td></tr>
+          <tr><td><code>P0005</code> デスクチェア</td><td>本社倉庫</td><td>—</td><td class="num">12</td><td></td></tr>
+          <tr><td><code>P0010</code> トナーカートリッジ</td><td>本社倉庫</td><td>—</td><td class="num">45</td><td></td></tr>
+          <tr><td><code>P0007</code> ミネラルウォーター</td><td>大阪倉庫</td><td><code>SAMPLE-0001</code></td><td class="num">300</td><td>期限は入れた日の180日後</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A101</code></td><td class="num">6</td><td><strong>期限切れ</strong>（10日前）</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A102</code></td><td class="num">10</td><td><strong>期限間近</strong>（10日後）</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A103</code></td><td class="num">20</td><td>期限内（200日後）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">ロット管理する商品は <code>P0007</code> ミネラルウォーター・<code>P0008</code> コーヒー豆・<code>P0011</code> コーヒー豆（量り売り。在庫なし）の3つで、どれも賞味期限が必須。ほかの商品はロット管理しない（数だけを持つ）。引当残数はすべて0（引当は 004b で作る）。</p>
+  </section>
+
+  <!-- ステップ0 -->
+  <section id="step0">
+    <div class="sec-head"><span class="sec-num">00</span><h2>まず通しで触る</h2></div>
+    <p class="lead">細かいケースに入る前に、商品が届いてから、倉庫を移り、最後に廃棄されるまでを1回通す。実際の倉庫の場面を想像しながら操作する。</p>
+
+    <h3>場面</h3>
+    <p class="card" style="margin:0;padding:20px 24px;color:var(--text)">本社倉庫に、メーカーから<strong>コーヒー豆20袋</strong>（袋の印字は「LOT 25K031・賞味期限 半年後」）と<strong>ボールペン（黒）100本</strong>が届いた。そのうちコーヒー豆5袋を大阪倉庫へ送る。また、本社倉庫にある期限切れのコーヒー豆（<code>CB-A101</code>）6袋は捨てることになった。</p>
+
+    <h3>操作</h3>
+    <ol class="card list">
+      <li>入庫 →「＋ 入庫を登録」。『倉庫』に本社倉庫。1行目の『商品』に <code>P0008</code>（コーヒー豆）を選び、『ロット番号』に <code>25K031</code>、『賞味期限』に半年後の日付、『数』に 20。「行を追加」して <code>P0001</code>（ボールペン（黒））を選ぶ（<strong>ロットの欄が入力できないことを見る</strong>）、『数』に 100。「登録」を押す。</li>
+      <li>在庫一覧で『商品』に <code>P0008</code> を選んで検索する。3つのロット（期限切れ・期限間近・期限内）に、今入れた <code>25K031</code> が加わっている。<code>25K031</code> の行の「詳細」で、入出庫履歴に「入庫 ＋20.00」と入庫番号が出ていることを見る。</li>
+      <li>倉庫間移動 →「＋ 移動を登録」。『移動元』に本社倉庫、『移動先』に大阪倉庫。『商品』に <code>P0008</code>、『ロット』に <code>25K031</code>、『数』に 5 で「出庫」を押す。在庫一覧で、本社の <code>25K031</code> が 15 になり、大阪倉庫に「移動中（入荷待ち）5」の行が出ていることを見る（<strong>下の問い2</strong>）。</li>
+      <li>移動詳細で「着荷確定」を押し、着いた数 5 のまま確定する。大阪倉庫の <code>25K031</code> が実在庫 5 になる。</li>
+      <li>在庫一覧で、本社倉庫の <code>CB-A101</code>（期限切れ）の「詳細」→「＋ 在庫調整を登録」。倉庫とロットが入っている。『理由』に「廃棄」、『数』に 6（減）で「登録」を押す。<code>CB-A101</code> の実在庫が 0 になる。</li>
+    </ol>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>コーヒー豆にはロット番号と賞味期限を入れたのに、ボールペンには入れる欄が無かった。なぜ？</span></summary>
+        <div class="answer">
+          <p>コーヒー豆は<strong>ロット管理する商品</strong>で、ボールペンはしない商品だから（商品マスタの「ロット管理する」の設定）。ロットは「いつ作られた・いつ入ってきた物か」を分けて在庫を持つ仕組みで、賞味期限のある食品や、回収（リコール）の追跡が要る商品で使う。</p>
+          <p>文房具まですべてロットで持つと、入庫のたびに番号を入れる手間が増えるだけで得るものが少ない。そこで<strong>商品ごとに「ロット管理する・しない」を選べる</strong>ようにした（中〜大規模の販売管理パッケージに多い作り）。<span class="ref">D2</span></p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>出庫した5袋は、着荷確定するまで本社にも大阪にも「在庫」として数えられていなかった。困らないの？</span></summary>
+        <div class="answer">
+          <p>困らないどころか、それが狙い。出庫した5袋は<strong>トラックの上</strong>にあり、どちらの倉庫からも出荷できない。もし出庫した瞬間に大阪の在庫が増えると、まだ着いていない5袋を大阪の受注に引き当て、出荷指示まで出せてしまう。</p>
+          <p>そこで移動を「出庫 → 着荷確定」の2段階にし、間の数は「移動中（入荷待ち）」として別に見せる。<span class="ref">D8</span></p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>期限切れの6袋を、在庫一覧の数を直接書き換えて0にできないのはなぜ？</span></summary>
+        <div class="answer">
+          <p>在庫の数を変えられるのは<strong>伝票（入庫・在庫調整・移動・棚卸）だけ</strong>で、画面に数を直接書き換える欄は無い。数を直接書き換えられると、「なぜ減ったのか」「誰が減らしたのか」が残らず、あとで在庫と実物が合わないときに原因を追えなくなる。</p>
+          <p>在庫調整には<strong>理由（廃棄・紛失 など）を必ず選ぶ</strong>ので、「期限切れで6袋捨てた」という事実が伝票と履歴に残る。<span class="ref">S2・D7</span></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ステップ1 -->
+  <section id="step1">
+    <div class="sec-head"><span class="sec-num">01</span><h2>在庫の数はどこから来るか</h2></div>
+    <span class="material"><b>学習資料</b>レポート・集計（在庫推移レポート）・基本業務フロー（Step 03 在庫への影響）</span>
+
+    <h3>全体の形</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+flowchart LR
+  subgraph DOC ["伝票（何のために動かすか）"]
+    direction TB
+    R["入庫"]
+    A["在庫調整"]
+    T["倉庫間移動"]
+    S["実地棚卸"]
+  end
+  SV["在庫を動かす<br/>共通のサービス"]
+  INV[("在庫の行<br/>商品×倉庫×ロット<br/>実在庫・引当残数")]
+  TX[("在庫の履歴<br/>符号付きの増減<br/>追記だけ")]
+  R --> SV
+  A --> SV
+  T --> SV
+  S --> SV
+  SV -- 数を更新 --> INV
+  SV -- 1行ずつ追記 --> TX
+  B["引当・出荷・返品<br/>004b"] -.-> SV
+  classDef future fill:#F4F5F2,stroke:#9AA1AB,stroke-dasharray:4 3,color:#4E5560
+  class B future
+      </pre>
+      <figcaption>在庫の数を変えてよいのは「在庫を動かす共通のサービス」だけ。どの伝票もここを通り、数の更新と履歴の追記が必ず一緒に行われる。点線は 004b（出荷・在庫引当）が足す入口。</figcaption>
+    </figure>
+    <p class="note">図が表示されず記号の並んだ文字だけが見える場合は、インターネット接続を確認する（図の描画に外部のライブラリ Mermaid を読み込んでいる）。</p>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>在庫の数は、伝票からしか動かない。</strong>入庫・在庫調整・移動・棚卸のどれも、「何のために動かしたか」を伝票として残す。数だけを直接書き換える画面は持たない。<span class="ref">S2</span></li>
+      <li><strong>動くたびに、履歴を必ず1行書く。</strong>在庫推移（010）は「今の数」ではなく履歴から再現する。現在の数だけを持っていると、過去の推移を後から作れない（学習資料「レポート・集計」のポイント）。<span class="ref">S3</span></li>
+      <li><strong>履歴は符号付きの増減で、足し上げれば数になる。</strong>入庫は ＋、移動出庫は −、在庫調整は増なら ＋・減なら −。ある日までの行を足せば、その日の在庫が分かる。<span class="ref">D13</span></li>
+      <li><strong>取り消しは、消すのではなく逆向きの行を足す。</strong>入庫を取り消すと、「入庫 ＋5」の行はそのまま残り、「入庫 −5」の行が追記される。元の行は書き換えない。「間違えて入れて、取り消した」という事実が残る。<span class="ref">D13</span></li>
+      <li><strong>在庫の行は自動で作り、0になっても消さない。</strong>初めてその倉庫に入ったとき、システムが「商品×倉庫（×ロット）」の行を作る。数が0になっても、履歴が行を指しているので消さない。一覧では「在庫0を表示しない」で隠す。<span class="ref">D12</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>入庫を取り消すと、なぜ元の「入庫 ＋5」の行を消さずに「入庫 −5」を足すの？ 消したほうが履歴がすっきりするのでは？</span></summary>
+        <div class="answer"><p>消すと、「その日に一度在庫が増えて、あとで取り消された」という事実が無くなり、その日の在庫推移が後から変わってしまう。月末に作った在庫のレポートと、取り消したあとに作り直したレポートが合わなくなる。履歴を追記だけにすると、<strong>一度作った過去の数が後から変わらない</strong>。会計で間違いを赤伝（逆仕訳）で直すのと同じ考え方。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>入庫したあとに、その商品を別の倉庫へ移した。この入庫を取り消そうとするとどうなる？</span></summary>
+        <div class="answer"><p>取り消せない。取り消すと入庫した倉庫の在庫を減らすことになるが、もう移動で出ているので、減らすとマイナスになってしまう（「この入庫を取り消すと、… の有効在庫がマイナスになるため取り消せません。」）。数を直したい場合は、在庫調整で直す。<strong>確認と更新は、在庫の行をロックしたうえで同じ処理の中で行う</strong>ので、確かめた直後に他の人が在庫を動かして食い違う、ということも起きない（ステップ6）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>在庫一覧で数が0のクリアファイル（<code>P0004</code>）の行が見えない。消えてしまったの？</span></summary>
+        <div class="answer"><p>消えていない。在庫一覧は初期で「在庫0を表示しない」にチェックが入っている。外して検索すると出る。行を消さないのは、履歴がその行を指し続けるため。002 では数0の行を手で消す画面があったが、004a でやめた（入庫などで自動で作るので、手で作ったり消したりする必要が無くなった）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-1</span><span class="tag tag-must">必須</span><span class="case-title">入庫を登録すると、在庫一覧・在庫詳細・ロットに反映される</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫に、ロット管理する商品・しない商品・量り売りの商品を混ぜて入庫する。量り売りのコーヒー豆はロット番号を空にする</p>
+          <p><span class="lbl">見るところ</span>入庫番号「RC＋年月＋4桁」。ロット番号を空にした行に「今日の YYYYMMDD-001」が自動で振られる。在庫詳細の履歴に「入庫 ＋」の行と入庫番号のリンク。ロット詳細の「変更の履歴」に「作成」の行</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫 →「＋ 入庫を登録」。『倉庫』に本社倉庫、『区分』は「仕入入庫」、『備考』に「仕入先：東海珈琲商事」。</li>
+            <li>1行目『商品』に <code>P0008</code>、『ロット番号』に <code>GD-1001</code>、『賞味期限』に90日後、『数』に 10。</li>
+            <li>「行を追加」→ 2行目『商品』に <code>P0002</code>（ボールペン（赤））、『数』に 50。
+              <div class="check"><span class="check-lbl">確かめる</span><p>2行目はロット番号・賞味期限・製造日の欄が入力できない（ロット管理しない商品）。</p></div>
+            </li>
+            <li>「行を追加」→ 3行目『商品』に <code>P0011</code>（コーヒー豆（量り売り））、『ロット番号』は空のまま、『賞味期限』に60日後、『数』に 2.5。「登録」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「入庫を登録しました。」。3行目のロット番号に「今日の日付（YYYYMMDD）-001」が入っている。</p></div>
+            </li>
+            <li>明細の2行目の在庫詳細のリンクを押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>本社倉庫のボールペン（赤）が実在庫 50.00。入出庫履歴に「入庫 ＋50.00」（緑）と入庫番号のリンク。</p></div>
+            </li>
+            <li>入庫詳細へ戻り、1行目のロット <code>GD-1001</code> のリンクを押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ロット詳細に、賞味期限・最初の入庫日（今日）・倉庫ごとの在庫（本社倉庫 10.00）。変更の履歴に「作成」の1行。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-3</span><span class="tag tag-must">必須</span><span class="case-title">入庫を取り消すと在庫が戻り、履歴に取消の印が出る</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>A-1 の入庫を取り消す。続けて、先に移動で出してしまった入庫を取り消そうとしてみる</p>
+          <p><span class="lbl">見るところ</span>元の行は消えず、「取消済」の印が付く。逆向きの行に「取消」の印。移動で出したあとの入庫は取り消せない</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>A-1 の入庫の詳細で「取り消す」を押し、確認で OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「入庫を取り消しました。」。状態が「取消済」になり、取り消した人と日時が出る。「取り消す」ボタンは消える。</p></div>
+            </li>
+            <li>本社倉庫のボールペン（赤）の在庫詳細を開く（在庫一覧で「在庫0を表示しない」を外して探す）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>実在庫 0.00。履歴に「入庫 ＋50.00（取消済）」と「入庫 −50.00（取消）」の2行。元の行の日時・数は変わっていない。</p></div>
+            </li>
+            <li>本社倉庫に <code>P0002</code> を 3 入庫する。続けて倉庫間移動で、本社倉庫から大阪倉庫へ <code>P0002</code> を 3 出庫する。そのあと、この入庫を取り消す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「この入庫を取り消すと、ボールペン（赤） の有効在庫がマイナスになるため取り消せません。」と出て、状態は「登録済」のまま。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-20</span><span class="tag tag-opt">任意</span><span class="case-title">在庫詳細の入出庫履歴を読む</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ステップ0〜1で動かした在庫の行の在庫詳細を開き、履歴を上から読む。関連伝票のリンクを押してみる</p>
+          <p><span class="lbl">見るところ</span>増減を足すと、画面の実在庫と一致する。区分（入庫・移動出庫・在庫調整 など）と関連伝票の番号（RC…・TR…・AD…）から、何のために動いたかが分かる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>本社倉庫のコーヒー豆 <code>25K031</code>（ステップ0で入れたロット）の在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「入庫 ＋20.00」「移動出庫 −5.00」の2行。足すと 15 で、画面の実在庫 15.00 と一致する。</p></div>
+            </li>
+            <li>それぞれの関連伝票の番号を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>入庫詳細・移動詳細へ移動する。</p></div>
+            </li>
+            <li>本社倉庫のボールペン（黒）の在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>一番古い「入庫」の行の関連伝票が「開始時点の在庫」の入庫（2026/08/01）を指している。</p></div>
+            </li>
+          </ol>
+          <p class="note">開発データを古い版から直した DB では、関連伝票が「—」の行（以前のシーダーが作った中身の無い履歴）が残っていることがある。<code>migrate:fresh</code> で入れ直した DB には無い。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ2 -->
+  <section id="step2">
+    <div class="sec-head"><span class="sec-num">02</span><h2>ロットと賞味期限</h2></div>
+    <span class="material"><b>学習資料</b>マスタとは何か（商品マスタ）・在庫推移（ロット単位の推移）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>ロット番号はメーカーの番号を入れる。</strong>回収（リコール）のとき、メーカーは自分の付けた番号で「このロットを回収して」と連絡してくる。同じ番号で持っていないと、自社のどの在庫が対象か追えない。番号の無い商品のために、空欄なら自動で振る。<span class="ref">D3</span></li>
+      <li><strong>同じ番号が再び入ってきたら、同じロットに足す。</strong>追加の入荷で同じロットが届くことがある。そのとき期限が登録済みと違えば、どちらかが間違いなので入力エラーにする。ロット番号の大文字・小文字の違いは同じ番号として扱う。<span class="ref">S5</span></li>
+      <li><strong>期限切れのロットは引当の対象から外す。</strong>出荷してしまわないため（引当そのものは 004b）。在庫一覧では「期限切れ」（赤）「期限間近」（橙）のバッジで目立たせ、期限で絞り込める。期限間近の日数は商品ごとに決める（空なら30日）。<span class="ref">D4</span></li>
+      <li><strong>在庫の記録がある商品は、ロット管理を切り替えられない。</strong>切り替えると、同じ商品の在庫に「ロット付きの行」と「ロット無しの行」が混ざってしまうため。<span class="ref">S5</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>期限切れのコーヒー豆（<code>CB-A101</code>）は、引当の対象にならないのに在庫には数えられている。なぜ在庫から消さないの？</span></summary>
+        <div class="answer"><p>実物はまだ倉庫にあるから。在庫の数は「倉庫に実物がいくつあるか」を表すので、捨てるまでは数える。消すと棚卸のときに数が合わなくなる。捨てたら在庫調整（理由「廃棄」）で減らす（ステップ0で体験した）。「売れるか」と「あるか」は別の話。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>期限間近を「30日以内」と会社で1つ決めず、商品ごとに日数を持たせたのはなぜ？</span></summary>
+        <div class="answer"><p>商品によって期限の長さが違うから。賞味期限が1年ある水と、3か月しかない生鮮品では、「間近」と感じる日数が違う。会社で1つに決めると、どちらかの商品で役に立たなくなる。なお得意先ごとに「納品時に期限がこれだけ残っていてほしい」（いわゆる3分の1ルール）を持つ作りもあるが、食品業界向けの作りなので今回は作っていない。<span class="ref">D4</span></p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>ロット管理しない商品の在庫の行は「ロット無し」で1行。DB でこれを1行に守るのに、なぜ工夫が要った？</span></summary>
+        <div class="answer"><p>在庫の行は「商品×倉庫×ロット」で一意にしたいが、ロット無しの行はロットのIDが空（NULL）になる。MySQL の UNIQUE は NULL どうしを「同じ」とみなさないので、そのままではロット無しの行が同じ商品×倉庫に何行もできてしまう。そこで「ロット無しを0に置き換えた列」を作り、その列で一意を守っている。<span class="ref">D14</span></p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-15</span><span class="tag tag-must">必須</span><span class="case-title">在庫一覧の期限のバッジ・絞り込み・在庫0を表示しない</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>在庫一覧でコーヒー豆を検索し、期限の状態で絞り込む。「在庫0を表示しない」を外す。倉庫の区分で「不良品」を選ぶ</p>
+          <p><span class="lbl">見るところ</span><code>CB-A101</code> に赤い「期限切れ」、<code>CB-A102</code> に橙の「期限間近」。並びは期限の近い順。サイドメニューから開き直すと条件が初期に戻る</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>在庫一覧で『商品』に <code>P0008</code> を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>本社倉庫に3ロット（とステップ0の <code>25K031</code>）。<code>CB-A101</code> に赤いバッジ「期限切れ」、<code>CB-A102</code> に橙のバッジ「期限間近」、<code>CB-A103</code> にはバッジが無い。賞味期限の近い順に並ぶ。</p></div>
+            </li>
+            <li>『期限』の「期限切れ」だけにチェックして検索、続けて「期限間近」も付けて検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>はじめは <code>CB-A101</code> だけ、両方付けると <code>CB-A101</code> と <code>CB-A102</code> が出る。</p></div>
+            </li>
+            <li>『商品』を空にし、「在庫0を表示しない」を外して検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>クリアファイル（<code>P0004</code>）の在庫0の行が出る（ステップ0で廃棄した <code>CB-A101</code> も0で出る）。</p></div>
+            </li>
+            <li>サイドメニューの「在庫一覧」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>条件が初期に戻り、「在庫0を表示しない」に再びチェックが入っている。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-2</span><span class="tag tag-must">必須</span><span class="case-title">同じロット番号の再入荷は足され、期限が食い違うと止まる</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>コーヒー豆を、登録済みのロット番号 <code>CB-A103</code> で入庫する。期限を違う日にしてみる、空にしてみる。大文字・小文字だけ違う番号の2行を入れてみる</p>
+          <p><span class="lbl">見るところ</span>番号を入れた時点で「登録済みのロットに足します（期限 …）」と出る。期限が違うと入力エラー、空なら登録済みの値で足される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫の登録で『倉庫』に本社倉庫、『商品』に <code>P0008</code>、『ロット番号』に <code>CB-A103</code> と入れる。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行の下に「登録済みのロットに足します（期限 …）」と出て、賞味期限・製造日の欄に登録済みの値が薄く出る。</p></div>
+            </li>
+            <li>『賞味期限』に登録済みと違う日を入れ、『数』に 5 で「登録」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>登録画面に戻り「ロット CB-A103 は賞味期限 … で登録済みです。」と赤い文字。入力した値は残っている。</p></div>
+            </li>
+            <li>『賞味期限』を空にして「登録」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>登録でき、<code>CB-A103</code> が 25 になる（新しいロットは作られない）。</p></div>
+            </li>
+            <li>新しい入庫で、コーヒー豆の2行にロット番号 <code>abc-1</code> と <code>ABC-1</code> を入れて登録する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「同じ商品・ロットが複数の行にあります。」と出て登録されない（大文字・小文字の違いは同じ番号として扱う）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-16</span><span class="tag tag-opt">任意</span><span class="case-title">ロット一覧・ロット詳細・期限の訂正</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ロット一覧でコーヒー豆のロットを見る。<code>CB-A103</code> の期限を訂正してみる（空にする・製造日を明日にする・正しい日に直す）</p>
+          <p><span class="lbl">見るところ</span>一覧は期限の近い順。訂正で在庫の数と入出庫履歴は変わらず、変更の履歴に「訂正」の行が増える</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>サイドメニュー「ロット」で『商品』に <code>P0008</code> を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>期限の近い順に並ぶ。「在庫のあるロットだけ」が初期でチェックされていて、ステップ0で廃棄した <code>CB-A101</code>（在庫0）は出ない。</p></div>
+            </li>
+            <li><code>CB-A103</code> の詳細 →「期限を訂正する」。『賞味期限』を空にして保存、続けて『製造日』を明日にして保存。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「この商品は賞味期限の入力が必要です。」「製造日は今日以前の日付にしてください。」の赤い文字。</p></div>
+            </li>
+            <li>製造日を戻し、『賞味期限』を1日後ろにずらして保存する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「ロットの期限を訂正しました。」。変更の履歴に「訂正」の1行（変更者・日時・賞味期限）。倉庫ごとの在庫と入出庫履歴は変わらない。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-17</span><span class="tag tag-opt">任意</span><span class="case-title">商品マスタのロット管理の設定</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>在庫のあるコーヒー豆（<code>P0008</code>）と、在庫の記録が無い商品（新しく登録した商品）の編集画面で、ロット管理のチェックを見る</p>
+          <p><span class="lbl">見るところ</span>在庫の記録がある商品はチェックが無効で「在庫の記録があるため変更できません」。ロット管理を外すと期限の欄が無効になる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>商品マスタで <code>P0008</code> の編集を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「ロット管理する」が無効で、理由が添えてある。期限必須・期限間近の日数は変えられる。</p></div>
+            </li>
+            <li>在庫の記録が無い商品（新しく登録した商品など）の編集で「ロット管理する」を付け外しする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>外すと期限必須・日数の欄が無効になる。日数に 1000 を入れて保存すると、範囲（999以下）の赤い文字。</p></div>
+            </li>
+          </ol>
+          <p class="note">在庫の記録がある、とは在庫の行が1つでもあること（数が0の行も含む）。A-1 でボールペン（赤）を入庫して取り消した場合、数は0でも記録があるので切り替えられない。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ3 -->
+  <section id="step3">
+    <div class="sec-head"><span class="sec-num">03</span><h2>在庫調整と不良品の倉庫</h2></div>
+    <span class="material"><b>学習資料</b>レポート・集計（入出庫内訳：廃棄）・マスタとは何か（倉庫マスタ）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>在庫調整は、ほかの伝票では表せない増減のための伝票。</strong>廃棄・メーカー返却・破損・紛失・見本などで在庫が変わったとき使う。理由を決まった区分から必ず選ぶので、010 で「何の理由でどれだけ減ったか」を集計できる。<span class="ref">D7</span></li>
+      <li><strong>理由によっては増やせない。</strong>廃棄・紛失などは減るだけ。増も減もできるのは「数え直し」と「その他」だけ（「その他」は備考が必須）。<span class="ref">D7</span></li>
+      <li><strong>減らせるのは有効在庫まで。</strong>有効在庫＝実在庫 − 引当残数。引当している分（004b）まで減らすと、約束した出荷ができなくなる。<span class="ref">S2</span></li>
+      <li><strong>不良品は「不良品の倉庫」に、数を持ったまま置く。</strong>売れない物を在庫から消すと、棚卸で数が合わなくなる。かといって通常の倉庫に置くと引き当ててしまう。不良品の倉庫は入庫に使えず、引当の対象にもならない。片付けたら在庫調整（廃棄・メーカー返却）で減らす。<span class="ref">D10</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>倉庫で見つけた傷のあるボールペン3本を、売れない在庫として分けたい。どう操作する？</span></summary>
+        <div class="answer"><p>倉庫間移動で、本社倉庫から本社不良品倉庫（<code>WH0004</code>）へ3本を移す。実物が不良品の棚へ移ったことが移動の伝票で残り、本社倉庫の有効在庫からは外れる。在庫調整で減らすと「捨てた」ことになってしまう（まだ捨てていない）。捨てたときに、不良品の倉庫で在庫調整（廃棄）を登録する。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>今回、在庫調整は倉庫担当なら誰でも登録できる。一般的なシステムではどうしていることが多い？</span></summary>
+        <div class="answer"><p>中〜大規模のシステムでは、在庫調整は<strong>責任者に限る</strong>か、<strong>上長の承認</strong>を求めることが多い。理由を付ければ数を書き換えられる操作なので、持ち出しを「紛失」で隠すこともできてしまうため。今回は権限を1つにまとめた（ユーザーの選択）代わりに、伝票に登録した人を残している。承認は 007（承認ワークフロー）で検討する。<span class="ref">D11</span></p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-4</span><span class="tag tag-must">必須</span><span class="case-title">在庫調整の登録（理由ごとの増減・「その他」の備考・在庫不足）</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫のデスクチェア（<code>P0005</code>、12脚）で、理由「破損」の増を選ぼうとする、「その他」で備考を空にする、13脚減らそうとする、2脚減らす</p>
+          <p><span class="lbl">見るところ</span>減だけの理由では「増」が選べない。在庫不足は「在庫が足りません。有効在庫 12、必要 13 何も登録していません。」で、入力値が残る</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>在庫調整 →「＋ 在庫調整を登録」。『倉庫』に本社倉庫、『商品』に <code>P0005</code>。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行に「実在庫 12 ／ 有効在庫 12」が出る。</p></div>
+            </li>
+            <li>『理由』に「破損（減だけ）」を選ぶ。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『増減』の「増」が選べない。</p></div>
+            </li>
+            <li>『理由』を「その他（増・減）」にし、備考を空のまま、減 1 で「登録」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「理由が「その他」のときは、備考を入力してください。」</p></div>
+            </li>
+            <li>『理由』を「破損」、減 13 で「登録」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「デスクチェア の在庫が足りません。有効在庫 12、必要 13 何も登録していません。」。入力した値は残る。</p></div>
+            </li>
+            <li>減 2 で「登録」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>調整番号「AD＋年月＋4桁」。在庫が 10 になり、在庫詳細の履歴に「在庫調整 −2.00」。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-5</span><span class="tag tag-opt">任意</span><span class="case-title">在庫調整の取り消し</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>A-4 の調整（減 2）を取り消す。数え直しで増やした調整を、そのあと減らしてから取り消そうとする</p>
+          <p><span class="lbl">見るところ</span>減の取り消しは在庫が戻る。増の取り消しは、取り消すとマイナスになるときは拒否される</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>A-4 の在庫調整の詳細で「取り消す」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>デスクチェアが 12 に戻る。履歴に「取消」「取消済」の印。</p></div>
+            </li>
+            <li>外部委託倉庫（<code>WH0003</code>）でデスクチェア（<code>P0005</code>）を「数え直し」で増 5、続けて別の調整で減 4 にする。最初の増 5 の調整を取り消す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「この在庫調整を取り消すと、デスクチェア の有効在庫がマイナスになるため取り消せません。」</p></div>
+            </li>
+          </ol>
+          <p class="note">ここで外部委託倉庫に残ったデスクチェア（1脚）は、ステップ5の棚卸表にも並ぶ。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-18</span><span class="tag tag-must">必須</span><span class="case-title">不良品の倉庫と、倉庫の区分</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>入庫・在庫調整・移動の倉庫の選択肢に本社不良品倉庫が出るか見る。本社倉庫のボールペン（黒）3本を不良品の倉庫へ移し、在庫調整（廃棄）で減らす。本社倉庫の区分を変えようとする</p>
+          <p><span class="lbl">見るところ</span>入庫の選択肢にだけ不良品の倉庫が出ない。在庫の記録がある倉庫は区分のラジオが無効</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫の登録の『倉庫』の選択肢を開く。続けて在庫調整・移動の登録の倉庫の選択肢を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>入庫には本社不良品倉庫が出ない。在庫調整・移動には出る。</p></div>
+            </li>
+            <li>移動で、本社倉庫から本社不良品倉庫へボールペン（黒）3本を出庫し、着荷確定する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>在庫一覧で、本社不良品倉庫の行に灰色の「不良品」のバッジ。</p></div>
+            </li>
+            <li>本社不良品倉庫でボールペン（黒）を在庫調整「廃棄」で減 3。
+              <div class="check"><span class="check-lbl">確かめる</span><p>本社不良品倉庫のボールペン（黒）が 0 になる。</p></div>
+            </li>
+            <li>倉庫マスタで本社倉庫の編集を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>区分のラジオが無効で、理由が添えてある（在庫の記録があるため）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ4 -->
+  <section id="step4">
+    <div class="sec-head"><span class="sec-num">04</span><h2>倉庫間の移動</h2></div>
+    <span class="material"><b>学習資料</b>トランザクション管理（Pattern 01 関連更新は1トランザクションで）</span>
+
+    <h3>移動の流れ</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "移動中" as transit
+  state "着荷済" as arrived
+  state "取消済" as cancelled
+  [*] --> transit: 出庫（移動元が減る）
+  transit --> arrived: 着荷確定（移動先が増える）
+  transit --> cancelled: 取り消し（移動元へ戻る）
+  arrived --> [*]
+  cancelled --> [*]
+      </pre>
+      <figcaption>移動中の数は、どちらの倉庫の有効在庫にも入らない（在庫一覧の「移動中（入荷待ち）」に出る）。着荷確定は取り消せない。</figcaption>
+    </figure>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>移動は出庫と着荷確定の2段階。</strong>まだ着いていない在庫を移動先で引き当てないため。<span class="ref">D8</span></li>
+      <li><strong>着いた数が少なければ、差を「移動差異」として残す。</strong>着荷確定では、出した数をいったん移動先に入れ、差を在庫調整（破損・紛失）で減らす。移動の記録では出した数と入った数がそろい、消えた分は理由付きで残る。差の理由が違えば、在庫調整は理由ごとに分かれる。<span class="ref">D8</span></li>
+      <li><strong>移動差異の在庫調整は単独で取り消せない。</strong>着荷確定と一体の記録だから。差の数が間違っていたら、別の在庫調整（数え直し）で直す。</li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>10箱出して9箱しか着かなかった。着いた9箱だけを移動先に入れれば済むのに、なぜ「10箱入れて1箱減らす」の2行にするの？</span></summary>
+        <div class="answer"><p>9箱だけ入れると、移動の記録が「10箱出て9箱入った」になり、消えた1箱が<strong>どこにも記録されない</strong>。あとで「1箱はどこへ行ったか」を調べたくても、理由も手がかりも無い。「10箱入れて、破損で1箱減らした」とすれば、移動の数はそろい、1箱は在庫調整（破損）として理由と移動の番号付きで残る。010 で「移動中の破損がどれだけあったか」も集計できる。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>同じ移動を、2人が別々の画面で同時に着荷確定しようとした。どうなる？</span></summary>
+        <div class="answer"><p>先に確定した人だけが通り、後の人は「他のユーザーがこの伝票を更新しました。…」で止まる。移動の伝票は、画面を開いた時点の版（version）を持っていて、確定のときに版が変わっていないかを確かめる（楽観ロック）。2回確定されて、移動先の在庫が2倍になることはない（A-13）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-6</span><span class="tag tag-must">必須</span><span class="case-title">出庫で移動中が出て、着荷確定で移動先が増える</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ステップ0で通した。改めて、大阪倉庫のミネラルウォーター（<code>SAMPLE-0001</code>）30箱を本社倉庫へ移し、出庫と着荷確定の間に在庫一覧を見る</p>
+          <p><span class="lbl">見るところ</span>ロットの選択肢が「SAMPLE-0001（期限 …・有効在庫 300）」の形で出る。移動中は本社の行に「移動中（入荷待ち）30」と出て、有効在庫には入らない</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>倉庫間移動 →「＋ 移動を登録」。『移動元』に大阪倉庫、『移動先』に本社倉庫、『商品』に <code>P0007</code>。『ロット』の選択肢を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「SAMPLE-0001（期限 …・有効在庫 300）」の形で出る。</p></div>
+            </li>
+            <li><code>SAMPLE-0001</code> を選び『数』に 30、「出庫」。在庫一覧で『商品』に <code>P0007</code> を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>大阪倉庫 270.00。本社倉庫の行が実在庫 0.00・移動中（入荷待ち）30.00。</p></div>
+            </li>
+            <li>移動詳細で「着荷確定」→ 着いた数 30 のまま確定。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「着荷を確定しました。」。本社倉庫が 30.00、移動中は「—」。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-7</span><span class="tag tag-must">必須</span><span class="case-title">着いた数が少ないと、移動差異の在庫調整が作られる</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫から大阪倉庫へ、コピー用紙10箱とトナー5個を出庫する。着荷確定で、コピー用紙は8箱（破損）、トナーは4個（紛失）にする</p>
+          <p><span class="lbl">見るところ</span>差のある行に「差 −2」「差 −1」が赤字で出て、差の理由を選べるようになる。在庫調整が2枚（破損と紛失）できる</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>移動で、本社倉庫から大阪倉庫へ <code>P0003</code> 10 と <code>P0010</code> 5 を出庫する。</li>
+            <li>着荷確定の画面で、1行目の着いた数を 8、2行目を 4 にする。差の理由を選ばずに「着荷確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「差 −2」「差 −1」が赤字。確定せずに戻り「着いた数が少ない行は、差の理由を選んでください。」。入れた数は残っている。</p></div>
+            </li>
+            <li>1行目に「破損」、2行目に「紛失」を選んで「着荷確定」（確認で OK）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「着荷を確定しました。差は在庫調整 AD… に記録しました。」。移動一覧で「差異あり」のバッジ。</p></div>
+            </li>
+            <li>大阪倉庫のコピー用紙の在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「移動入庫 ＋10.00」と「在庫調整 −2.00」の2行。実在庫は 8.00。</p></div>
+            </li>
+            <li>移動詳細から移動差異の在庫調整を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>元の移動の番号が出て、「取り消す」ボタンが無い。備考は「移動 TR… の差異」。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-8</span><span class="tag tag-opt">任意</span><span class="case-title">移動を取り消すと移動元へ戻る</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫から大阪倉庫へボールペン（黒）を3本出庫し、着荷確定の画面を別のタブで開いたまま、移動を取り消す。そのあと別のタブで着荷確定を押す</p>
+          <p><span class="lbl">見るところ</span>取り消すと本社倉庫に3本戻り、移動中が消える。別のタブの着荷確定は「他のユーザーがこの伝票を更新しました。…」で止まる</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ5 -->
+  <section id="step5">
+    <div class="sec-head"><span class="sec-num">05</span><h2>実地棚卸</h2></div>
+    <span class="material"><b>学習資料</b>トランザクション管理（Pattern 02 排他制御）</span>
+
+    <h3>棚卸の流れ</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "実施中" as running
+  state "確定済" as confirmed
+  state "取りやめ" as cancelled
+  [*] --> running: 開始（帳簿の数を写す・倉庫を止める）
+  running --> running: 実数の入力（何回でも保存）
+  running --> confirmed: 確定（差を在庫に反映）
+  running --> cancelled: 取りやめ（何も反映しない）
+  confirmed --> [*]
+  cancelled --> [*]
+      </pre>
+      <figcaption>実施中のあいだ、その倉庫の「実物が動く操作」（入庫・在庫調整・移動の出庫と着荷・取り消し）は止まる。</figcaption>
+    </figure>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>棚卸は、記録と実物のずれを見つけて直す業務。</strong>数え間違い・紛失・記録漏れで、記録は少しずつ実物とずれる。決算のときなどに実物を全部数え、差をまとめて直す。<span class="ref">D9</span></li>
+      <li><strong>数えている間は、その倉庫の在庫を止める。</strong>数えている途中に入庫や出荷があると、「数えた数」と「帳簿の数」の比べる時点がずれ、正しい差が出ない。休日や営業時間外に数える前提で、実物が動く操作だけを止める。<span class="ref">S8</span></li>
+      <li><strong>数える人に帳簿の数を見せない。</strong>見せると、数えずにその数を書いてしまう（ブラインドカウント）。帳簿の数は「差の確認」の画面で初めて出る。<span class="ref">D9</span></li>
+      <li><strong>確定したら、それより前の日付の伝票は登録できない。</strong>棚卸で数を確かめた日より前の動きを後から足すと、確かめた数が崩れるため。棚卸を開始する前に登録した伝票も、取り消せなくなる。<span class="ref">S7</span></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>棚卸中に止めるのは「入庫・調整・移動」で、引当や出荷指示（004b）は止めない。なぜ？</span></summary>
+        <div class="answer"><p>引当と出荷指示は<strong>実物を動かさない</strong>から。棚卸で比べるのは「実物の数」と「帳簿の実在庫」で、引当は「どの受注に回すか」の予約にすぎない。止めると営業が受注を進められなくなる。ただし、数えた結果、実物が引当している数より少ないことは起こりうる（004b で直す）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>数える人が2人いて、別々の棚の行を同時に保存した。片方の保存が「他のユーザーが更新しました」で止められないのはなぜ？</span></summary>
+        <div class="answer"><p>実数の保存では、棚卸の版（version）を上げず、<strong>変わった行だけ</strong>を更新するようにしているから。版を上げると、2人目の保存が必ず競合で止まり、手分けして数えられなくなる。確定・取りやめは版を確かめる（確定と取りやめが同時に来ても、片方だけが通る）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-9</span><span class="tag tag-must">必須</span><span class="case-title">棚卸の開始 → 実数の入力 → 差の確認 → 確定</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>外部委託倉庫（<code>WH0003</code>）にボールペン（黒）を 50、コーヒー豆をロット <code>TK-1</code> で 8 入庫しておく。棚卸を開始し、ボールペンを 48 と数え、帳簿に無いコーヒー豆のロットを1つ見つけて足す</p>
+          <p><span class="lbl">見るところ</span>入力の画面に 50・8 が出ない。差の確認で初めて帳簿の数と差が出る。確定で在庫が直り、履歴に「棚卸調整」の行</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫で、外部委託倉庫に <code>P0001</code> 50 と、<code>P0008</code> のロット <code>TK-1</code>（期限 90日後）8 を入れる。</li>
+            <li>棚卸 →「＋ 棚卸を開始」。『倉庫』に外部委託倉庫を選び「開始」（確認で OK）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>開始の画面に赤い文字の注意書き。開始後、番号「ST＋年月＋4桁」・状態「実施中」・棚卸日は今日。棚卸表に、在庫のある行（ボールペン（黒）・<code>TK-1</code>。A-5 を行っていればデスクチェアも）が並ぶ。</p></div>
+            </li>
+            <li>棚卸詳細と「実数の入力」の画面を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>どちらにも帳簿の数（50・8）が出ない。</p></div>
+            </li>
+            <li>「未入力の行だけ」をオンにして、ボールペン（黒）に 48 を入れて「保存」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>入力中に行が隠れない。「保存しました（入力済 1 / 全 n 行）。」。保存後、ボールペンの行は「未入力の行だけ」で隠れる。</p></div>
+            </li>
+            <li>「行を足す」で『商品』に <code>P0008</code>、新しいロット番号 <code>TK-2</code>・期限 120日後、数えた数 3 を入れて保存。<code>TK-1</code> は 8、デスクチェアの行があれば 1 と入れて保存。
+              <div class="check"><span class="check-lbl">確かめる</span><p>足した行に「追加した行」の印。</p></div>
+            </li>
+            <li>「差の確認へ」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>帳簿の数（50・8・0）と差（−2・—・＋3）、集計（差のある行数・増えた数・減った数）。</p></div>
+            </li>
+            <li>「確定」（確認で OK）。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「棚卸を確定しました。差のあった 2 行を在庫に反映しました。」。外部委託倉庫のボールペン（黒）が 48、<code>TK-2</code> が 3。在庫詳細の履歴に「棚卸調整 −2.00」と棚卸番号。<code>TK-1</code> は差が0なので履歴が増えない。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-11</span><span class="tag tag-must">必須</span><span class="case-title">棚卸中の倉庫では、実物が動く操作が止まる</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>外部委託倉庫の棚卸をもう一度開始し、その倉庫への入庫・在庫調整・その倉庫からの移動の出庫を試す。本社倉庫から外部委託倉庫への出庫も試す。最後に「取りやめる」</p>
+          <p><span class="lbl">見るところ</span>「この倉庫は棚卸中のため、在庫を動かせません。（棚卸番号 ST…）」。移動先が棚卸中でも出庫はできる（着荷確定は止まる）。在庫詳細に橙の帯</p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>外部委託倉庫の棚卸を開始する。</li>
+            <li>外部委託倉庫への入庫、在庫調整、外部委託倉庫からの移動の出庫を、それぞれ登録しようとする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>どれも「この倉庫は棚卸中のため、在庫を動かせません。（棚卸番号 ST…） 何も登録していません。」。入力した値は残り、在庫の数は変わらない。</p></div>
+            </li>
+            <li>本社倉庫から外部委託倉庫へボールペン（黒）1本を出庫し、着荷確定しようとする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>出庫はできる。着荷確定は「棚卸中」で止まる。</p></div>
+            </li>
+            <li>外部委託倉庫の在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>橙の帯「この倉庫は棚卸中です（ST…）。在庫は動かせません。」と棚卸詳細へのリンク。</p></div>
+            </li>
+            <li>棚卸詳細で「取りやめる」（A-10）。続けて、止まっていた着荷確定を行う。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「棚卸を取りやめました。」。在庫は動かず、着荷確定が通るようになる。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-14</span><span class="tag tag-opt">任意</span><span class="case-title">棚卸を確定した倉庫の、日付と取り消しの決まり</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>A-9 で確定した外部委託倉庫に、昨日の日付で入庫しようとする。今日の日付で入庫する。A-9 の前に入れた入庫（ボールペン 50）を取り消そうとする</p>
+          <p><span class="lbl">見るところ</span>昨日の日付は「… の棚卸を確定しているため、それより前の日付では登録できません。」。今日は登録できる。棚卸の前に登録した入庫は「… 棚卸（ST…）より前に登録したため取り消せません。数が違う場合は在庫調整で直してください。」</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ6 -->
+  <section id="step6">
+    <div class="sec-head"><span class="sec-num">06</span><h2>トランザクションと排他制御</h2></div>
+    <span class="material"><b>学習資料</b>トランザクション管理（Pattern 01〜04・Key Points）</span>
+
+    <h3>「登録」を押したときの処理（入庫の例）</h3>
+    <ol class="card calc">
+      <li><span class="n">1</span><span>トランザクションを始め、入庫番号を採番してヘッダを保存する</span></li>
+      <li><span class="n">2</span><span>倉庫の行を<strong>共有ロック</strong>で読み、棚卸中でないことを確かめる（棚卸の開始は同じ行を排他ロックで読むので、開始と入庫が同時に来ても順番が決まる）</span></li>
+      <li><span class="n">3</span><span>在庫の行を用意し（無ければ作る）、<strong>IDの昇順に排他ロック</strong>で読み直す（2つの処理が逆の順で取り合うとデッドロックになるため、順番をそろえる）</span></li>
+      <li><span class="n">4</span><span>ロックしたあとの数で、減らしても有効在庫が0以上かを確かめる（確認と更新の間に、他の処理が割り込めない）</span></li>
+      <li><span class="n">5</span><span>数を更新し、履歴を1行ずつ追記する</span></li>
+      <li><span class="n">6</span><span>すべて成功したらコミット。1つでも失敗したら全体を巻き戻し、「何も登録していません。」と伝える</span></li>
+    </ol>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>伝票と在庫は、すべて成功するか、すべて元に戻るか。</strong>「伝票は保存されたが在庫は増えていない」という中途半端な状態を作らない（学習資料 Pattern 01）。<span class="ref">S2</span></li>
+      <li><strong>確認と更新を分けない。</strong>「在庫が足りるか確かめる」と「減らす」の間に時間差があると、その間に別の人が同じ在庫を使ってしまう。在庫の行をロックしたうえで確かめて減らす（Pattern 03）。</li>
+      <li><strong>在庫の数は悲観ロック、伝票の状態は楽観ロック。</strong>在庫は即座に整合性が要るので、触る間は他の人を待たせる。伝票の状態（着荷確定・取り消し・棚卸の確定）は、画面を開いてから操作するまでに他の人が変えていないかを版で確かめる（Pattern 02）。<span class="ref">S2</span></li>
+      <li><strong>業務エラーは、何が起きたかを分かる言葉で返す。</strong>在庫不足・棚卸中などは、理由と「何も登録していません。」を赤い帯で出し、入力値を残して画面へ戻す（Pattern 04）。</li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>在庫調整の明細が2行あり、1行目は足り、2行目が足りなかった。1行目だけ登録されることはある？</span></summary>
+        <div class="answer"><p>無い。1つの伝票の明細はすべて1つのトランザクションで処理し、どれか1行でも足りなければ全体を巻き戻す（Pattern 03「明細単位の整合性」）。一部だけ登録されると、利用者は「どこまで登録されたか」を調べ直す必要があり、二重に登録してしまう恐れもある（A-12）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>倉庫の行を「共有ロック」で読むのはなぜ？ 排他ロックではだめ？</span></summary>
+        <div class="answer"><p>排他ロックにすると、同じ倉庫で在庫を動かす処理どうしが互いを待つことになり、入庫・出荷が多い倉庫ほど遅くなる。共有ロックなら、在庫を動かす処理どうしは待たない。待つのは「棚卸の開始」（排他ロック）とぶつかったときだけ。開始は動いている途中の処理が終わるのを待ち、開始のあとに来た処理は「棚卸中」で止まる。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-12</span><span class="tag tag-must">必須</span><span class="case-title">明細の1行でも足りないと、伝票も他の行も残らない</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫で在庫調整（廃棄）の明細を2行にする：コピー用紙を減 2、コーヒー豆 <code>CB-A102</code> を減 15（在庫は10）。登録する</p>
+          <p><span class="lbl">見るところ</span>「コーヒー豆（CB-A102）の在庫が足りません。有効在庫 10、必要 15 何も登録していません。」。在庫調整は増えず、1行目のコピー用紙も減っていない</p>
+        </div>
+      </div>
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-13</span><span class="tag tag-opt">任意</span><span class="case-title">2つの画面で同じ移動を操作すると、後の操作が競合で止まる</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>移動を1件出庫し、2つのタブで着荷確定の画面を開く。両方で着荷確定を押す</p>
+          <p><span class="lbl">見るところ</span>2つ目は「他のユーザーがこの伝票を更新しました。…」で止まり、移動先の数は1回分しか増えない</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ7 -->
+  <section id="step7">
+    <div class="sec-head"><span class="sec-num">07</span><h2>マスタとの関係</h2></div>
+    <span class="material"><b>学習資料</b>マスタとは何か（参照されたマスタは削除ではなく無効化）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>伝票から参照されている倉庫・商品は削除できない。</strong>入庫・在庫調整・移動・棚卸は記録として残り続け、倉庫・商品を指し続ける。削除は拒否し、「無効にする」へ案内する（003 で得意先・商品に採った形と同じ）。<span class="ref">S9</span></li>
+      <li><strong>参照されていれば、コードも変えられない。</strong>伝票はIDで指しているので紐付けは切れないが、帳票や利用者はコードで倉庫・商品を特定しているため、過去の伝票と突き合わせられなくなる。参照が無いうちは自由に変えられる。<span class="ref">S9</span></li>
+      <li><strong>移動中・棚卸中の倉庫は無効にできない。</strong>移動中の在庫が着く先・数えている途中の倉庫が使えなくなると、在庫の行き場が無くなるため。</li>
+    </ul>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-19</span><span class="tag tag-must">必須</span><span class="case-title">伝票から参照される倉庫・商品は削除できず、コードも変えられない</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>倉庫マスタで外部委託倉庫（入庫・棚卸から参照されている）を削除しようとする。コードを変えて保存しようとする。商品マスタでコーヒー豆も同じように試す</p>
+          <p><span class="lbl">見るところ</span>「この倉庫には入庫◯件・在庫調整◯件・…が紐づいているため削除できません。使わなくなった倉庫は削除ではなく「無効にする」を使ってください。」の形（それまでの操作で件数は変わる。件数のある種類だけが並び、0件の種類は出ない）。コードの変更は「伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。」</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ8 -->
+  <section id="step8">
+    <div class="sec-head"><span class="sec-num">08</span><h2>次の機能へのつながり</h2></div>
+    <p class="lead">004a は、在庫を「入れる・直す・移す・数える」までを作った。次の 004b（出荷・在庫引当）は、この上で在庫を「受注に回して、出す」。</p>
+    <ul class="card meaning">
+      <li><strong>引当・出荷・返品も、同じ「在庫を動かす共通のサービス」を通る。</strong>004b はサービスに入口を足すだけで、ロック・棚卸中の停止・履歴の決まりはそのまま使う。</li>
+      <li><strong>引当ではどのロットから取るかを決める。</strong>期限の近い順（先に期限が来るものから出す）が一般的。期限切れのロットと不良品の倉庫は、ここで作った判定を使って引当から外す。</li>
+      <li><strong>ロットの「出荷先」が回収の追跡につながる。</strong>ロット詳細に「このロットを、どの得意先に、いつ、いくつ出したか」が加わる。</li>
+      <li><strong>棚卸で実物が引当より少なかったときの直し方</strong>も 004b で決める（どの受注の引当から外すか）。</li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>今回、在庫の数を変える権限は1つ（<code>inventory.update</code>）にまとめた。担当者と責任者で分ける一般的な作りと比べて、何に気をつける必要がある？</span></summary>
+        <div class="answer"><p>倉庫担当が在庫調整や棚卸の確定まで行えるので、「誰が行ったか」を必ず残すことが大事になる。そのため、4つの伝票に登録した人・確定した人を持たせ、在庫の履歴から伝票をたどれば誰の操作か分かるようにした。あとで分けたくなったら、権限を足してロールに付け直せば分けられる。在庫調整を承認の対象にするかは 007 で検討する。<span class="ref">D11</span></p></div>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>販売管理アプリ 学習ガイド ／ 004a_inventory_management</span>
+    <span>作成日: 2026-11-23</span>
+  </footer>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  // 状態遷移の図の描画。ガイドの配色（藍色・Noto Sans JP）に合わせる。読み込めない環境では図の記述がそのまま表示される。
+  if (window.mermaid) {
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '"Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif',
+        fontSize: '15px',
+        primaryColor: '#FFFFFF',
+        primaryBorderColor: '#1F5F8B',
+        primaryTextColor: '#1C1E21',
+        lineColor: '#6B727D',
+        clusterBkg: 'rgba(31,95,139,0.06)',
+        clusterBorder: '#1F5F8B',
+        edgeLabelBackground: '#FFFFFF'
+      }
+    });
+  }
+</script>
+</body>
+</html>

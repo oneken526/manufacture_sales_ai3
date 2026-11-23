@@ -104,7 +104,26 @@ class Decimal
      */
     public static function formatUnitPrice(string $unitPrice): string
     {
-        $value = bcadd(self::assert($unitPrice, '単価'), '0', 2);
+        return self::formatTwoPlaces($unitPrice, '単価');
+    }
+
+    /**
+     * 在庫の数を画面表示用に整形する（3桁区切り・小数2桁を常に出す。1,200.00 ／ -3.00。004a）。
+     *
+     * 在庫一覧・在庫詳細の数は 002 から「小数2桁・右寄せ」で、量り売りの端数と桁をそろえて見せる。
+     * 002 の画面は number_format((float) ...) で float を経由していたため、単価と同じ整形に寄せる。
+     */
+    public static function formatStock(string $quantity): string
+    {
+        return self::formatTwoPlaces($quantity, '在庫の数');
+    }
+
+    /**
+     * 3桁区切り・小数2桁を常に出す整形（単価・在庫の数で共通）。
+     */
+    private static function formatTwoPlaces(string $number, string $name): string
+    {
+        $value = bcadd(self::assert($number, $name), '0', 2);
         $isNegative = bccomp($value, '0', 2) < 0;
         [$integer, $fraction] = explode('.', ltrim($value, '-'));
 

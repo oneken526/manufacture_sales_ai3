@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 /**
  * 商品の消費税区分。
  *
@@ -13,6 +15,8 @@ namespace App\Enums;
  */
 enum TaxCategory: int
 {
+    use HasOptions;
+
     case Standard = 1;
     case Reduced = 2;
 
@@ -48,31 +52,5 @@ enum TaxCategory: int
         };
 
         return sprintf('%s(%s%%)', $name, rtrim(rtrim(number_format($this->rate() * 100, 1), '0'), '.'));
-    }
-
-    /**
-     * セレクトボックス用の選択肢。
-     *
-     * @return array<int, string>
-     */
-    public static function options(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $case) {
-            $options[$case->value] = $case->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * バリデーションで許容する値の一覧。
-     *
-     * @return array<int, int>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 }

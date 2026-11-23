@@ -73,7 +73,6 @@ class SideMenu
                     self::item('得意先マスタ', 'customers.index', 'customers.*', PermissionCode::CustomerView),
                     self::item('商品マスタ', 'products.index', 'products.*', PermissionCode::ProductView),
                     self::item('価格マスタ', 'prices.index', 'prices.*', PermissionCode::PriceView),
-                    self::item('在庫', 'inventories.index', 'inventories.*', PermissionCode::InventoryView),
                 ],
             ],
             [
@@ -81,6 +80,19 @@ class SideMenu
                 'items' => [
                     self::item('見積', 'quotations.index', 'quotations.*', PermissionCode::QuotationView),
                     self::item('受注', 'orders.index', 'orders.*', PermissionCode::OrderView),
+                ],
+            ],
+            [
+                // 004a。「マスタ管理」の「在庫」をここへ移した。並びは 在庫一覧・ロット・入庫・在庫調整・倉庫間移動・棚卸
+                // （004a design.html S11）。
+                'label' => '在庫管理',
+                'items' => [
+                    self::item('在庫一覧', 'inventories.index', 'inventories.*', PermissionCode::InventoryView),
+                    self::item('ロット', 'lots.index', 'lots.*', PermissionCode::InventoryView),
+                    self::item('入庫', 'inventory-receipts.index', 'inventory-receipts.*', PermissionCode::InventoryView),
+                    self::item('在庫調整', 'inventory-adjustments.index', 'inventory-adjustments.*', PermissionCode::InventoryView),
+                    self::item('倉庫間移動', 'inventory-transfers.index', 'inventory-transfers.*', PermissionCode::InventoryView),
+                    self::item('棚卸', 'stocktakes.index', 'stocktakes.*', PermissionCode::InventoryView),
                 ],
             ],
         ];

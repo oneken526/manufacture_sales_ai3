@@ -3,7 +3,10 @@
 namespace App\Http\Requests\Warehouse;
 
 use App\Enums\PermissionCode;
+use App\Enums\WarehouseType;
 use App\Models\Office;
+use App\Models\Warehouse;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -33,6 +36,7 @@ class UpdateWarehouseRequest extends FormRequest
         return [
             'code' => '倉庫コード',
             'name' => '倉庫名',
+            'warehouse_type' => '倉庫の区分',
         ];
     }
 
@@ -58,6 +62,40 @@ class UpdateWarehouseRequest extends FormRequest
             'office_id' => ['nullable', Rule::in(Office::selectable($warehouse?->office_id)->pluck('id')->all())],
             // 画面が送るのは「無効にする」チェックボックス（is_inactive）。
             'is_inactive' => ['boolean'],
+            // 1:通常 / 2:不良品（004a design.html S6）。
+            'warehouse_type' => ['required', 'integer', Rule::in(WarehouseType::values())],
+        ];
+    }
+
+    /**
+     * 在庫の記録がある倉庫は区分を変えられない（004a design.html S6）。通常の在庫と不良品の在庫が混ざるため。
+     */
+    public function after(): array
+    {
+        return [
+            // 伝票から参照されている倉庫のコード変更を拒否する（004a design.html S9。商品・得意先と同じ考え方）。
+            function (Validator $validator): void {
+                $record = $this->route('warehouse');
+
+                if (! $record instanceof Warehouse || $validator->errors()->has('code')) {
+                    return;
+                }
+
+                if ((string) $this->input('code') !== (string) $record->code && $record->isReferencedByDocuments()) {
+                    $validator->errors()->add('code', '伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。');
+                }
+            },
+            function (Validator $validator): void {
+                $record = $this->route('warehouse');
+
+                if (! $record instanceof Warehouse || $validator->errors()->has('warehouse_type')) {
+                    return;
+                }
+
+                if ((int) $this->input('warehouse_type') !== $record->warehouse_type?->value && $record->hasInventoryRecords()) {
+                    $validator->errors()->add('warehouse_type', '在庫の記録がある倉庫は、区分を変更できません。');
+                }
+            },
         ];
     }
 }

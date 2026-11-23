@@ -41,6 +41,7 @@
                         <th class="px-5 py-3 font-semibold">単位</th>
                         <th class="px-5 py-3 font-semibold">標準単価</th>
                         <th class="px-5 py-3 font-semibold">税区分</th>
+                        <th class="px-5 py-3 font-semibold">ロット</th>
                         <th class="px-5 py-3 font-semibold">状態</th>
                     </tr>
                 </thead>
@@ -57,6 +58,11 @@
                             <td class="px-5 py-3">{{ $product->standard_price === null ? '—' : number_format((float) $product->standard_price) . ' 円' }}</td>
                             <td class="px-5 py-3">{{ $product->tax_category?->label() ?? '—' }}</td>
                             <td class="px-5 py-3">
+                                @if ($product->is_lot_managed)
+                                    <x-badge tone="accent">ロット</x-badge>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3">
                                 @if ($product->is_active)
                                     <x-badge tone="teal">有効</x-badge>
                                 @else
@@ -66,7 +72,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する商品がありません。</td>
+                            <td colspan="9" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する商品がありません。</td>
                         </tr>
                     @endforelse
                 </tbody>

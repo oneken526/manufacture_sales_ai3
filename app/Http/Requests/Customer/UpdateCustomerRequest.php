@@ -57,7 +57,8 @@ class UpdateCustomerRequest extends FormRequest
             ],
             'name' => ['required', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:255'],
-            'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            // 列（DECIMAL(15,2)）に合わせて小数2桁まで。3桁目以降は DB が黙って丸めるため受け付けない（2026-11-22。画面の吹き出しで止めない代わり）。
+            'credit_limit' => ['bail', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
             'closing_day' => ['nullable', 'integer', Rule::in(ClosingDay::values())],
             'payment_terms' => ['nullable', 'string', 'max:100'],
             'rounding_method' => ['required', 'integer', Rule::in(RoundingMethod::values())],

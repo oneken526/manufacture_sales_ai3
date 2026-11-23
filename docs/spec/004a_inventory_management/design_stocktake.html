@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 実地棚卸 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management ／ 実地棚卸</p>
+  <h1>実地棚卸 画面仕様</h1>
+  <p class="desc">
+    倉庫の実物を全部数え、記録（帳簿の数）との差をまとめて直す<strong>実地棚卸</strong>について定める。
+    手順は<strong>開始 → 実数の入力 → 差の確認 → 確定</strong>（総覧 D9）。開始してから確定・取りやめまでの間は、<strong>その倉庫の実物が動く操作が止まる</strong>（総覧 S8）。
+    数える人が帳簿の数につられないよう、<strong>入力の画面には帳簿の数を出さない</strong>。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#stocktake-flow">棚卸の流れ</a></li>
+      <li><a href="#stocktake-index">棚卸一覧</a></li>
+      <li><a href="#stocktake-create">棚卸の開始</a></li>
+      <li><a href="#stocktake-show">棚卸詳細（棚卸表）</a> — 進み具合の確認と、取りやめ</li>
+      <li><a href="#stocktake-count">実数の入力</a> — 数えた数を入れる（途中で保存できる）</li>
+      <li><a href="#stocktake-review">差の確認・確定</a></li>
+      <li><a href="#stocktake-columns">テーブルと保存するカラム</a></li>
+    </ul>
+  </section>
+
+  <section id="stocktake-flow">
+    <h2>棚卸の流れ</h2>
+    <table>
+      <thead><tr><th>段階</th><th>画面</th><th>状態</th><th>何が起きるか</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">① 開始</td><td>棚卸の開始</td><td>実施中</td><td>倉庫を選んで開始すると、その時点の在庫の行（実在庫が0でない行）を<strong>帳簿の数ごと写して棚卸表を作る</strong>。この倉庫の実物が動く操作が止まる</td></tr>
+        <tr><td class="col-main">② 実数の入力</td><td>実数の入力</td><td>実施中</td><td>行ごとに数えた数を入れる。何回に分けて保存してもよい。帳簿に無い物を見つけたら行を足す</td></tr>
+        <tr><td class="col-main">③ 差の確認</td><td>差の確認・確定</td><td>実施中</td><td>ここで初めて帳簿の数と差が出る。差が大きい行は②に戻って数え直す</td></tr>
+        <tr><td class="col-main">④ 確定</td><td>差の確認・確定</td><td>確定済</td><td>差をまとめて在庫に反映する（在庫の履歴「棚卸調整」）。倉庫の停止が解ける</td></tr>
+        <tr><td class="col-main">（取りやめ）</td><td>棚卸詳細</td><td>取りやめ</td><td>何も反映せずに終える。倉庫の停止が解ける</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>棚卸日は開始した日（当日）</strong>で、入力させない。棚卸を確定すると、その倉庫では<strong>棚卸日より前の日付の伝票を登録できず、棚卸を開始する前に登録した伝票を取り消せない</strong>（総覧 S7）。</li>
+    </ul>
+  </section>
+
+  <section id="stocktake-index">
+    <h2>棚卸一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /stocktakes</code> → <code>stocktakes.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/stocktakes/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">棚卸番号</td><td><code>stocktake_no</code></td><td><code>stocktake_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">棚卸日</td><td><code>stocktake_date_from</code> / <code>_to</code></td><td><code>stocktake_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>warehouse_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>status</code></td><td>チェックボックス（複数）</td><td><strong>実施中・確定済にチェック</strong></td><td>選んだ値のどれか</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>「詳細」。実施中で <code>inventory.update</code> を持つときは「実数の入力」（緑）も出す</td></tr>
+        <tr><td class="col-main">棚卸番号・棚卸日・倉庫</td><td>そのまま</td></tr>
+        <tr><td class="col-main">進み具合</td><td>入力済の行数 / 全行数（例「38 / 52」）</td></tr>
+        <tr><td class="col-main">差のあった行</td><td>確定済だけ。差が0でなかった行数</td></tr>
+        <tr><td class="col-main">状態</td><td>バッジ（実施中＝accent、確定済＝teal、取りやめ＝muted）</td></tr>
+        <tr><td class="col-main">開始した人・確定した人</td><td>氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>並び順：実施中を先、そのあと棚卸日の降順 → ID の降順。1ページ20件。操作は「＋ 棚卸を開始」（オレンジ。<code>inventory.update</code>）・検索・クリア・ページ送り・詳細。</li>
+    </ul>
+  </section>
+
+  <section id="stocktake-create">
+    <h2>棚卸の開始</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /stocktakes/create</code>／開始は <code>POST /stocktakes</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/stocktakes/create.blade.php</code>（<code>:narrow="true"</code>）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">棚卸日</td><td>送信しない</td><td><code>stocktake_date</code></td><td>表示のみ</td><td>—</td><td>当日</td><td>—（サーバーが当日を入れる）</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>warehouse_id</code></td><td>選択</td><td>○</td><td>未選択</td><td>自社の有効な倉庫（通常・不良品）／<strong>実施中の棚卸が無い</strong>（「この倉庫は棚卸中です（ST…）。」）</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>note</code></td><td>複数行テキスト</td><td>—</td><td>空</td><td>500文字まで</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      画面には「開始すると、確定または取りやめまで、この倉庫の入庫・出荷・在庫調整・移動・返品の入庫ができなくなります。」と赤い文字で添える。
+    </div>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">開始（赤）</td><td>常時</td>
+          <td>
+            確認「{倉庫名}の棚卸を開始します。確定または取りやめまで、この倉庫の在庫は動かせなくなります。よろしいですか？」のあと、<code>saveWithDocumentNumber()</code> を一番外のトランザクションとして：
+            <ol>
+              <li><strong>倉庫の行を <code>lockForUpdate()</code> で読む</strong>（在庫を動かしている途中の処理が終わるのを待つ。総覧 S8）。実施中の棚卸が無いことを改めて確かめる</li>
+              <li>ヘッダを保存する（<code>ST</code>＋棚卸日の年月＋連番・状態 1 実施中・<code>stocktake_date</code>＝当日・<code>started_by</code>）</li>
+              <li>この倉庫の在庫の行のうち<strong>実在庫が0でない行</strong>を、商品コード → ロットの賞味期限 → ロット番号の順に並べ、<strong>帳簿の数（<code>book_quantity</code>）＝その時点の実在庫</strong>として棚卸表の行を作る（<code>counted_quantity</code> は空）</li>
+            </ol>
+          </td>
+          <td>棚卸詳細へ移動し「棚卸を開始しました。」</td>
+        </tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>棚卸一覧</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>実在庫が0の行を棚卸表に入れないのは、行を消さない作り（総覧 S4）で0の行が増え続けるため。数えて見つかった物は「行を足す」で入れる。</li>
+      <li>移動中（この倉庫へ向かっている移動）の数は棚卸の対象にしない（着荷確定まで倉庫に入っていないため）。</li>
+    </ul>
+  </section>
+
+  <section id="stocktake-show">
+    <h2>棚卸詳細（棚卸表）</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /stocktakes/{stocktake}</code> → <code>stocktakes.show</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>棚卸番号・状態・倉庫・棚卸日・備考・進み具合（入力済 / 全行）・開始した人と日時・確定した人と日時・取りやめた人と日時</td></tr>
+        <tr><td class="col-main">棚卸表</td><td>行番号・商品・ロット（番号・期限）・数えた数（未入力は「未入力」）・入力した人・追加した行の印。<strong>実施中は帳簿の数と差を出さない</strong>（確定済・取りやめでは帳簿の数・差も出す）</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">実数の入力（緑）</td><td>実施中・<code>inventory.update</code></td><td>画面遷移のみ</td><td>実数の入力</td></tr>
+        <tr><td class="col-main">差の確認へ（青）</td><td>実施中・<code>inventory.update</code></td><td>画面遷移のみ</td><td>差の確認・確定</td></tr>
+        <tr>
+          <td class="col-main">取りやめる（グレー塗り）</td><td>実施中・<code>inventory.update</code></td>
+          <td>確認「この棚卸を取りやめます。入力した数は在庫に反映しません。よろしいですか？」のあと、<code>version</code> と状態を確かめて状態を 3（取りやめ）にし、<code>cancelled_by</code>・<code>cancelled_at</code>・<code>version</code>＋1。在庫は動かない。棚卸で足した行で作った新しいロットは残る</td>
+          <td>棚卸詳細に戻り「棚卸を取りやめました。」</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="stocktake-count">
+    <h2>実数の入力</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /stocktakes/{stocktake}/count</code> → <code>stocktakes.count</code>／保存は <code>PUT /stocktakes/{stocktake}/count</code> → <code>stocktakes.count.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/stocktakes/count.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>状態が実施中のときだけ</td></tr>
+        <tr><td class="col-main">絞り込み</td><td>画面の上に「商品（入力して絞り込む）」「未入力の行だけ」を置き、表示する行を絞れる（未入力かどうかは、画面を開いた時点の保存済みの値で決める。入力中の値で決めると、1文字目を打った時点でその行が隠れて保存できなくなるため。2026-11-23 照合で修正。数える人が自分の担当の棚だけを出す用途。絞り込みは表示だけで、保存は表示している行だけを送る）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（棚卸表の行）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品・ロット</td><td>送信しない</td><td><code>product_id</code> / <code>lot_id</code></td><td>表示のみ</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td class="col-main"><strong>帳簿の数</strong></td><td>—</td><td><code>book_quantity</code></td><td><strong>出さない</strong></td><td>—</td><td>—</td><td>—（総覧 D9）</td></tr>
+        <tr><td class="col-main">数えた数</td><td><code>rows[id][counted_quantity]</code></td><td><code>counted_quantity</code></td><td>数値・単位</td><td>—（空は未入力のまま）</td><td>入力済の値</td><td>空、または0以上／量り売りでない商品は整数</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（行を足す）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>種類</th><th>必須</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>added[n][product_id]</code></td><td>入力して絞り込んで選ぶ</td><td>○</td><td>自社の商品</td></tr>
+        <tr><td class="col-main">ロット</td><td><code>added[n][lot_id]</code>／<code>added[n][lot_no]</code>・<code>expiry_date</code>・<code>manufactured_date</code></td><td>ロット管理する商品だけ。既存のロットを選ぶか、新しいロット番号と期限を入れる</td><td>ロット管理する商品なら○</td><td>新しいロットは入庫と同じ規則（総覧 S5）</td></tr>
+        <tr><td class="col-main">数えた数</td><td><code>added[n][counted_quantity]</code></td><td>数値</td><td>○</td><td>0より大きい</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>棚卸表にすでにある商品・ロットは足せない</strong>（「この商品・ロットは棚卸表の {n} 行目にあります。」）。</li>
+      <li>足した行は、実施中のあいだは「行を削除」（黒）で消せる（もとからある行は消せない。数えて無かった物は0を入れる）。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】</strong>保存済みの足した行を消すときは、削除する行として送り（この棚卸の足した行のIDだけを受け付ける）、画面では隠す。保存していない行はその場で消す。足した行の重複は、削除する行を除いて比べる。新しいロット番号でも、登録済みの番号なら既存のロットとして比べる。番号が空の新しいロットは自動で別のロットになるため重複にしない。ロット番号の大文字・小文字の違いは同じ番号として扱う（入庫と同じ。2026-11-23 照合で修正）。新しいロットの最初の入庫日は棚卸日。足した行の数えた数は、足すときは0より大きい数が必須だが、あとの保存では0に直せる。0にした足した行は、確定しても在庫を動かさない（在庫の行も作らない。2026-11-23 照合で修正）。</li>
+      <li><strong>【同】</strong>保存のエラーの文：「この棚卸は実施中ではないため、保存できません。」（棚卸詳細へ戻す）、「この棚卸の行ではない行が送られました。」。表示の絞り込みで隠した行・削除する行の入力は送らない。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">保存（赤）</td><td>常時</td>
+          <td>
+            1つのトランザクションで：棚卸の行を <code>sharedLock()</code> で読んで状態が実施中であることを確かめる → <strong>送られてきた行のうち、値が変わった行だけ</strong>を更新する（<code>counted_quantity</code>・<code>counted_by</code>＝操作した人・<code>counted_at</code>）→ 足した行を作る（新しいロット番号ならロットを作る。<code>h_lots</code> に作成の1行）。<strong>棚卸のヘッダの <code>version</code> は上げない</strong>（数える人が複数いて、別々の棚の行を同時に保存してもぶつからないようにするため。同じ行を2人が保存したときは後の保存が勝つ）
+          </td>
+          <td>同じ画面に戻り「保存しました（入力済 n / 全 m 行）。」</td>
+        </tr>
+        <tr><td class="col-main">保存（入力エラー）</td><td>—</td><td>何も更新しない</td><td>入力値を保って行ごとに赤い文字</td></tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない（保存していない入力は失われる）</td><td>棚卸詳細</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="stocktake-review">
+    <h2>差の確認・確定</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /stocktakes/{stocktake}/review</code> → <code>stocktakes.review</code>／確定は <code>PATCH /stocktakes/{stocktake}/confirm</code> → <code>stocktakes.confirm</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/stocktakes/review.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>状態が実施中のときだけ</td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>列</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品・ロット</td><td>そのまま</td></tr>
+        <tr><td class="col-main">帳簿の数</td><td><code>book_quantity</code>（足した行は0）</td></tr>
+        <tr><td class="col-main">数えた数</td><td><code>counted_quantity</code>。未入力は赤い「未入力」</td></tr>
+        <tr><td class="col-main">差</td><td>数えた数 − 帳簿の数（符号付き。0は「—」、＋は緑、−は赤）</td></tr>
+        <tr><td class="col-main">注意</td><td>確定後の実在庫が<strong>引当残数を下回る行</strong>に、橙のバッジ「引当 n を下回ります」（総覧 S8。004a の時点では引当は0）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>画面の上に「差のある行だけ」の切り替えと、集計（全行数・差のある行数・増えた数の合計・減った数の合計）を出す。</li>
+      <li>未入力の行があるときに確定を送られたら「未入力の行が n 行あります。すべての行に数えた数を入れてから確定してください。」で差の確認へ戻す（2026-11-22 反映）。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">実数の入力に戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>実数の入力</td></tr>
+        <tr>
+          <td class="col-main">確定（青）</td><td>未入力の行が無いとき（あるときは無効にし「未入力の行が n 行あります」と添える。サーバーでも確かめる）</td>
+          <td>
+            確認「差のある {n} 行を在庫に反映して棚卸を確定します。確定すると元に戻せません。よろしいですか？」のあと、1つのトランザクションで：
+            <ol>
+              <li>棚卸の行を <code>lockForUpdate()</code> で読み、<code>version</code> と状態（実施中）を確かめる</li>
+              <li>在庫を動かすサービスの「棚卸の確定」の入口で、差が0でない行の在庫の行をロックし、<strong>今の実在庫が帳簿の数と一致する</strong>ことを確かめ（違えば不具合として巻き戻す）、差を足して、在庫の履歴（区分8 棚卸調整・数量は符号付きの差・関連元6 棚卸）を追記する。足した行は在庫の行を用意して数えた数を足す。<strong>有効在庫がマイナスになっても止めない</strong>（総覧 S8）。<strong>棚卸中の停止はこの棚卸自身には効かせない</strong></li>
+              <li>状態を 2（確定済）にし、<code>confirmed_by</code>・<code>confirmed_at</code>・<code>version</code>＋1</li>
+            </ol>
+          </td>
+          <td>棚卸詳細へ移動し「棚卸を確定しました。差のあった {n} 行を在庫に反映しました。」</td>
+        </tr>
+        <tr><td class="col-main">確定（未入力・競合）</td><td>—</td><td>何も更新しない</td><td>この画面（競合は棚卸詳細）へ戻り、理由を赤い帯で出す</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="stocktake-columns">
+    <h2>テーブルと保存するカラム</h2>
+    <h3><code>stocktakes</code>（棚卸ヘッダ）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>company_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td>会社IDはログインユーザーの会社</td></tr>
+        <tr><td class="col-main"><code>stocktake_no</code></td><td>VARCHAR(30) NOT NULL・UNIQUE(<code>company_id</code>, <code>stocktake_no</code>)</td><td>採番した番号</td></tr>
+        <tr><td class="col-main"><code>warehouse_id</code></td><td>BIGINT FK NOT NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>stocktake_date</code></td><td>DATE NOT NULL</td><td>開始した日</td></tr>
+        <tr><td class="col-main"><code>note</code></td><td>VARCHAR(500) NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>status</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>1（実施中）／2（確定済）／3（取りやめ）</td></tr>
+        <tr><td class="col-main"><code>started_by</code></td><td>FK(users) NOT NULL</td><td>開始した人（開始の日時は <code>created_at</code>）</td></tr>
+        <tr><td class="col-main"><code>confirmed_by</code> / <code>confirmed_at</code></td><td>FK NULL ／ DATETIME NULL</td><td>確定した人と日時</td></tr>
+        <tr><td class="col-main"><code>cancelled_by</code> / <code>cancelled_at</code></td><td>FK NULL ／ DATETIME NULL</td><td>取りやめた人と日時</td></tr>
+        <tr><td class="col-main"><code>version</code></td><td>INT UNSIGNED NOT NULL DEFAULT 1</td><td>楽観ロック（確定・取りやめで＋1。実数の保存では上げない）</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>「実施中の棚卸は倉庫ごとに1つ」は、開始のときに倉庫の行をロックしてから確かめることで守る（MySQL に部分ユニークインデックスが無いため、DB の制約にはしない）。</li>
+      <li>「最後に確定した棚卸」は、その倉庫で状態が確定済の棚卸のうち棚卸日が最も新しいもの（同じ日なら確定日時が新しいもの）。伝票の日付の確認（総覧 S7）がこれを使う。</li>
+    </ul>
+    <h3><code>stocktake_details</code>（棚卸表の行）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code> / <code>stocktake_id</code></td><td>BIGINT PK ／ BIGINT FK NOT NULL</td><td></td></tr>
+        <tr><td class="col-main"><code>line_no</code></td><td>INT UNSIGNED NOT NULL・UNIQUE(<code>stocktake_id</code>, <code>line_no</code>)</td><td>開始のときの並び順で1から。足した行は続きの番号</td></tr>
+        <tr><td class="col-main"><code>inventory_id</code></td><td>BIGINT FK NULL</td><td>開始のときに写した在庫の行。足した行は確定のときに用意した在庫の行を入れる</td></tr>
+        <tr><td class="col-main"><code>product_id</code> / <code>lot_id</code></td><td>BIGINT FK NOT NULL ／ BIGINT FK NULL</td><td>在庫の行（足した行は入力値）の商品・ロット</td></tr>
+        <tr><td class="col-main"><code>book_quantity</code></td><td>DECIMAL(15,2) NOT NULL</td><td>開始のときの実在庫。足した行は0</td></tr>
+        <tr><td class="col-main"><code>counted_quantity</code></td><td>DECIMAL(15,2) NULL</td><td>数えた数（未入力は NULL）</td></tr>
+        <tr><td class="col-main"><code>is_added</code></td><td>BOOLEAN NOT NULL DEFAULT false</td><td>棚卸表に無く、数えて足した行</td></tr>
+        <tr><td class="col-main"><code>counted_by</code> / <code>counted_at</code></td><td>FK(users) NULL ／ DATETIME NULL</td><td>最後に数えた数を保存した人と日時</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#stock-service">S2 在庫を動かす共通のサービス</a></td><td>ロック・業務エラー</td><td>確定</td></tr>
+        <tr><td><a target="_blank" href="design.html#transactions">S3 在庫の履歴</a></td><td>区分8 棚卸調整・関連元6</td><td>確定</td></tr>
+        <tr><td><a target="_blank" href="design.html#lots">S5 ロット</a></td><td>新しいロットの規則</td><td>行を足す</td></tr>
+        <tr><td><a target="_blank" href="design.html#documents">S7 伝票の共通の決まり</a></td><td>採番・最後に確定した棚卸と日付</td><td>開始・確定</td></tr>
+        <tr><td><a target="_blank" href="design.html#stocktake-freeze">S8 棚卸中の停止</a></td><td>開始と在庫の動きのロック・確定で引当を下回る場合</td><td>開始・確定</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 実地棚卸 画面仕様
+</footer>
+
+</body>
+</html>

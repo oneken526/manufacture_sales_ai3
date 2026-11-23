@@ -65,6 +65,7 @@ class ProductController extends Controller
         return view('products.form', [
             'product' => new Product(),
             'categoryOptions' => Product::categoryOptions(),
+            'lotSettingLocked' => false,
         ]);
     }
 
@@ -92,6 +93,8 @@ class ProductController extends Controller
         return view('products.form', [
             'product' => $product,
             'categoryOptions' => Product::categoryOptions(),
+            // 在庫の記録がある商品はロット管理を切り替えられない（UpdateProductRequest でも確かめる）。
+            'lotSettingLocked' => $product->hasInventoryRecords(),
         ]);
     }
 
@@ -107,22 +110,16 @@ class ProductController extends Controller
     {
         Gate::authorize(PermissionCode::ProductDelete->value);
 
-        // 在庫レコードが残っている商品は削除できない（review RQ-8）。
-        // 削除を許すと在庫一覧に商品名の無い行が残り、さらにその在庫レコードがあるせいで
-        // 倉庫まで削除できない状態になる。
-        // 価格と違い在庫はカスケード削除しない。数量という実体を持ち、勝手に消すと帳簿上の在庫が
-        // 失われるうえ、「在庫レコードの削除は数量が0のときのみ」というS5の制限を迂回してしまう。
+        // 伝票（見積・受注、004a の入庫・在庫調整・移動・棚卸の明細）から参照されている商品は削除できない
+        // （003 design.html S9①・004a design.html S9）。在庫の行より先に判定する（003 で決めた順番）。
+        // 在庫の行（数0の行・002 で削除された行も含む）がある商品も削除できない。004a で在庫の行は消せなくなった
+        // （004a D12）ため、どちらの場合も最終的に取るべき操作（無効化）へ同じ文で案内する。
         // 価格のカスケード削除より先に判定し、拒否した場合は価格も削除しない。
-        // 伝票から参照されている商品は削除できない（003 design.html S9①）。在庫レコードより先に判定する。
-        // 両方に該当する場合に「在庫レコードを削除してください」と案内すると、消した後でまた伝票で
-        // 拒否されるため、最終的に取るべき操作（無効化）を先に示す。文面は商品フォームの案内と揃える。
-        $referenced = $this->referencedDeletionMessage(
-            'この商品',
-            $product->documentReferences(),
-            '販売を終了する場合は削除ではなく「無効にする」を使ってください。'
-        ) ?? $this->referencedDeletionMessage('この商品', [
-            '在庫レコード' => $product->inventories(),
-        ], '先に在庫レコードを削除してください。');
+        $guidance = '販売を終了する場合は削除ではなく「無効にする」を使ってください。';
+        $referenced = $this->referencedDeletionMessage('この商品', $product->documentReferences(), $guidance)
+            ?? $this->referencedDeletionMessage('この商品', [
+                '在庫レコード' => $product->inventories()->withTrashed(),
+            ], $guidance);
 
         if ($referenced !== null) {
             return redirect()->route('products.show', $product)->with('error', $referenced);
@@ -158,6 +155,10 @@ class ProductController extends Controller
         $product->cost_price = $data['cost_price'] ?? null;
         $product->tax_category = TaxCategory::from($data['tax_category']);
         $product->is_sold_by_weight = $request->boolean('is_sold_by_weight');
+        // ロット管理しない商品は、期限の必須・間近の日数を持たない（004a design_inventory.html）。
+        $product->is_lot_managed = $request->boolean('is_lot_managed');
+        $product->expiry_required = $product->is_lot_managed && $request->boolean('expiry_required');
+        $product->expiry_warning_days = $product->is_lot_managed ? ($data['expiry_warning_days'] ?? null) : null;
         $product->category = $data['category'] ?? null;
         $product->is_active = ! $request->boolean('is_inactive');
     }

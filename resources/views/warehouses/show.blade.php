@@ -42,6 +42,10 @@
                 <p class="text-sm">{{ $warehouse->office?->name ?? '（拠点に紐づけない）' }}</p>
             </div>
             <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">倉庫の区分</p>
+                <p class="flex items-center gap-2 text-sm">{{ $warehouse->warehouse_type?->label() }} <x-warehouse-type-badge :warehouse="$warehouse" /></p>
+            </div>
+            <div>
                 <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">状態</p>
                 <p class="text-sm">{{ $warehouse->is_active ? '有効' : '無効' }}</p>
             </div>

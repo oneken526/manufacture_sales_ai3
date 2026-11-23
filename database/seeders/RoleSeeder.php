@@ -90,12 +90,11 @@ class RoleSeeder extends Seeder
             ],
             '倉庫担当' => [
                 'description' => '出荷・在庫を担当するロール',
-                // 数量の増減（入庫・出庫・引当）は004で実装するため、002時点では
-                // 在庫レコードの管理と、商品・倉庫の参照まで。
+                // 004a：入庫・在庫調整・移動・棚卸・ロットの期限の訂正（inventory.update）と、商品・倉庫の参照。
+                // 出荷・在庫引当は 004b で足す。
                 'permissions' => [
                     PermissionCode::InventoryView,
-                    PermissionCode::InventoryCreate,
-                    PermissionCode::InventoryDelete,
+                    PermissionCode::InventoryUpdate,
                     PermissionCode::ProductView,
                     PermissionCode::WarehouseView,
                     // 出荷・在庫引当は004だが、対象になる受注は003時点から参照できるようにする。

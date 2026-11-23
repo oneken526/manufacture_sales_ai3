@@ -53,6 +53,10 @@
         <div class="label">複合主キー</div>
         <p>同一ロールへの同一権限の重複付与を防ぐため、<code>role_id</code>と<code>permission_id</code>の組み合わせを複合主キーとする。</p>
       </div>
+      <div class="policy-card">
+        <div class="label">004a での在庫の権限の付け替え</div>
+        <p>004a で<code>inventory.create</code>・<code>inventory.delete</code>を消したとき、その2つを指す行はマイグレーション（<code>2026_11_16_010000_remove_inventory_create_delete_permissions</code>）で<strong>物理削除</strong>した（付与を外す。<a target="_blank" href="permissions.html">permissions</a>の行は論理削除）。マイグレーションは DB を直接更新するため、<code>h_role_permissions</code>に剥奪の行は書かない。代わりに追加した<code>inventory.update</code>は、<strong>権限の初期データ投入（PermissionSeeder）→ ロールの初期データ投入（RoleSeeder）の順に流し直して</strong>、システム管理者と倉庫担当に付ける（RoleSeeder は権限の行を探して付けるため、先に PermissionSeeder で権限の行を作っておく必要がある。システム管理者への付与も RoleSeeder が行う。2026-11-23 照合で修正）。まっさらな DB（migrate:fresh）ではシーダーの前にマイグレーションが流れるため、消す行が無く何もしない。</p>
+      </div>
     </div>
   </section>
 

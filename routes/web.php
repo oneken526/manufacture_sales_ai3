@@ -5,7 +5,13 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDeliveryAddressController;
 use App\Http\Controllers\DocumentTotalsController;
+use App\Http\Controllers\InventoryAdjustmentController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InventoryReceiptController;
+use App\Http\Controllers\InventoryTransferArrivalController;
+use App\Http\Controllers\InventoryTransferController;
+use App\Http\Controllers\LotController;
+use App\Http\Controllers\LotLookupController;
 use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderStatusController;
@@ -16,6 +22,9 @@ use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\QuotationConversionController;
 use App\Http\Controllers\QuotationStatusController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StocktakeController;
+use App\Http\Controllers\StocktakeCountController;
+use App\Http\Controllers\StocktakeReviewController;
 use App\Http\Controllers\UnitPriceController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WarehouseController;
@@ -50,10 +59,48 @@ Route::middleware('auth')->group(function () {
     // 1件ずつ削除する入口は持たない。
     Route::resource('prices', PriceController::class)->except(['destroy'])->middlewareFor('index', RememberListQuery::class);
 
-    // 在庫の数量を動かすのは004の担当のため、002では編集・更新アクションを持たない。
+    // 004a 在庫管理。在庫の行は在庫を動かす処理が自動で作り、消さない（004a D12）。
+    // 002 の在庫レコードの作成・削除（create / store / destroy）はやめた。数は入庫・在庫調整・移動・棚卸で動く。
     Route::resource('inventories', InventoryController::class)
-        ->only(['index', 'create', 'store', 'show', 'destroy'])
+        ->only(['index', 'show'])
         ->middlewareFor('index', RememberListQuery::class);
+    // 入庫の明細で入力したロット番号が登録済みかを調べる取得口（画面内の案内だけ。lots/{lot} より先に定義する）。
+    Route::get('lots/lookup', LotLookupController::class)->name('lots.lookup');
+    // ロットは入庫（と棚卸）で作られるため、作成・削除の入口を持たない。期限の訂正だけ（004a design_inventory.html）。
+    Route::resource('lots', LotController::class)
+        ->only(['index', 'show', 'edit', 'update'])
+        ->middlewareFor('index', RememberListQuery::class);
+    // 入庫。登録したら直さない伝票のため編集・削除を持たない。取り消しは状態で表す（004a design.html S7）。
+    Route::resource('inventory-receipts', InventoryReceiptController::class)
+        ->only(['index', 'create', 'store', 'show'])
+        ->middlewareFor('index', RememberListQuery::class);
+    Route::patch('inventory-receipts/{inventory_receipt}/cancel', [InventoryReceiptController::class, 'cancel'])
+        ->name('inventory-receipts.cancel');
+    // 在庫調整。入庫と同じく登録したら直さない伝票（004a design_adjustment.html）。
+    Route::resource('inventory-adjustments', InventoryAdjustmentController::class)
+        ->only(['index', 'create', 'store', 'show'])
+        ->middlewareFor('index', RememberListQuery::class);
+    Route::patch('inventory-adjustments/{inventory_adjustment}/cancel', [InventoryAdjustmentController::class, 'cancel'])
+        ->name('inventory-adjustments.cancel');
+    // 倉庫間移動。出庫（登録）→ 着荷確定の2段階。移動中のうちだけ取り消せる（004a design_transfer.html）。
+    Route::resource('inventory-transfers', InventoryTransferController::class)
+        ->only(['index', 'create', 'store', 'show'])
+        ->middlewareFor('index', RememberListQuery::class);
+    Route::patch('inventory-transfers/{inventory_transfer}/cancel', [InventoryTransferController::class, 'cancel'])
+        ->name('inventory-transfers.cancel');
+    Route::get('inventory-transfers/{inventory_transfer}/arrival', [InventoryTransferArrivalController::class, 'edit'])
+        ->name('inventory-transfers.arrival');
+    Route::patch('inventory-transfers/{inventory_transfer}/arrival', [InventoryTransferArrivalController::class, 'update'])
+        ->name('inventory-transfers.arrival.update');
+    // 実地棚卸。開始 → 実数の入力 → 差の確認 → 確定・取りやめ（004a design_stocktake.html）。
+    Route::resource('stocktakes', StocktakeController::class)
+        ->only(['index', 'create', 'store', 'show'])
+        ->middlewareFor('index', RememberListQuery::class);
+    Route::patch('stocktakes/{stocktake}/cancel', [StocktakeController::class, 'cancel'])->name('stocktakes.cancel');
+    Route::get('stocktakes/{stocktake}/count', [StocktakeCountController::class, 'edit'])->name('stocktakes.count');
+    Route::put('stocktakes/{stocktake}/count', [StocktakeCountController::class, 'update'])->name('stocktakes.count.update');
+    Route::get('stocktakes/{stocktake}/review', [StocktakeReviewController::class, 'show'])->name('stocktakes.review');
+    Route::patch('stocktakes/{stocktake}/confirm', [StocktakeReviewController::class, 'confirm'])->name('stocktakes.confirm');
 
     // 納品先は得意先配下のネストしたリソース。customer_delivery_addressesはcompany_id列を
     // 持たないため、scoped()（スコープ付きルートモデルバインディング）で必ず親の得意先を経由して

@@ -1,0 +1,256 @@
+## 参照spec
+- specファイル: `docs/spec/004a_inventory_management/changes/001_20261116/001_2_spec_004a_inventory_management.md`
+- **正本（設計書6ファイル）**: 仕様の詳細はspecに無く、以下にある。各フェーズの実装前に該当箇所を読むこと。
+  - `docs/spec/004a_inventory_management/design.html`（総覧：共通ルールS2〜S12・横断注意・引き継ぎメモ・付録の決定記録D1〜D14）
+  - `docs/spec/004a_inventory_management/design_inventory.html`（在庫一覧・在庫詳細・ロット・商品マスタと倉庫マスタに足す項目）
+  - `docs/spec/004a_inventory_management/design_receipt.html`（入庫）
+  - `docs/spec/004a_inventory_management/design_adjustment.html`（在庫調整）
+  - `docs/spec/004a_inventory_management/design_transfer.html`（倉庫間移動）
+  - `docs/spec/004a_inventory_management/design_stocktake.html`（実地棚卸）
+- 関連issues: なし（specの「不明点 / 確認事項」に生成列の確認が1件だけある。フェーズ1の注意点に反映）
+
+## 実装方針
+- 今回の実装方針: **在庫の数を動かす共通のサービスを最初に作り、4つの伝票はすべてそのサービスを通す**。001〜003 が確立した実装パターン（会社スコープ・認可の位置・1項目ずつ明示代入・業務エラーはリダイレクト＋`with('error')`・数値コードはバックエナム）と、003 の伝票の仕組み（`HasDocumentNumber`・`HasOptimisticLock`・`RowErrors`・検索パネルの部品・`RememberListQuery`）をそのまま使う。
+- フェーズ分割方針: design.html「実装計画への引き継ぎメモ」の8フェーズ案を基本にする。基盤（1）→ 在庫・ロットの画面と権限・マスタの項目（2）→ 入庫と開発データの直し（3）→ 在庫調整（4）→ 移動（5）→ 棚卸（6）→ 既存コードへの波及（7）→ 仕様書同期（8）。
+  - 引き継ぎメモの案から2点だけ動かした。①**開発データの直しをフェーズ3へ前倒し**した（期限の確認用ロットを入庫のサービスで入れるため入庫が要る。4〜6 の確認を、引当残数が0の正しいデータで行えるようにするため）。②**002 の Dusk テストのうち、在庫レコードの作成・削除を前提にしたものはフェーズ2で直す**（その画面を消すフェーズで直さないと、2〜6 のあいだ赤いテストが残るため）。参照制限の文言が変わる a11・a15 はフェーズ7で直す。
+- **設計書にはクラス名・メソッド名を書かない**（003 と同じ。カラム名・テーブル名・ルート・権限コード・画面ファイルのパスは設計書にある）。クラス名・メソッド名は本coding_planが決める。実装で名前を変えた場合は、報告に書き、フェーズ8でこの計画の記述を実装に合わせる。
+- **マイグレーションはフェーズ1でまとめて作る**。サービスの「棚卸中の確認」が `stocktakes` を、「最後に確定した棚卸」の確認が同じテーブルを使うため、4伝票のテーブルを先に揃える。伝票のモデル・画面は各フェーズで作る。
+
+## フェーズ1
+- 重要フェーズ: 4伝票と 004b のすべてが依存する。悲観ロック・履歴・一意の制約は後からの作り直しコストが大きく、誤ると在庫の数が実物とずれる。
+- 対象:
+  - マイグレーション（新規）：`products` / `h_products` の3列、`warehouses` / `h_warehouses` の `warehouse_type`、`lots` / `h_lots`、`inventories` の `lot_id`・生成列 `lot_key`・UNIQUE の付け替え、`inventory_transactions` の `reversal_of_id`、`inventory_receipts` / `_details`、`inventory_adjustments` / `_details`、`inventory_transfers` / `_details`、`stocktakes` / `stocktake_details`
+  - `app/Enums/InventoryTransactionType.php`（既存。値 5〜9 を追加）、`app/Enums/InventoryReferenceType.php`（既存。3 のラベル変更・値 4〜7 を追加）
+  - `app/Enums/WarehouseType.php`・`InventoryDocumentStatus.php`（入庫・在庫調整で共用）・`InventoryTransferStatus.php`・`StocktakeStatus.php`・`AdjustmentReason.php`・`ReceiptType.php`・`LotExpiryStatus.php`（新規）
+  - `app/Models/Lot.php`・`app/Models/LotHistory.php`（新規）、`app/Models/Stocktake.php`（新規。このフェーズはサービスが使う範囲だけ）
+  - `app/Models/Inventory.php`・`InventoryTransaction.php`・`Product.php`・`Warehouse.php`（既存。列・キャスト・リレーションの追加）
+  - `app/Services/Inventory/StockMovementService.php`・`StockLine.php`（新規）、`app/Exceptions/StockOperationException.php`（新規）
+  - `tests/Feature/Inventory/StockMovementServiceTest.php`（新規）
+- 変更:
+  - **マイグレーション**：design.html S4・S5・S6・S12 と、各画面仕様の「テーブルと保存するカラム」のとおり。`inventories` は既存の UNIQUE(`product_id`, `warehouse_id`) を外し、`lot_key` を `storedAs('IFNULL(lot_id, 0)')` で足して UNIQUE(`product_id`, `warehouse_id`, `lot_key`) にする。`inventory_transactions.reversal_of_id` は自分自身への FK（NULL 可）。4伝票のヘッダは `deleted_at` を持たない。
+  - **バックエナム**：すべて `int` のバックエナムで、002 の規約どおり `label()` / `options()` / `values()` を持つ。`AdjustmentReason` は値 1〜6・9 と、`allowsIncrease(): bool`（数え直し・その他のみ true）・`requiresNote(): bool`（その他のみ true）を持つ。移動差異で使う「破損・紛失」を返す `shortageReasons(): array` も持たせる。`InventoryTransactionType` には「どちらの数を動かすか」を返す `affectsAllocated(): bool`（3・4 のみ true）を持たせる。
+  - **ロット**：`Lot` は `BelongsToCompany`・`HasHistoryLog`（`h_lots`）を使う。`expiryStatus(?CarbonInterface $today = null): LotExpiryStatus` を1か所だけに置き、間近の日数は商品の `expiry_warning_days`（空なら30）を使う（design.html S5「期限の状態」）。一覧の絞り込み用に、同じ判定をクエリで表すスコープ（`scopeExpiryStatus`）も `Lot` に置き、判定の境界（今日・今日＋日数）を同じ所から取る。
+  - **在庫を動かす共通のサービス**：`StockMovementService` に入口を分けて作る：`receive()`（入庫）・`adjust()`（在庫調整）・`transferOut()`（移動の出庫）・`transferIn()`（移動の着荷）・`applyStocktake()`（棚卸の確定）・`reverse()`（取り消し：渡した関連元の履歴の行ごとに逆向きの行を追記する）。各入口は `StockLine`（倉庫・商品・ロット・符号付きの数）の配列と関連元を受け取り、中の共通処理で design.html S2 の6段（倉庫の共有ロックと棚卸中の確認 → 在庫の行の用意と復活 → IDの昇順の `lockForUpdate()` → ロック後の値で有効在庫の確認 → 更新 → 履歴の追記）を行う。`applyStocktake()` だけは有効在庫の確認と棚卸中の確認をしない。発生日時は「伝票の日付＋現在の時刻」を呼び出し側から渡す（design.html S3）。
+  - **在庫の行の用意**：「商品×倉庫×ロット」で `withTrashed()` を含めて探し、削除済みなら `restore()`、無ければ作る。作るときに UNIQUE の重複（SQLSTATE 23000）になったら、作らずに読み直して既存の行を使う（design.html S4）。002 の `InventoryController::store` の復活の処理はこのサービスへ移す（コントローラー側の作成はフェーズ2で消す）。
+  - **業務エラー**：`StockOperationException` に「何が足りないか」を持たせ、メッセージは design.html S2・S8 の文面にする（在庫不足・棚卸中）。
+  - **最後に確定した棚卸**：`Stocktake::latestConfirmedFor(Warehouse $warehouse): ?Stocktake` を置く（design_stocktake.html「テーブルと保存するカラム」の注記）。日付の決まり・取り消しの決まり（design.html S7）はフェーズ3以降の FormRequest・コントローラーがこれを使う。
+  - **`Inventory::availableQuantity`** を BCMath の `bcsub` に直す。
+  - **Feature テスト**：①入庫・調整の増減と履歴の符号 ②在庫不足で全体が巻き戻る（伝票側の保存も含めて残らない）③棚卸中の倉庫で止まる ④削除済みの行が生き返る ⑤ロット無しの行が同じ商品×倉庫に2行できない（DB の制約で弾かれる）⑥取り消しの行が `reversal_of_id` を持ち元の行が変わらない ⑦2つの在庫の行を逆の順で渡しても同じ順（IDの昇順）でロックする。同時実行そのものは単一プロセスのテストで再現しにくいため、⑦はロックを取る順番の確認で代える。
+- 依存: なし（003 の `HasDocumentNumber`・`HasOptimisticLock`・`HasHistoryLog` に乗る）
+- 注意点:
+  - **最初に、生成列を含む UNIQUE がマイグレーションで作れることを確かめる**（specの確認事項）。作れなかった場合は代わりの形を決めず、レビュータブへ相談する。
+  - 数の列を書いてよいのはこのサービスだけ（design.html S2）。モデルにセッターやアクセサで数を書き換える口を作らない。
+  - サービスは自分でトランザクションを開かず、コミットもしない。呼び出し側のトランザクションの中で呼ばれたことを `DB::transactionLevel() > 0` で確かめ、外で呼ばれたら `LogicException` にする（開き忘れを早く見つけるため）。
+  - 004b が引当・引当解除・出庫・返品入庫の入口を足す前提で、入口ごとの区分・関連元の決め方を1か所の表（`match`）にまとめる。
+  - 既存の開発データ（引当残数が入っている在庫）は、このフェーズでは触らない（フェーズ3で直す）。
+  - 数を `float` に通さない。
+- 完了条件:
+  - マイグレーションが `migrate` で通り、既存の在庫の行が `lot_id` 空のまま読める。
+  - Feature テスト①〜⑦が通る。
+- 確認観点:
+  - `php artisan migrate:fresh --seed` でも通ること（シーダーはまだ直さないため、在庫の数は今のまま入る）。
+  - 既存の 002 の在庫一覧・在庫詳細が、列が増えても表示できること。
+
+## フェーズ2
+- 重要フェーズ: 002 の完成済みの画面（在庫・商品・倉庫）と権限を作り直し、002 の Dusk テストにも手を入れる。
+- 対象:
+  - `app/Http/Controllers/InventoryController.php`・`resources/views/inventories/index.blade.php`・`show.blade.php`（作り直し）、`resources/views/inventories/form.blade.php`・`app/Http/Requests/Inventory/StoreInventoryRequest.php`（削除）
+  - `app/Http/Controllers/LotController.php`・`app/Http/Requests/Lot/UpdateLotRequest.php`・`resources/views/lots/index.blade.php`・`show.blade.php`・`form.blade.php`（新規）
+  - `resources/views/products/form.blade.php`・`show.blade.php`・`index.blade.php`、`app/Http/Requests/Product/*`、`ProductController.php`（ロット管理の3列）
+  - `resources/views/warehouses/form.blade.php`・`show.blade.php`・`index.blade.php`、`app/Http/Requests/Warehouse/*`、`WarehouseController.php`（区分）
+  - `app/Enums/PermissionCode.php`・`database/seeders/RoleSeeder.php`・`app/Support/SideMenu.php`、権限の行を消すマイグレーション（新規）
+  - `routes/web.php`
+  - `tests/Browser/MasterDataTest.php`（在庫レコードの作成・削除を前提にした a4・a8・a12・a14・b4、引当残数を前提にした a13）
+- 変更:
+  - **在庫一覧・在庫詳細**：design_inventory.html のとおり。ルートの `inventories` を `only(['index','show'])` にする。一覧の「移動中（入荷待ち）」は、表示している行の分だけを1回の集計で取る（この時点では移動のデータが無いので常に「—」）。詳細の履歴は全件を20件ずつページ送りにし、関連伝票を番号のリンクで出す。関連元の伝票の番号とURLを引く処理は、`InventoryReferenceType` から伝票のモデル・ルート名を引く形で1か所に置く（伝票のモデルが無い間は「ラベル（ID: n）」の表示に落ちる）。
+  - **ロットの画面**：一覧・詳細・期限の訂正（design_inventory.html）。訂正の保存は `lots` の2列を更新し、`HasHistoryLog` で `h_lots` に記録する。
+  - **商品マスタ・倉庫マスタ**：design_inventory.html「商品マスタ・倉庫マスタに足す項目」のとおり。「在庫の記録があると切り替えられない」は FormRequest で、`inventories` を `withTrashed()` で数えて判定する（design.html S5・S6）。編集画面では、切り替えられないときにチェックボックス・ラジオを無効にして理由を添える。
+  - **権限**：`PermissionCode` に `InventoryUpdate`（`inventory.update`）を足し、`InventoryCreate` / `InventoryDelete` を消す。`description()`・`resourceGroups()['inventory']`（編集の権限と表示名）を直す。2つの権限の `permissions` の行と、それを指す `role_permissions` の行を消すマイグレーションを作る（`down()` は行を作り直す）。`RoleSeeder` の倉庫担当を `inventory.view` / `inventory.update` にする（design.html S11）。
+  - **サイドメニュー**：「在庫管理」グループを「販売管理」の後に足し、在庫一覧・ロットを並べる（入庫・在庫調整・倉庫間移動・棚卸は各フェーズで足す）。「マスタ管理」から「在庫」を外す。
+  - **002 の Dusk テスト**：在庫レコードの作成・削除・復活を確かめていたテスト（a4・a8・a12・a14・b4）を、「作成・削除の手段が無い」「在庫の行を消さない」「権限一覧に `inventory.update` が出る」などの今の作りに合わせて書き直す。a12（在庫を消してから商品を削除できる）は、在庫の行を消せなくなったため、在庫の行がある商品は削除できない確認に変える。a13 はフェーズ3でデータが変わるため、フェーズ3で直す。
+- 依存: フェーズ1
+- 注意点:
+  - 倉庫・商品の**伝票からの**参照制限と誘導の文の変更（design.html S9）はフェーズ7で行う。このフェーズでは削除の判定に触らない（在庫レコードの削除の画面が無くなるだけ）。
+  - 権限を消すマイグレーションの前後で、`permissions`・`role_permissions` の件数を報告する。
+  - ロットの訂正の競合は「後の保存が勝つ」（design_inventory.html）。`version` を持たせない。
+  - 一覧の検索は 003 の部品で組む。「在庫0を表示しない」の初期 ON は、`RememberListQuery` が覚えた条件が無いときだけ効かせる（チェックを外して検索した状態を区別するため、空の hidden を送る。design_inventory.html）。
+- 完了条件:
+  - 在庫一覧・在庫詳細・ロット一覧・ロット詳細・期限の訂正が開け、倉庫担当で在庫レコードの作成・削除の手段がどこにも出ない。
+  - 商品・倉庫の入力フォームでロット管理・区分を保存でき、在庫の記録がある商品・倉庫では切り替えが拒否される。
+- 確認観点:
+  - 002 の商品・倉庫の CRUD が今までどおり動く（B群）。
+  - 営業担当が在庫一覧を見られ、入庫などの操作ボタンが出ない（`inventory.update` が無いため）。
+  - ロール編集画面の在庫のグループに `inventory.update` が出て、消した2つの権限が出ない。
+
+## フェーズ3
+- 対象:
+  - `app/Models/InventoryReceipt.php`・`InventoryReceiptDetail.php`、`app/Http/Controllers/InventoryReceiptController.php`、`app/Http/Requests/InventoryReceipt/StoreInventoryReceiptRequest.php`・`CancelInventoryReceiptRequest.php`、`resources/views/inventory-receipts/index.blade.php`・`show.blade.php`・`create.blade.php`（新規）
+  - `app/Http/Controllers/LotLookupController.php`（新規。`GET /lots/lookup`）
+  - **在庫伝票用の明細入力**：`resources/views/components/stock-detail-rows.blade.php`・`resources/views/partials/stock-form-script.blade.php`（新規。Alpine の `stockDocumentForm`）、初期行の組み立ては `app/Support/StockDocumentForm.php`（新規）
+  - `app/Services/Inventory/LotResolver.php`（新規。入庫・棚卸で、ロット番号からロットを決める・自動で振る）
+  - `app/Http/Requests/Concerns/ValidatesStockDetails.php`（新規。入庫・調整・移動の明細の共通の検証）
+  - `app/Support/SideMenu.php`・`routes/web.php`
+  - 開発データ：1回だけ実行するスクリプト（スクラッチパッドに置く）、`database/seeders/DevSampleDataSeeder.php`、`tests/Browser/MasterDataTest.php` の a13
+- 変更:
+  - **入庫**：design_receipt.html のとおり。登録は `saveWithDocumentNumber()` を一番外のトランザクションにし、`$afterSave` の中でロットの決定 → 明細の保存 → `StockMovementService::receive()` を呼ぶ。取り消しは `version` を確かめてから `StockMovementService::reverse()` を呼び、状態を取消済にする（同じトランザクション）。
+  - **ロットの決定（`LotResolver`）**：番号が空なら `{入庫日YYYYMMDD}-{連番3桁}` を商品ごと・入庫日ごとに振る（その日のその商品の既存の自動番号の最大＋1。重複したら UNIQUE で弾かれ、採番と同じく全体のやり直しで救う）。番号があれば同じ商品の登録済みのロットを使い、期限・製造日が食い違えば入力エラーにする（design.html S5）。
+  - **在庫伝票用の明細入力**：商品は `x-combobox`、ロット管理する商品の行だけロットの欄を有効にする（無効の入力は送らない）。列の違い（入庫：ロット番号の入力と期限／調整：既存ロットの選択と増減／移動：既存ロットの選択）は設定で切り替える。行の追加・削除・ドラッグは 003 の `documentForm` と同じ作り（`@alpinejs/sort`）。販売明細の部品は使わない（design.html S1）。
+  - **明細の共通の検証（`ValidatesStockDetails`）**：1〜100行・同じ商品とロットの重複・数の規則（0より大きい、量り売りでない商品は整数）・商品とロットのIDが自社のもの／選んだ商品のロットであること（design.html S7・横断注意）。入庫だけの規則（ロット番号の書式・期限の必須）は入庫の FormRequest に置く。
+  - **伝票の日付の決まり**：入庫日は今日以前・その倉庫の `Stocktake::latestConfirmedFor()` の棚卸日以降。取り消しは「最後に確定した棚卸の開始（`created_at`）より前に登録した伝票は不可」（design.html S7）。この2つの判定は4伝票で使うため、FormRequest とコントローラーから呼べる形で1か所に置く（`app/Services/Inventory/StocktakeCutoff.php`）。
+  - **サイドメニュー**に入庫を足す。
+  - **開発データの直し**（design.html S12）：スクリプトで ①引当残数を0にし、履歴に引当解除（符号 −）を追記する ②P0007・P0008・P0011 をロット管理・期限必須にし、P0007 の大阪倉庫の在庫の行に、ロット「SAMPLE-0001」（期限は実行日の180日後）を作って `lot_id` を入れる ③WH0004「本社不良品倉庫」（本社の拠点・区分 不良品）を足す ④P0008 を本社倉庫に、期限切れ・期限間近・期限内の3ロットで `receive()` を通して入庫する。前後の値を報告する。**シーダーも同じ状態になるよう直す**（引当残数を入れない、在庫は `receive()` を通して作る）。
+  - **a13** を、引当残数が0になったデータに合わせて直す（有効在庫のマイナスの表示は、確認用のデータを別に作らない限り出ないため、0.00 の表示の確認だけ残す）。
+- 依存: フェーズ1・2
+- 注意点:
+  - スクリプトはリポジトリに入れない。DB を変える操作は自動の安全確認で止まることがあり、そのときはユーザーに承認してもらう（メモリ review-impl-tab-workflow）。
+  - ②で P0007 の在庫の行に `lot_id` を入れるのは、「在庫の記録がある商品はロット管理を切り替えられない」（フェーズ2の検証）を通さない、スクリプトだけの直し方。画面からはできないことを報告に明記する。
+  - 自動のロット番号の連番は、同時に同じ商品を同じ日に入庫すると重なりうる。UNIQUE(`product_id`, `lot_no`) で弾き、入庫の登録全体を1回だけやり直す（003 の採番と同じ考え方）。
+  - 在庫伝票用の明細入力は、フェーズ4・5で列を足して共用する。入庫だけに閉じた作りにしない。
+- 完了条件:
+  - 入庫を登録すると在庫一覧・在庫詳細・ロット一覧に反映され、取り消すと数が戻り、履歴に取消の印が出る。
+  - 開発データの直しの前後の値が報告され、`migrate:fresh --seed` でも同じ状態になる。
+- 確認観点:
+  - 同じロット番号の再入荷で数が足され、期限が食い違うと入力エラーになる。番号を空にすると自動で振られる。
+  - 不良品の倉庫が入庫の倉庫の選択肢に出ない。
+  - 入力エラーで戻ったとき、明細の行（ロットの欄の有効・無効を含む）が保たれ、行ごとに赤い文字が出る。ブラウザの吹き出しで送信が止まらない。
+
+## フェーズ4
+- 対象:
+  - `app/Models/InventoryAdjustment.php`・`InventoryAdjustmentDetail.php`、`app/Http/Controllers/InventoryAdjustmentController.php`、`app/Http/Requests/InventoryAdjustment/*`、`resources/views/inventory-adjustments/index.blade.php`・`show.blade.php`・`create.blade.php`（新規）
+  - 在庫伝票用の明細入力（増減の列を足す）、`app/Support/SideMenu.php`・`routes/web.php`
+- 変更:
+  - **在庫調整**：design_adjustment.html のとおり。登録は入庫と同じ形で `StockMovementService::adjust()` を呼ぶ（明細の `quantity` は符号付き）。理由ごとの増減の可否・「その他」の備考の必須は `AdjustmentReason` の判定を FormRequest で使う。在庫詳細からの `?inventory_id=` で倉庫と1行目を入れておく。
+  - **取り消し**：移動差異の調整（`inventory_transfer_id` あり）は取り消せない。
+  - **伝票を作る処理を1か所に置く**：移動の着荷確定（フェーズ5）が移動差異の調整を作るため、「ヘッダ・明細を保存して `adjust()` を呼ぶ」処理を `app/Services/Inventory/AdjustmentRecorder.php` に置き、コントローラーと着荷確定の両方から呼ぶ（採番の呼び方は呼び出し側で変える：画面からは `saveWithDocumentNumber()`、着荷確定からは外側のトランザクションの内側で採番する）。
+  - **サイドメニュー**に在庫調整を足す。
+- 依存: フェーズ3（明細入力・明細の共通の検証・`StocktakeCutoff`）
+- 注意点:
+  - 減らせる数は有効在庫まで（サービスがロック後の値で確かめる。画面の「現在の数」は参考）。
+  - 移動差異は理由の選択肢に出さない（理由は破損・紛失を使い、`inventory_transfer_id` で見分ける）。
+- 完了条件:
+  - 在庫調整を登録・取り消しでき、在庫一覧・詳細・履歴に反映される。
+- 確認観点:
+  - 「減だけ」の理由で増を選べない。「その他」で備考が空だと入力エラー。
+  - 有効在庫を超えて減らすと「在庫が足りません」で何も登録されない。
+
+## フェーズ5
+- 重要フェーズ: 2つの倉庫をまたぐ数の動きと、着荷確定の中での在庫調整の採番がある。
+- 対象:
+  - `app/Models/InventoryTransfer.php`・`InventoryTransferDetail.php`、`app/Http/Controllers/InventoryTransferController.php`・`InventoryTransferArrivalController.php`、`app/Http/Requests/InventoryTransfer/*`、`resources/views/inventory-transfers/index.blade.php`・`show.blade.php`・`create.blade.php`・`arrival.blade.php`（新規）
+  - `app/Http/Controllers/InventoryController.php`・`LotController.php`（移動中の数の集計を実データで動かす）、`app/Support/SideMenu.php`・`routes/web.php`
+- 変更:
+  - **出庫**：design_transfer.html のとおり。`StockMovementService::transferOut()` で移動元を減らし、移動先の在庫の行を数0で用意する（サービスに「行だけ用意する」処理を足す）。
+  - **着荷確定**：1つのトランザクションで、`version` と状態の確認 → 明細の着いた数・差の理由の保存 → `transferIn()` で移動先へ**出した数**を足す → 差のある行があれば、差の理由ごとに `AdjustmentRecorder` で在庫調整（移動差異）を作る → 状態を着荷済に（design_transfer.html「移動の流れ」・着荷確定）。在庫調整の採番が重複したら全体を巻き戻し、再操作を案内する（同注記）。
+  - **取り消し**：移動中だけ。`reverse()` で移動元へ戻す。
+  - **移動中の数**：在庫一覧・在庫詳細・ロットの画面の「移動中（入荷待ち）」を、移動中の移動の明細の合計で出す（フェーズ2で用意した集計を実データで動かす）。
+  - **倉庫の無効化の拒否**に「移動中の移動がある」を足す（design.html S9。棚卸中はフェーズ6で足す）。
+  - **サイドメニュー**に倉庫間移動を足す。
+- 依存: フェーズ4（`AdjustmentRecorder`）
+- 注意点:
+  - 着荷確定の明細の送信名は移動明細のID。この移動の明細のIDだけを `Rule::in` で受け付ける（design_transfer.html）。
+  - 移動元が棚卸中なら出庫・取り消し、移動先が棚卸中なら着荷確定が止まる（サービスの確認で一律に止まる。フェーズ6で確かめる）。
+- 完了条件:
+  - 出庫 → 着荷確定（差あり・差なし）・取り消しが通り、移動中の数が在庫一覧に出て、着荷確定で消える。
+- 確認観点:
+  - 差ありの着荷確定で、移動先の履歴が「移動入庫 ＋出した数」「在庫調整 −差」の2行になり、在庫調整の詳細から元の移動へたどれる。
+  - 移動元と移動先に同じ倉庫を選ぶと入力エラー。
+
+## フェーズ6
+- 重要フェーズ: 倉庫単位で在庫の動きを止める仕組みと、数をまとめて書き換える確定がある。
+- 対象:
+  - `app/Models/Stocktake.php`（フェーズ1の続き）・`StocktakeDetail.php`、`app/Http/Controllers/StocktakeController.php`・`StocktakeCountController.php`・`StocktakeReviewController.php`、`app/Http/Requests/Stocktake/*`、`resources/views/stocktakes/index.blade.php`・`create.blade.php`・`show.blade.php`・`count.blade.php`・`review.blade.php`（新規）
+  - `resources/views/inventories/show.blade.php`（棚卸中の帯）、`WarehouseController.php`（棚卸中の無効化拒否）、`app/Support/SideMenu.php`・`routes/web.php`
+- 変更:
+  - **開始**：design_stocktake.html のとおり。`saveWithDocumentNumber()` の中で、倉庫の行を `lockForUpdate()` で読み、実施中の棚卸が無いことを確かめてから、実在庫が0でない在庫の行を棚卸表へ写す。
+  - **実数の入力**：値が変わった行だけを更新し、ヘッダの `version` を上げない。棚卸の行は `sharedLock()` で読んで実施中を確かめる。足した行（新しいロットは `LotResolver` で作る）・足した行の削除。表示の絞り込み（商品・未入力だけ）は表示だけで、保存は表示している行だけを送る。
+  - **差の確認・確定**：未入力の行があれば確定できない。確定は棚卸の行を `lockForUpdate()` で読み、`version` と状態を確かめ、`StockMovementService::applyStocktake()` で差を反映する（今の実在庫と帳簿の数が一致しなければ不具合として巻き戻す）。引当残数を下回る行の警告を出す。
+  - **取りやめ**。
+  - **棚卸中の表示と拒否**：在庫詳細の帯、倉庫の無効化の拒否に「実施中の棚卸がある」を足す。
+  - **サイドメニュー**に棚卸を足す（在庫管理のグループがこれで揃う）。
+- 依存: フェーズ5（入庫・調整・移動がそろってから、棚卸中に止まることを確かめる）
+- 注意点:
+  - 入力の画面・実施中の詳細に帳簿の数を出さない（design.html D9）。HTML の hidden にも入れない。
+  - 確定のときはサービスの棚卸中の確認をこの棚卸自身に効かせない（`applyStocktake()` は確認をしない入口。フェーズ1）。
+  - 開始の確認の文と、開始画面の赤い注意書き（design_stocktake.html）。
+- 完了条件:
+  - 開始 → 実数の入力（途中保存・行の追加）→ 差の確認 → 確定・取りやめが通り、確定で在庫と履歴に差が反映される。
+  - 棚卸中の倉庫で、入庫・調整の登録と取り消し、移動の出庫（移動元）・着荷確定（移動先）・取り消し（移動元）が「棚卸中」で止まる。
+- 確認観点:
+  - 棚卸を確定した倉庫で、棚卸日より前の日付の伝票が登録できず、棚卸を開始する前に登録した伝票が取り消せない（`StocktakeCutoff`）。棚卸を確定した日の同じ日付では登録できる。
+  - 2人が別々の行を同時に保存しても競合にならない。
+
+## フェーズ7
+- 対象:
+  - `app/Models/Warehouse.php`（`ReferencedByDocuments` を使う）・`Product.php`（`documentReferences()` の追加）
+  - `app/Http/Controllers/WarehouseController.php`・`ProductController.php`（削除の判定と誘導の文）、`app/Http/Requests/Warehouse/UpdateWarehouseRequest.php`・`Product/UpdateProductRequest.php`（コード変更の制限）
+  - `tests/Browser/MasterDataTest.php`（a11・a15）、004a の Dusk テスト（新規。A群・B群）
+- 変更:
+  - **マスタの参照制限**：design.html S9 のとおり。倉庫は4伝票（移動は移動元・移動先の両方）、商品は4伝票の明細から参照されていれば削除を拒否し、在庫の行を数える部分も含めて誘導の文を「無効にする」へそろえる。参照されていれば倉庫コード・商品コードを変えられない。003 の `ReferencedByDocuments` と `RejectsDeletionWhenReferenced` を使い、個別の判定を書かない。
+  - **002 の Dusk テスト a11・a15** を、変わった文言と判定に合わせて直す。
+  - **004a の Dusk テスト**：A群（入庫・調整・移動・棚卸・ロット・在庫一覧の流れ）と B群（002 の商品・倉庫マスタ、003 の見積・受注が在庫の変更で壊れていないこと）を分けて作る。
+- 依存: フェーズ6
+- 注意点:
+  - 商品は伝票（見積・受注）の参照と 004a の明細の参照の両方がありうる。003 で決めた「伝票側（無効化の案内）を先に出す」順番（003 design.html S9①）を保つ。在庫の行の誘導の文も同じ「無効にする」になったので、メッセージが重複しないか確かめる。
+  - 004a の Dusk テストのテストケース一覧（_7_dusk_testcase_）はレビュータブが作る（メモリ review-impl-tab-workflow）。実装タブはテストコードの作成と実行を担う。
+- 完了条件:
+  - 伝票から参照されている倉庫・商品の削除が拒否され、「無効にする」へ案内される。参照時にコードを変えると入力エラーになる。
+- 確認観点:
+  - `php artisan test` と `php artisan dusk` の全件が通る（003 までの56件を含む）。
+
+## フェーズ8（仕様書同期フェーズ）
+- 対象:
+  - 正本：`docs/spec/004a_inventory_management/design.html`（S1〜S12・横断注意・引き継ぎメモ・付録）と機能別5ファイルのうち、実装で細部が変わった節
+  - `docs/db/`：`index.html`・`inventories.html`・`inventory_transactions.html`・`products.html`・`warehouses.html`、新しいテーブルのページ（`lots`・`h_lots`・`inventory_receipts`・`inventory_receipt_details`・`inventory_adjustments`・`inventory_adjustment_details`・`inventory_transfers`・`inventory_transfer_details`・`stocktakes`・`stocktake_details`）
+  - `docs/spec/000_common_design_base/design.html` S6、`docs/spec/002_master_data/design.html`（在庫の S1・Q8）
+  - 本coding_plan（実装で変えたクラス名・メソッド名）
+- 変更:
+  - design.html S12「列・テーブルの追加・変更」「記述の修正」を各ページへ反映する（spec S10）。新しいテーブルのページは、既存の `docs/db/*.html` と同じ体裁（カラム一覧・関連テーブル・業務ルール・注意点）で作る。
+  - 実装で決めた細部（計画に足した細部として報告されたもの）を、正本の該当節に書き戻す。クラス名・メソッド名は正本に書かない（003 と同じ）。
+- 依存: フェーズ1〜7
+- 注意点:
+  - 正本は移動・複製せず、本文だけ更新する。記法は正本の既存の書き方にそろえる。
+  - ロードマップ・申し送りのフォルダ・`docs/spec/index.html` は 2026-11-16 にレビュータブが実施済み（design.html S12 の「実施済み」）。触らない。
+  - 000・002 の設計書と食い違う箇所は、004a が上位である旨を明記する（000 S6 の変更履歴の対象・002 の在庫レコードの手動作成）。
+  - 学習ガイド（learning_guide*.html）とテストケースはレビュータブが直す（メモリ review-impl-tab-workflow）。
+
+## 実装の結果（2026-11-22 仕様書同期で追記）
+実装で足した・変えたクラス名とメソッド名、フェーズをまたいで動かしたもの、実装中に見つけて直した不具合を残す。正本（設計書）にはクラス名を書かないため、ここにまとめる。
+
+- **フェーズ1**
+  - 入口ごとの決まりの表は、エナム `App\Services\Inventory\StockMovementKind` に置いた（区分・関連元・向き・棚卸中に止めるか・有効在庫を確かめるか）。004b はここに足す。
+  - `StockMovementService::occurredAtOn()`（伝票の日付＋今の時刻）を足した。
+  - `HasDocumentNumber::generateDocumentNumber()` は、SoftDeletes を使わないモデルでは `withTrashed()` を使わずに最大値を求める形にした。
+  - 新しいエナムの `options()` / `values()` はトレイト `App\Enums\Concerns\HasOptions` にまとめた。
+  - 開発環境の DB は MariaDB 12。生成列 `lot_key` は MariaDB では STORED、Feature テストの SQLite だけ VIRTUAL（既存の表に STORED の生成列を足せないため）。
+- **フェーズ2**
+  - 在庫・ロットの画面の共用：`App\Services\Inventory\InTransitStock`（移動中の数）、`App\Support\InventoryReferenceLinks`（関連伝票の番号とURL）、`InventoryReferenceType::documentModel()` / `documentRouteName()`、部品 `inventory-transactions-table`・`lot-expiry-badge`・`warehouse-type-badge`、`Decimal::formatStock()`。
+  - 権限を消すマイグレーション（`2026_11_16_010000_remove_inventory_create_delete_permissions.php`）は、`permissions` を論理削除・`role_permissions` を物理削除にした（変更の履歴が外部キーで指しているため）。
+  - `Inventory::isEmpty()` は使う所が無くなったため消した。
+- **フェーズ3**
+  - 登録・取り消しの手順はコントローラーではなく `App\Services\Inventory\InventoryReceiptRecorder` に置いた（フェーズ4・5・6の Recorder と同じ形）。
+  - `StockMovementService::prepareRows()`（行だけ用意する入口）を、計画のフェーズ5から前倒しで足した（シーダーで在庫0の行を作るため）。
+  - `StockOperationException::registrationConflict()`、`HasOptimisticLock::CONFLICT_MESSAGE` を足した。在庫伝票の明細入力は `stock-detail-rows`・`stock-form-script`（`stockDocumentForm`）・`App\Support\StockDocumentForm`。
+- **フェーズ4**
+  - `AdjustmentRecorder` の入口は `register()`（画面から）と `registerWithinTransaction()`（着荷確定から。外側のトランザクションの内側で採番）の2つ。
+  - 移動のモデル（`InventoryTransfer`・`InventoryTransferDetail`）は、在庫調整の一覧・詳細が元の移動を引くため、フェーズ5から前倒しで作った。
+  - `ValidatesStockDetails::validateSelectedLots()` / `selectedLotKey()`、`StockDocumentForm` の `ADJUSTMENT_FIELDS`・`lotOptions()`・`stockSnapshot()` を足した。現在の数の参考のため、自社の在庫の行の数を画面へ渡している。**件数が増えたら、問い合わせの取得口に替える**（フェーズ4のレビューの指示）。
+- **フェーズ5**：`InventoryTransferRecorder`、`InventoryTransferArrivalController`、`StockDocumentForm::TRANSFER_FIELDS`、`Warehouse::hasTransfersInTransit()`。
+- **フェーズ6**：`StocktakeRecorder`、`StocktakeCountController`・`StocktakeReviewController`。確定と取りやめの FormRequest は `ChangeStocktakeStatusRequest` の1つにまとめた（`version` だけを受け取る）。新しいロットの規則は `App\Http\Requests\Concerns\ValidatesNewLotInput` に切り出し、入庫と棚卸の「行を足す」で共用した。
+- **フェーズ7**
+  - 削除の拒否の文は、共通部品 `RejectsDeletionWhenReferenced::referencedDeletionMessage()` で件数が0の種類を除く形に直した（002・003 の会社・拠点・倉庫・得意先・商品の5画面の文にも効く。レビューの指摘）。
+  - 004a の Dusk：`tests/Browser/InventoryManagementTest.php`（A-1〜A-23）・`InventoryManagementRegressionTest.php`（B-1〜B-3）・`tests/Browser/Concerns/InventoryVerificationData.php`。
+  - **003 の Dusk（7件）を足した**（2026-11-22 ユーザー判断。003 には Dusk のテストコードが無かった）：`tests/Browser/QuotationOrderTest.php`（a1・a2・a12・a18・a25・a26）・`QuotationOrderRegressionTest.php`（b10）・`tests/Browser/Concerns/QuotationOrderVerificationData.php`。コンボボックス・日付・直接の送信の補助は `tests/Browser/Concerns/OperatesFormControls.php` に切り出して 004a と共用した。
+  - **既存コードの共通化**（2026-11-22 ユーザー判断）：003 までのエナム6個（DetailType・LostReason・OrderStatus・QuotationStatus・RoundingMethod・TaxCategory）を `HasOptions` に置き換えた（ClosingDay は作りが違うので対象外）。003 の競合の文4か所を `Quotation::CONFLICT_MESSAGE` / `Order::CONFLICT_MESSAGE` にした。明細の並べ替えは `resources/views/partials/sortable-rows-script.blade.php`（`moveSortedRow`）にまとめ、`documentForm` と `stockDocumentForm` から呼ぶ。
+  - **ブラウザの吹き出しの直し**（決まりから外れていた箇所。メモリ fix-rule-deviations-without-asking）：商品フォームの標準単価・仕入単価と得意先フォームの与信限度額を `step="any"` にし、サーバー側に「小数2桁まで」を足した。ログイン・パスワード再設定の依頼・パスワード再設定の3画面の `required`・`type="email"` をやめた。
+  - **開発 DB のダミーの履歴の関連元を NULL にした**（2026-11-22 ユーザー判断。16行。design.html S3・S12）。
+  - 結果：`php artisan test` 47件・`php artisan dusk` 89件（001・002 の56件＋004a の26件＋003 の7件）がすべて通過。
+- **フェーズ8の照合で見つけて直した不具合**（2026-11-23。実装タブがコードとテストを直した）
+  - 棚卸の実数の入力で「未入力の行だけ」をオンにすると、1文字目を打った時点で行が隠れて保存できなかった。未入力かどうかを、開いた時点の保存済みの値で決める形に直した（`StocktakeCountController` の行に `isCounted`、`count.blade.php` の `isVisible()`）。
+  - ロット番号の大文字・小文字だけが違う2行が入力チェックを通り、在庫を動かす処理で例外になるおそれがあった（DB の照合順序が大文字・小文字を区別しないため同じロットに決まる）。入庫と棚卸で足した行の重複の確認で、小文字にそろえて比べる形に直した。
+  - 棚卸の開始の確認の文の倉庫名を、押した時点で選ばれている倉庫から読む形に直した。
+  - 003 の Dusk の A-1・A-2・A-12 は、保存と金額の試算（`POST /document-totals`）が同じセッションを書き合うと完了の文が出ないことがある（アプリは直さない。ユーザー判断）ため、試算が終わるのを待ってから保存する補助（`QuotationOrderTest::saveDocument`）を足した。
+  - 結果：`php artisan test` 49件（2件追加）・`php artisan dusk` 89件がすべて通過。
+- **実装中に見つけて直した不具合（注意点として残す）**
+  - FormRequest の `validated()` は規則の項目の順に明細の行を組み立てるため、行の順が送った順とずれた。保存の前に、送ったときの位置（キー）の順に並べ直す（フェーズ4で発見・フェーズ3の入庫も直した）。
+  - トレイトの定数はトレイト名から直接読めない（`HasOptimisticLock::CONFLICT_MESSAGE` は Error になる）。モデルのクラス名から読む（フェーズ5で発見）。
+- **気づいた点（報告だけ）**：Dusk の `QuotationOrderVerificationData` の見積・受注の用意は、`CheckPattern\QuotationOrderPatternSeeder` の private メソッドと同じ作り。手で使うシーダーを今後も使い続けるなら、共通の部品にまとめる。

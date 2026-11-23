@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
 use App\Support\Decimal;
 use InvalidArgumentException;
 
@@ -14,6 +15,8 @@ use InvalidArgumentException;
  */
 enum RoundingMethod: int
 {
+    use HasOptions;
+
     case Round = 1;
     case Floor = 2;
     case Ceil = 3;
@@ -25,32 +28,6 @@ enum RoundingMethod: int
             self::Floor => '切り捨て',
             self::Ceil => '切り上げ',
         };
-    }
-
-    /**
-     * セレクトボックス用の選択肢。
-     *
-     * @return array<int, string>
-     */
-    public static function options(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $case) {
-            $options[$case->value] = $case->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * バリデーションで許容する値の一覧。
-     *
-     * @return array<int, int>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 
     /**

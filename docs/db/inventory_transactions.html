@@ -10,11 +10,12 @@
 
 <header>
   <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
-  <p class="eyebrow">&gt;_ DB Design ／ 002 マスタ管理</p>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
   <h1>inventory_transactions（在庫入出庫履歴）</h1>
   <p class="desc">
-    在庫（inventories）の入庫・出庫・引当・引当解除といった変動履歴を記録するテーブル。
+    在庫（inventories）の入庫・出庫・引当・在庫調整・移動・棚卸といった変動履歴を、符号付きの増減で記録する追記専用のテーブル。
     在庫推移レポート（010）は現在値ではなくこの履歴から再現される。
+    テーブルは 002 マスタ管理で作成し、004a 在庫管理で区分・関連元の値と取り消しの列を足して担当を 004a に移した。
   </p>
 </header>
 
@@ -29,11 +30,12 @@
       <tbody>
         <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>履歴ID</td></tr>
         <tr><td class="col-name">inventory_id</td><td>在庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>対象在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
-        <tr><td class="col-name">transaction_type</td><td>区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（1:入庫 / 2:出庫 / 3:引当 / 4:引当解除）</td></tr>
-        <tr><td class="col-name">quantity</td><td>数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>数量</td></tr>
-        <tr><td class="col-name">reference_type</td><td>関連元区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>関連元区分（1:受注(order) / 2:出荷(shipment) / 3:棚卸調整(adjustment)）</td></tr>
-        <tr><td class="col-name">reference_id</td><td>関連元ID</td><td class="col-type">BIGINT</td><td></td><td>関連元ID</td></tr>
-        <tr><td class="col-name">occurred_at</td><td>発生日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>発生日時</td></tr>
+        <tr><td class="col-name">transaction_type</td><td>区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>区分（1:入庫 / 2:出庫 / 3:引当 / 4:引当解除 / 5:在庫調整 / 6:移動出庫 / 7:移動入庫 / 8:棚卸調整 / 9:返品入庫）。2〜4・9 は 004b（出荷・引当・返品）が書く。値と意味は変えない</td></tr>
+        <tr><td class="col-name">quantity</td><td>数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td><strong>符号付き</strong>の増減（増＝＋、減＝−）。区分から向きが決まるものも符号を付けて保存する</td></tr>
+        <tr><td class="col-name">reference_type</td><td>関連元区分</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>関連元区分（1:受注 / 2:出荷 / 3:在庫調整 / 4:入庫 / 5:移動 / 6:棚卸 / 7:返品）。3 は 002 では「棚卸調整」だったが、004a で在庫調整の伝票を指す意味にした（棚卸は 6）。1・2・7 は 004b が使う</td></tr>
+        <tr><td class="col-name">reference_id</td><td>関連元ID</td><td class="col-type">BIGINT</td><td></td><td>関連元の伝票のID（<a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>・<a target="_blank" href="inventory_receipts.html">inventory_receipts</a>・<a target="_blank" href="inventory_transfers.html">inventory_transfers</a>・<a target="_blank" href="stocktakes.html">stocktakes</a> など。<code>reference_type</code>で決まる）</td></tr>
+        <tr><td class="col-name">reversal_of_id</td><td>取消元履歴ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>取り消しの行が、取り消した元の履歴の行を指す（自分自身＝<a target="_blank" href="inventory_transactions.html">inventory_transactions</a>への外部キー）。取り消しの行以外は NULL。004a で追加</td></tr>
+        <tr><td class="col-name">occurred_at</td><td>発生日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>業務の日時。伝票の日付＋登録した時刻（着荷確定は着荷日＋確定した時刻）。取り消し・棚卸の確定は、その操作の日時</td></tr>
         <tr><td class="col-name">created_at</td><td>作成日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成日時</td></tr>
       </tbody>
     </table>
@@ -43,6 +45,8 @@
     <h2>関連テーブル</h2>
     <ul class="rules">
       <li><a target="_blank" href="inventories.html">inventories</a>：対象在庫（多対1）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：取り消した元の履歴（自己参照、多対1、NULL可）</li>
+      <li><a target="_blank" href="inventory_receipts.html">inventory_receipts</a>・<a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>・<a target="_blank" href="inventory_transfers.html">inventory_transfers</a>・<a target="_blank" href="stocktakes.html">stocktakes</a>：関連元の伝票（<code>reference_type</code>／<code>reference_id</code>による参照。外部キーではない）</li>
     </ul>
   </section>
 
@@ -55,11 +59,23 @@
       </div>
       <div class="policy-card">
         <div class="label">関連元の追跡</div>
-        <p><code>reference_type</code>と<code>reference_id</code>により、どの伝票（受注・出荷・棚卸調整等）に起因する在庫変動かを追跡できるようにする。</p>
+        <p><code>reference_type</code>と<code>reference_id</code>により、どの伝票に起因する在庫変動かを追跡する。誰の操作かは履歴に持たせず、関連元の伝票の登録者・確定者でたどる。</p>
       </div>
       <div class="policy-card">
-        <div class="label">追記のみ（イミュータブル）</div>
-        <p>履歴は追記のみとし、既存レコードの更新・削除は行わない。訂正が必要な場合は逆仕訳（相殺レコード）を追加する。</p>
+        <div class="label">符号付きの数量</div>
+        <p>数量を足し上げるとその時点の数が再現できる。実在庫は区分1・2・5〜9の合計、引当残数は区分3・4の合計（出荷確定で引当残数も減らす表し方は 004b で決める）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">追記のみ・取り消しは逆向きの行</div>
+        <p>履歴は追記のみとし、既存レコードの更新・削除は行わない。入庫・在庫調整・移動を取り消すときは、元の行ごとに<strong>同じ区分・同じ関連元で符号を逆にした行</strong>を追記し、<code>reversal_of_id</code>に元の行のIDを入れる。取り消し専用の区分は作らず、元の行は書き換えない。在庫詳細では取り消しの行と取り消された行に「取消」の印を付ける。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">発生日時と並び</div>
+        <p><code>occurred_at</code>は業務の日付で集計できるよう、伝票の日付＋登録した時刻を入れる。同じ日時の行の並びは<code>id</code>の順とする。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">書いてよいのはサービスだけ</div>
+        <p>行を書くのは在庫を動かす共通のサービス（StockMovementService）だけで、在庫の行の数の更新と同じトランザクションで書く。<code>company_id</code>を持たないため、必ず在庫の行（<a target="_blank" href="inventories.html">inventories</a>）を経由して取得する。</p>
       </div>
     </div>
   </section>

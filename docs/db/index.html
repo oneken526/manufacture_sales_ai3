@@ -12,7 +12,7 @@
   <p class="eyebrow">&gt;_ DB Design</p>
   <h1>DB設計書 テーブル一覧</h1>
   <p class="desc">
-    販売管理アプリの全36テーブルを機能グループ別に一覧化したもの。
+    販売管理アプリの全45テーブルを機能グループ別に一覧化したもの。
     各テーブル名をクリックするとカラム定義・関連テーブル・業務ルールを記載した詳細ページに遷移する。
     company_id（会社ID）は原則として全テーブルに付与し、office_id（拠点ID）は該当するテーブルにのみ付与する。
     機能グループごとの仕様書は <a target="_blank" href="../spec/index.html">docs/spec/index.html</a> を参照。
@@ -42,7 +42,7 @@
         <tr><td><a class="row-link" target="_blank" href="user_roles.html">user_roles</a></td><td class="topics">ユーザー×ロール 中間テーブル</td></tr>
 
         <tr>
-          <td class="num" rowspan="9">002<span class="slug">マスタ管理</span></td>
+          <td class="num" rowspan="7">002<span class="slug">マスタ管理</span></td>
           <td><a class="row-link" target="_blank" href="companies.html">companies</a></td>
           <td class="topics">会社マスタ</td>
         </tr>
@@ -51,8 +51,6 @@
         <tr><td><a class="row-link" target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a></td><td class="topics">得意先の納品先</td></tr>
         <tr><td><a class="row-link" target="_blank" href="products.html">products</a></td><td class="topics">商品マスタ</td></tr>
         <tr><td><a class="row-link" target="_blank" href="warehouses.html">warehouses</a></td><td class="topics">倉庫マスタ</td></tr>
-        <tr><td><a class="row-link" target="_blank" href="inventories.html">inventories</a></td><td class="topics">在庫（商品×倉庫）</td></tr>
-        <tr><td><a class="row-link" target="_blank" href="inventory_transactions.html">inventory_transactions</a></td><td class="topics">在庫入出庫履歴</td></tr>
         <tr><td><a class="row-link" target="_blank" href="prices.html">prices</a></td><td class="topics">価格マスタ</td></tr>
 
         <tr>
@@ -66,7 +64,23 @@
         <tr><td><a class="row-link" target="_blank" href="order_status_histories.html">order_status_histories</a></td><td class="topics">受注ステータス変更履歴</td></tr>
 
         <tr>
-          <td class="num" rowspan="3">004<span class="slug">出荷・在庫引当</span></td>
+          <td class="num" rowspan="11">004a<span class="slug">在庫管理</span></td>
+          <td><a class="row-link" target="_blank" href="inventories.html">inventories</a></td>
+          <td class="topics">在庫（商品×倉庫×ロット）。002 で作成し、004a でロットの列を追加</td>
+        </tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_transactions.html">inventory_transactions</a></td><td class="topics">在庫入出庫履歴（符号付きの増減・取り消しは逆向きの行）。002 で作成</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="lots.html">lots</a></td><td class="topics">ロット（変更履歴 h_lots を含む）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_receipts.html">inventory_receipts</a></td><td class="topics">入庫ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_receipt_details.html">inventory_receipt_details</a></td><td class="topics">入庫明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_adjustments.html">inventory_adjustments</a></td><td class="topics">在庫調整ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_adjustment_details.html">inventory_adjustment_details</a></td><td class="topics">在庫調整明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_transfers.html">inventory_transfers</a></td><td class="topics">倉庫間移動ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_transfer_details.html">inventory_transfer_details</a></td><td class="topics">倉庫間移動明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="stocktakes.html">stocktakes</a></td><td class="topics">実地棚卸ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="stocktake_details.html">stocktake_details</a></td><td class="topics">棚卸表の行</td></tr>
+
+        <tr>
+          <td class="num" rowspan="3">004b<span class="slug">出荷・在庫引当</span></td>
           <td><a class="row-link" target="_blank" href="shipments.html">shipments</a></td>
           <td class="topics">出荷ヘッダ</td>
         </tr>
@@ -120,7 +134,7 @@
     </table>
 
     <div class="note-box">
-      全36テーブル。詳細な機能グループの定義は <code>.work/roadmap.html</code> の機能グループ一覧と対応する。
+      全45テーブル（変更履歴テーブル h_xxx は各ページ内に定義するため数に含めない）。詳細な機能グループの定義は <code>.work/roadmap.html</code> の機能グループ一覧と対応する。
     </div>
   </section>
 

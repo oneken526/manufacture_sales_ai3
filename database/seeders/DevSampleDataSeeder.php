@@ -2,14 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Enums\InventoryReferenceType;
-use App\Enums\InventoryTransactionType;
+use App\Enums\ReceiptType;
 use App\Enums\RoundingMethod;
 use App\Enums\TaxCategory;
+use App\Enums\WarehouseType;
 use App\Models\Customer;
 use App\Models\CustomerDeliveryAddress;
 use App\Models\Inventory;
-use App\Models\InventoryTransaction;
 use App\Models\Office;
 use App\Models\Price;
 use App\Models\Product;
@@ -17,8 +16,14 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\Warehouse;
+use App\Services\Inventory\InventoryReceiptRecorder;
+use App\Services\Inventory\StockLine;
+use App\Services\Inventory\StockMovementService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -40,6 +45,9 @@ use Illuminate\Support\Facades\Hash;
  */
 class DevSampleDataSeeder extends Seeder
 {
+    /** ロット管理・賞味期限必須にする商品（004a design.html S12。飲料）。 */
+    private const LOT_MANAGED_PRODUCTS = ['P0007', 'P0008', 'P0011'];
+
     private int $companyId;
 
     public function run(): void
@@ -65,6 +73,7 @@ class DevSampleDataSeeder extends Seeder
 
     /**
      * 拠点・倉庫。OrganizationSeederが作る本社・本社倉庫に加えて、2拠点目を用意する。
+     * 004a：本社の拠点に不良品の倉庫を1つ足す（004a design.html S12）。
      */
     private function seedOrganizations(): void
     {
@@ -72,6 +81,7 @@ class DevSampleDataSeeder extends Seeder
 
         $this->upsertWarehouse('WH0002', '大阪倉庫', $office);
         $this->upsertWarehouse('WH0003', '外部委託倉庫', null);
+        $this->upsertWarehouse('WH0004', '本社不良品倉庫', Office::where('code', 'OF0001')->first(), WarehouseType::Defective);
     }
 
     /**
@@ -184,6 +194,9 @@ class DevSampleDataSeeder extends Seeder
             $product->cost_price = $cost;
             $product->tax_category = $taxCategory;
             $product->is_sold_by_weight = $isSoldByWeight;
+            // 004a：飲料3商品はロット管理・賞味期限必須（004a design.html S12）。
+            $product->is_lot_managed = in_array($code, self::LOT_MANAGED_PRODUCTS, true);
+            $product->expiry_required = in_array($code, self::LOT_MANAGED_PRODUCTS, true);
             $product->category = $category;
             $product->is_active = $isActive;
             $product->save();
@@ -293,89 +306,86 @@ class DevSampleDataSeeder extends Seeder
     }
 
     /**
-     * 在庫と入出庫履歴。
+     * 在庫（004a design.html S12。004a で直した開発データと同じ状態にする）。
      *
-     * 002の画面からは在庫レコードを数量0で作ることしかできず（数量を動かすのは004の担当）、
-     * それでは在庫一覧・在庫詳細の表示を確認できないため、004が作るはずのデータを
-     * 画面確認用にここで直接投入する。
+     * 在庫の数は入庫のサービス（InventoryReceiptRecorder → StockMovementService）を通して作る。数の列を直接書かず、
+     * 引当残数も入れない（引当は 004b）。在庫の行が1つでもあれば何もしない（再実行しても増えないように）。
      *
-     *   - 通常の在庫（実在庫あり・一部引当済み）
-     *   - 引当で有効在庫が0になっている在庫
-     *   - 数量0の在庫（削除できる状態）
-     *   - 引当が実在庫を超えて有効在庫がマイナスの在庫（異常系の表示確認）
+     *   - 開始時点の在庫：2026-08-01 の入庫（本社倉庫・大阪倉庫の2件）。ミネラルウォーターはロット SAMPLE-0001（期限は投入日の180日後）
+     *   - 在庫0の行：クリアファイル（本社倉庫）。行だけを用意する（在庫一覧の「在庫0を表示しない」の確認用）
+     *   - 期限の表示の確認用：コーヒー豆を本社倉庫に、期限切れ・期限間近・期限内の3ロットで入庫（日付は投入日から数える）
+     *
+     * 入庫の日付は Carbon::setTestNow で過去へずらし、番号が日付順になるよう古い順に作る。
      *
      * @param  array<string, Product>  $products
      */
     private function seedInventories(array $products): void
     {
-        $warehouses = Warehouse::whereIn('code', ['WH0001', 'WH0002'])->get()->keyBy('code');
+        if (Inventory::query()->exists()) {
+            return;
+        }
 
-        $definitions = [
-            // 倉庫コード, 商品コード, 実在庫数, 引当残数
-            ['WH0001', 'P0001', 500, 120],
-            ['WH0001', 'P0003', 80, 80],
-            ['WH0001', 'P0004', 0, 0],
-            ['WH0001', 'P0005', 12, 15],
-            ['WH0001', 'P0010', 45, 5],
-            ['WH0002', 'P0001', 200, 0],
-            ['WH0002', 'P0007', 300, 24],
+        $warehouses = Warehouse::whereIn('code', ['WH0001', 'WH0002'])->get()->keyBy('code');
+        $today = CarbonImmutable::today();
+        $recorder = app(InventoryReceiptRecorder::class);
+        $userId = (int) Auth::id();
+
+        $receipts = [
+            // 入庫日, 倉庫コード, 区分, 備考, 明細（商品コード, 数, ロット番号, 製造日, 賞味期限）
+            ['2026-08-01', 'WH0001', ReceiptType::Other, '開始時点の在庫', [
+                ['P0001', '500', null, null, null],
+                ['P0003', '80', null, null, null],
+                ['P0005', '12', null, null, null],
+                ['P0010', '45', null, null, null],
+            ]],
+            ['2026-08-01', 'WH0002', ReceiptType::Other, '開始時点の在庫', [
+                ['P0001', '200', null, null, null],
+                ['P0007', '300', 'SAMPLE-0001', null, $today->addDays(180)->format('Y-m-d')],
+            ]],
+            ...array_map(fn (array $lot) => [
+                $lot[1]->format('Y-m-d'), 'WH0001', ReceiptType::Purchase, '仕入先：東海珈琲商事',
+                [['P0008', $lot[4], $lot[0], $lot[2]->format('Y-m-d'), $lot[3]->format('Y-m-d')]],
+            ], [
+                // ロット番号, 入庫日, 製造日, 賞味期限, 数
+                ['CB-A101', $today->subDays(100), $today->subDays(130), $today->subDays(10), '6'],   // 期限切れ
+                ['CB-A102', $today->subDays(60), $today->subDays(90), $today->addDays(10), '10'],    // 期限間近
+                ['CB-A103', $today->subDays(5), $today->subDays(20), $today->addDays(200), '20'],    // 期限内
+            ]),
         ];
 
-        foreach ($definitions as [$warehouseCode, $productCode, $actual, $allocated]) {
+        foreach ($receipts as [$date, $warehouseCode, $type, $note, $details]) {
             $warehouse = $warehouses[$warehouseCode] ?? null;
 
             if ($warehouse === null) {
                 continue;
             }
 
-            $productId = $products[$productCode]->getKey();
+            Carbon::setTestNow(CarbonImmutable::parse($date)->setTime(10, 0));
+            CarbonImmutable::setTestNow(CarbonImmutable::parse($date)->setTime(10, 0));
 
-            $inventory = Inventory::where('product_id', $productId)
-                ->where('warehouse_id', $warehouse->getKey())
-                ->first() ?? new Inventory();
-
-            $inventory->company_id = $this->companyId;
-            $inventory->product_id = $productId;
-            $inventory->warehouse_id = $warehouse->getKey();
-            $inventory->actual_quantity = $actual;
-            $inventory->allocated_quantity = $allocated;
-            $inventory->save();
-
-            $this->seedTransactionsFor($inventory, $actual, $allocated);
-        }
-    }
-
-    /**
-     * 在庫の入出庫履歴。既に履歴があるレコードには追加しない（再実行しても増えないように）。
-     */
-    private function seedTransactionsFor(Inventory $inventory, float $actual, float $allocated): void
-    {
-        if ($actual === 0.0 && $allocated === 0.0) {
-            return;
+            $recorder->register([
+                'receipt_date' => $date,
+                'warehouse_id' => $warehouse->getKey(),
+                'receipt_type' => $type->value,
+                'note' => $note,
+                'details' => array_map(fn (array $detail) => [
+                    'product_id' => $products[$detail[0]]->getKey(),
+                    'quantity' => $detail[1],
+                    'lot_no' => $detail[2],
+                    'manufactured_date' => $detail[3],
+                    'expiry_date' => $detail[4],
+                ], $details),
+            ], $this->companyId, $userId);
         }
 
-        if ($inventory->transactions()->exists()) {
-            return;
-        }
+        Carbon::setTestNow();
+        CarbonImmutable::setTestNow();
 
-        $rows = [
-            // 区分, 数量, 関連元区分, 発生日時
-            [InventoryTransactionType::Receipt, $actual, InventoryReferenceType::Adjustment, '2026-08-01 09:00:00'],
-        ];
-
-        if ($allocated > 0) {
-            $rows[] = [InventoryTransactionType::Allocate, $allocated, InventoryReferenceType::Order, '2026-09-05 14:30:00'];
-        }
-
-        foreach ($rows as [$type, $quantity, $referenceType, $occurredAt]) {
-            $transaction = new InventoryTransaction();
-            $transaction->inventory_id = $inventory->getKey();
-            $transaction->transaction_type = $type;
-            $transaction->quantity = $quantity;
-            $transaction->reference_type = $referenceType;
-            $transaction->reference_id = 1;
-            $transaction->occurred_at = $occurredAt;
-            $transaction->save();
+        // 在庫0の行（数を動かさず、行だけを用意する）。
+        if (isset($warehouses['WH0001'])) {
+            DB::transaction(fn () => app(StockMovementService::class)->prepareRows([
+                StockLine::increase($warehouses['WH0001']->getKey(), $products['P0004']->getKey(), null, '1'),
+            ]));
         }
     }
 
@@ -431,7 +441,7 @@ class DevSampleDataSeeder extends Seeder
         return $office;
     }
 
-    private function upsertWarehouse(string $code, string $name, ?Office $office): Warehouse
+    private function upsertWarehouse(string $code, string $name, ?Office $office, WarehouseType $type = WarehouseType::Normal): Warehouse
     {
         $warehouse = Warehouse::where('code', $code)->first() ?? new Warehouse();
 
@@ -439,6 +449,7 @@ class DevSampleDataSeeder extends Seeder
         $warehouse->office_id = $office?->getKey();
         $warehouse->code = $code;
         $warehouse->name = $name;
+        $warehouse->warehouse_type = $type;
         $warehouse->is_active = true;
         $warehouse->save();
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\RejectsDeletionWhenReferenced;
 use App\Enums\PermissionCode;
+use App\Enums\WarehouseType;
 use App\Http\Requests\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Warehouse\UpdateWarehouseRequest;
 use App\Models\Office;
@@ -38,6 +39,10 @@ class WarehouseController extends Controller
             $query->where('office_id', $request->query('office_id'));
         }
 
+        if ($request->filled('warehouse_type')) {
+            $query->where('warehouse_type', $request->query('warehouse_type'));
+        }
+
         $query->activeStatus($request->query('status'));
 
         $warehouses = $query->orderBy('code')->paginate(20)->withQueryString();
@@ -60,6 +65,7 @@ class WarehouseController extends Controller
         return view('warehouses.form', [
             'warehouse' => new Warehouse(),
             'offices' => Office::selectable()->orderBy('code')->get(),
+            'typeLocked' => false,
         ]);
     }
 
@@ -72,6 +78,7 @@ class WarehouseController extends Controller
         $warehouse->name = $data['name'];
         $warehouse->company_id = Auth::user()->company_id;
         $warehouse->office_id = $data['office_id'] ?? null;
+        $warehouse->warehouse_type = WarehouseType::from((int) $data['warehouse_type']);
         $warehouse->is_active = ! $request->boolean('is_inactive');
         $warehouse->save();
 
@@ -92,6 +99,8 @@ class WarehouseController extends Controller
         return view('warehouses.form', [
             'warehouse' => $warehouse,
             'offices' => Office::selectable($warehouse->office_id)->orderBy('code')->get(),
+            // 在庫の記録がある倉庫は区分を変えられない（UpdateWarehouseRequest でも確かめる）。
+            'typeLocked' => $warehouse->hasInventoryRecords(),
         ]);
     }
 
@@ -106,9 +115,18 @@ class WarehouseController extends Controller
                 ->withInput();
         }
 
+        // 移動中の移動（移動元・移動先）がある倉庫・実施中の棚卸がある倉庫も無効にできない（004a design.html S9）。
+        if ($request->boolean('is_inactive') && $warehouse->is_active
+            && ($warehouse->hasTransfersInTransit() || $warehouse->inProgressStocktake() !== null)) {
+            return redirect()->route('warehouses.edit', $warehouse)
+                ->with('error', 'この倉庫には移動中の在庫（または実施中の棚卸）があるため無効にできません。')
+                ->withInput();
+        }
+
         $warehouse->code = $data['code'];
         $warehouse->name = $data['name'];
         $warehouse->office_id = $data['office_id'] ?? null;
+        $warehouse->warehouse_type = WarehouseType::from((int) $data['warehouse_type']);
         $warehouse->is_active = ! $request->boolean('is_inactive');
         $warehouse->save();
 
@@ -119,10 +137,14 @@ class WarehouseController extends Controller
     {
         Gate::authorize(PermissionCode::WarehouseDelete->value);
 
-        // 在庫レコードが残っている倉庫は削除できない（参照先が失われるため）。
-        $referenced = $this->referencedDeletionMessage('この倉庫', [
-            '在庫レコード' => $warehouse->inventories(),
-        ], '先に在庫レコードを削除してください。');
+        // 伝票（入庫・在庫調整・移動・棚卸）から参照されている倉庫は削除できない（004a design.html S9）。
+        // 在庫の行（数0の行・002 で削除された行も含む）がある倉庫も削除できない。004a で在庫の行は消せなくなった
+        // （004a D12）ため、どちらの場合も「無効にする」へ同じ文で案内する。伝票の参照を先に判定する（商品と同じ順）。
+        $guidance = '使わなくなった倉庫は削除ではなく「無効にする」を使ってください。';
+        $referenced = $this->referencedDeletionMessage('この倉庫', $warehouse->documentReferences(), $guidance)
+            ?? $this->referencedDeletionMessage('この倉庫', [
+                '在庫レコード' => $warehouse->inventories()->withTrashed(),
+            ], $guidance);
 
         if ($referenced !== null) {
             return redirect()->route('warehouses.show', $warehouse)->with('error', $referenced);

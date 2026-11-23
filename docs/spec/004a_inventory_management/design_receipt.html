@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004a 入庫 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004a inventory_management ／ 入庫</p>
+  <h1>入庫 画面仕様</h1>
+  <p class="desc">
+    外の仕入システムで買った商品が届いたとき、このアプリの在庫に入れる<strong>入庫の伝票</strong>について定める。
+    入庫は<strong>登録した時点で在庫が増える1段階</strong>の伝票で（総覧 D6）、登録したあとは直さない。間違えたら取り消して登録し直す。
+    ロット管理する商品は、ここでロット番号・賞味期限を付ける。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#receipt-index">入庫一覧</a> — 条件で絞り込んで入庫を探す</li>
+      <li><a href="#receipt-show">入庫詳細</a> — 内容の確認と、取り消し</li>
+      <li><a href="#receipt-form">入庫の登録</a> — 届いた商品を在庫に入れる</li>
+      <li><a href="#receipt-columns">テーブルと保存するカラム</a></li>
+    </ul>
+  </section>
+
+  <section id="receipt-index">
+    <h2>入庫一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-receipts</code> → <code>inventory-receipts.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-receipts/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社の入庫</td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">入庫番号</td><td><code>receipt_no</code></td><td><code>inventory_receipts.receipt_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">入庫日</td><td><code>receipt_date_from</code> / <code>_to</code></td><td><code>inventory_receipts.receipt_date</code></td><td>日付範囲</td><td>空</td><td>片側だけの入力でも成立する</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>inventory_receipts.warehouse_id</code></td><td>選択（無効・不良品の倉庫も含む）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">区分</td><td><code>receipt_type</code></td><td><code>inventory_receipts.receipt_type</code></td><td>選択（仕入入庫／その他）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td><code>inventory_receipt_details.product_id</code></td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>その商品の明細を1行以上持つ入庫</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>inventory_receipts.status</code></td><td>チェックボックス（複数）</td><td><strong>登録済にチェック</strong>（取消済を除く）</td><td>選んだ値のどれかに一致</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">入庫番号</td><td><code>receipt_no</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">入庫日</td><td><code>receipt_date</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouses.name</code></td><td>名称</td></tr>
+        <tr><td class="col-main">区分</td><td><code>receipt_type</code></td><td>仕入入庫／その他</td></tr>
+        <tr><td class="col-main">明細</td><td><code>inventory_receipt_details</code></td><td>1行目の商品名と「ほか n 件」</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status</code></td><td>バッジ（登録済＝teal、取消済＝muted）</td></tr>
+        <tr><td class="col-main">登録者</td><td><code>users.name</code>（<code>created_by</code>）</td><td>氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：入庫日の降順 → ID の降順。1ページ20件。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">＋ 入庫を登録（オレンジ）</td><td><code>inventory.update</code> を持つとき</td><td>画面遷移のみ</td><td>入庫の登録</td></tr>
+        <tr><td class="col-main">検索／クリア／ページ送り／詳細</td><td>常時</td><td>データの更新は無い</td><td>003 の一覧と同じ</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="receipt-show">
+    <h2>入庫詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-receipts/{receipt}</code> → <code>inventory-receipts.show</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-receipts/show.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>入庫番号・入庫日・倉庫・区分・備考・状態のバッジ・登録者と登録日時。取消済なら取り消した人と日時</td></tr>
+        <tr><td class="col-main">明細</td><td>行番号・商品（コード・名称）・ロット番号（ロット詳細へのリンク）・賞味期限・製造日・数（単位付き）。行から在庫詳細へのリンク</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">取り消す（グレー塗り）</td>
+          <td>状態が登録済、かつ <code>inventory.update</code> を持つとき</td>
+          <td>
+            確認「この入庫を取り消します。在庫は入庫前の数に戻ります。よろしいですか？」のあと、<strong>1つのトランザクションで</strong>：
+            <ol>
+              <li><code>version</code> 付きの更新で伝票の状態を取消済にし、<code>cancelled_by</code>・<code>cancelled_at</code> を入れ、<code>version</code> を＋1する（画面を開いた時点と <code>version</code> が違えば競合。行ロックがかかるので、取り消しが重なっても2回目は競合で止まる）</li>
+              <li>在庫を動かすサービスの「取り消し」の入口で、明細の行ごとに入庫の履歴の逆向きの行（区分1・数量−・<code>reversal_of_id</code>＝元の行）を追記し、実在庫を減らす（総覧 S2・S3）。<strong>減らしたあとの有効在庫がマイナスになる行があれば、全体を巻き戻す</strong>（総覧 S7 の手順の順。2026-11-23 照合で修正）</li>
+            </ol>
+            棚卸中の倉庫・最後に確定した棚卸を開始する前に登録した入庫は取り消せない（総覧 S7・S8）
+          </td>
+          <td>入庫詳細に戻り「入庫を取り消しました。」。拒否なら理由を赤い帯で出し、何も更新しない</td>
+        </tr>
+        <tr><td class="col-main">一覧へ戻る</td><td>常時</td><td>何も更新しない</td><td>入庫一覧</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>取り消しでロットは消さない（入庫でできたロットも残る。在庫の行の数は0になる）。</li>
+      <li>競合のメッセージは 003 と同じ「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。」。</li>
+    </ul>
+  </section>
+
+  <section id="receipt-form">
+    <h2>入庫の登録</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /inventory-receipts/create</code> → <code>inventory-receipts.create</code>／保存は <code>POST /inventory-receipts</code> → <code>inventory-receipts.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/inventory-receipts/create.blade.php</code>（登録だけ。編集画面は無い）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>inventory.update</code></td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">入庫番号</td><td>送信しない</td><td><code>receipt_no</code></td><td>表示のみ</td><td>—</td><td>「（保存時に採番されます）」</td><td>—</td></tr>
+        <tr><td class="col-main">入庫日</td><td><code>receipt_date</code></td><td><code>receipt_date</code></td><td>日付</td><td>○</td><td>当日</td><td>日付／今日以前／<strong>その倉庫で最後に確定した棚卸の棚卸日以降</strong>（総覧 S7）</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>warehouse_id</code></td><td>選択</td><td>○</td><td>未選択</td><td>自社の<strong>有効な通常の倉庫</strong>のID（不良品の倉庫は選べない。総覧 S6）</td></tr>
+        <tr><td class="col-main">区分</td><td><code>receipt_type</code></td><td><code>receipt_type</code></td><td>ラジオ（仕入入庫／その他）横並び</td><td>○</td><td>仕入入庫</td><td>区分の値のどれか</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>note</code></td><td>複数行テキスト</td><td>—</td><td>空</td><td>500文字まで。仕入れ先・納品書の番号などを書く欄（入力欄の下に添える）</td></tr>
+      </tbody>
+    </table>
+    <h3>画面項目（明細行）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>必須</th><th>初期値</th><th>バリデーション</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">商品</td><td><code>details[n][product_id]</code></td><td><code>product_id</code></td><td>入力して絞り込んで選ぶ（<code>x-combobox</code>）</td><td>○</td><td>未選択</td><td>自社の有効な商品のID</td></tr>
+        <tr><td class="col-main">ロット番号</td><td><code>details[n][lot_no]</code></td><td>（<code>lots.lot_no</code>）</td><td>テキスト。<strong>ロット管理する商品の行だけ</strong>入力できる（しない商品の行では無効にして送信しない）</td><td>—</td><td>空</td><td>50文字まで・半角の英数字と <code>- _ / .</code>。<strong>空なら自動で振る</strong>（総覧 S5）。入力欄の下に「空のときは自動で振ります」と添える</td></tr>
+        <tr><td class="col-main">賞味期限</td><td><code>details[n][expiry_date]</code></td><td>（<code>lots.expiry_date</code>）</td><td>日付（ロット管理する商品の行だけ）</td><td>商品が期限の必須で、新しいロットなら○</td><td>空</td><td>日付／製造日以降／同じロット番号が登録済みなら、その値と同じ（空なら登録済みの値を使う）</td></tr>
+        <tr><td class="col-main">製造日</td><td><code>details[n][manufactured_date]</code></td><td>（<code>lots.manufactured_date</code>）</td><td>日付（ロット管理する商品の行だけ）</td><td>—</td><td>空</td><td>日付／今日以前／登録済みのロットならその値と同じ</td></tr>
+        <tr><td class="col-main">数</td><td><code>details[n][quantity]</code></td><td><code>quantity</code></td><td>数値（右寄せ）。右に単位を表示</td><td>○</td><td>空</td><td>0より大きい／量り売りでない商品は整数（総覧 S7）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>ロット番号を入力したとき</strong>、その商品に同じ番号のロットがあれば、行の下に「登録済みのロットに足します（期限 2027-03-31）」と表示し、賞味期限・製造日の欄に登録済みの値を薄く出す（画面内のみ。決めるのは保存のときのサーバー）。登録済みのロットを調べる取得口は <code>GET /lots/lookup?product_id=&amp;lot_no=</code>（<code>inventory.update</code>）。</li>
+      <li><strong>商品を選び直したとき</strong>、ロット管理の有無で入力できる欄が変わる。ロット管理しない商品に変えたら、ロットの3つの欄を空にする。</li>
+      <li><strong>【実装で決めた細部（2026-11-22 反映）】</strong>登録済みのロット番号で製造日が食い違うときも、期限と同じ形で入力エラーにする（「ロット {番号} は製造日 {日付} で登録済みです。」）。新しいロットで製造日が賞味期限より後なら「製造日は賞味期限より後にできません。」。</li>
+      <li><strong>【同】</strong>自動の番号の連番は、手で入れた同じ形（<code>YYYYMMDD-nnn</code>）の番号も数えて最大＋1にする（重ならないように）。同時の登録でロット番号が重なったら（UNIQUE の重複）、登録全体を1回だけやり直し、2回続いたら「ロット番号の採番が他の登録と重複しました。もう一度登録してください。」。</li>
+      <li><strong>【同】</strong>登録済みのロットの照会は、ロット番号の入力が止まってから少し遅れて送る。照会が終わる前に登録を押すと、2つのリクエストが同じセッションを書き合い、登録はできても完了の文が出ないことがある（2026-11-22 ユーザー判断で直さない。003 の金額の試算も同じ作り）。</li>
+      <li>明細の入力は在庫伝票用の明細入力（総覧 S1）。行を追加（白枠）・行を削除（黒）・ハンドルで並べ替え。1行以上100行まで。同じ商品・同じロット番号の行は1伝票に1行だけ（総覧 S7）。ロット番号の<strong>大文字・小文字の違いは同じ番号として扱う</strong>（DB の照合順序が大文字・小文字を区別しないため、「abc」と「ABC」は同じロットになる。2026-11-23 照合で修正）。ロット番号が空の行どうしは、自動で別のロットになるため重複にしない。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">登録（赤）</td><td>常時</td>
+          <td>
+            入力チェックのあと、<code>saveWithDocumentNumber()</code> を一番外のトランザクションとして：
+            <ol>
+              <li>ヘッダを保存し入庫番号を採番する（<code>RC</code>＋入庫日の年月＋連番4桁）</li>
+              <li>ロット管理する商品の行ごとに、ロットを決める：番号が空なら自動で振って作る／番号があれば同じ商品の登録済みのロットを使い、無ければ作る（<code>first_received_date</code>＝入庫日。<code>h_lots</code> に作成の1行）</li>
+              <li>明細を保存する（<code>line_no</code> は画面の順で1から）</li>
+              <li>在庫を動かすサービスの「入庫」の入口で、行ごとに在庫の行を用意し（無ければ作る）、実在庫を増やし、在庫の履歴（区分1 入庫・数量＋・関連元4 入庫・<code>reference_id</code>＝この伝票）を追記する</li>
+            </ol>
+            棚卸中の倉庫なら全体を巻き戻す（総覧 S8）
+          </td>
+          <td>入庫詳細へ移動し「入庫を登録しました。」</td>
+        </tr>
+        <tr><td class="col-main">登録（入力エラー）</td><td>—</td><td>何も更新しない</td><td>登録画面へ戻り、入力値を保ってエラーを赤い文字で出す（明細は行ごと）</td></tr>
+        <tr><td class="col-main">登録（業務エラー）</td><td>—</td><td>何も更新しない（棚卸中・採番の重複が2回続いた など）</td><td>登録画面へ戻り、入力値を保って赤い帯で理由と「何も登録していません。」を出す</td></tr>
+        <tr><td class="col-main">戻る（白枠）</td><td>常時</td><td>何も更新しない</td><td>入庫一覧</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="receipt-columns">
+    <h2>テーブルと保存するカラム</h2>
+    <h3><code>inventory_receipts</code>（入庫ヘッダ）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code></td><td>BIGINT PK</td><td></td></tr>
+        <tr><td class="col-main"><code>company_id</code></td><td>BIGINT FK NOT NULL</td><td>ログインユーザーの会社ID（画面から受け取らない）</td></tr>
+        <tr><td class="col-main"><code>receipt_no</code></td><td>VARCHAR(30) NOT NULL・UNIQUE(<code>company_id</code>, <code>receipt_no</code>)</td><td>採番した番号</td></tr>
+        <tr><td class="col-main"><code>receipt_date</code></td><td>DATE NOT NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>warehouse_id</code></td><td>BIGINT FK NOT NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>receipt_type</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>入力値（1:仕入入庫 / 2:その他）</td></tr>
+        <tr><td class="col-main"><code>note</code></td><td>VARCHAR(500) NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>status</code></td><td>TINYINT UNSIGNED NOT NULL</td><td>登録時 1（登録済）、取り消しで 2（取消済）</td></tr>
+        <tr><td class="col-main"><code>created_by</code></td><td>BIGINT FK(users) NOT NULL</td><td>登録したユーザー</td></tr>
+        <tr><td class="col-main"><code>cancelled_by</code> / <code>cancelled_at</code></td><td>BIGINT FK(users) NULL ／ DATETIME NULL</td><td>取り消したユーザーと日時</td></tr>
+        <tr><td class="col-main"><code>version</code></td><td>INT UNSIGNED NOT NULL DEFAULT 1</td><td>登録時 1。取り消しで＋1（楽観ロック）</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <h3><code>inventory_receipt_details</code>（入庫明細）</h3>
+    <table>
+      <thead><tr><th>カラム</th><th>型・制約</th><th>保存する値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code></td><td>BIGINT PK</td><td></td></tr>
+        <tr><td class="col-main"><code>inventory_receipt_id</code></td><td>BIGINT FK NOT NULL</td><td>ヘッダのID</td></tr>
+        <tr><td class="col-main"><code>line_no</code></td><td>INT UNSIGNED NOT NULL・UNIQUE(<code>inventory_receipt_id</code>, <code>line_no</code>)</td><td>画面の順で1から</td></tr>
+        <tr><td class="col-main"><code>product_id</code></td><td>BIGINT FK NOT NULL</td><td>入力値</td></tr>
+        <tr><td class="col-main"><code>lot_id</code></td><td>BIGINT FK(lots) NULL</td><td>ロット管理する商品は決めたロットのID、しない商品は NULL</td></tr>
+        <tr><td class="col-main"><code>quantity</code></td><td>DECIMAL(15,2) NOT NULL</td><td>入力値（プラス）</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>TIMESTAMP</td><td></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>明細は company_id を持たないため、<strong>必ずヘッダを経由して取得</strong>する（総覧 横断注意）。</li>
+      <li>削除しない伝票のため <code>deleted_at</code> を持たない（総覧 S7）。</li>
+    </ul>
+  </section>
+
+  <section id="related">
+    <h2>関連する共通ルール</h2>
+    <table>
+      <thead><tr><th>節</th><th>内容</th><th>この画面での関わり</th></tr></thead>
+      <tbody>
+        <tr><td><a target="_blank" href="design.html#stock-service">S2 在庫を動かす共通のサービス</a></td><td>ロック・数の確認・業務エラー</td><td>登録・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#transactions">S3 在庫の履歴</a></td><td>区分1 入庫・関連元4・逆向きの行</td><td>登録・取り消し</td></tr>
+        <tr><td><a target="_blank" href="design.html#lots">S5 ロット</a></td><td>番号の付け方・同じ番号の再入荷・期限の必須</td><td>明細のロット</td></tr>
+        <tr><td><a target="_blank" href="design.html#warehouse-type">S6 倉庫の区分</a></td><td>不良品の倉庫には入庫しない</td><td>倉庫の選択肢</td></tr>
+        <tr><td><a target="_blank" href="design.html#documents">S7 伝票の共通の決まり</a></td><td>採番・日付・取り消し・明細</td><td>全体</td></tr>
+        <tr><td><a target="_blank" href="design.html#stocktake-freeze">S8 棚卸中の停止</a></td><td>棚卸中の倉庫は止める</td><td>登録・取り消し</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ 仕様書 ／ 004a_inventory_management ／ 入庫 画面仕様
+</footer>
+
+</body>
+</html>

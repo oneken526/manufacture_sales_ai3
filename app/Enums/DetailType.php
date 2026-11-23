@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 /**
  * 伝票明細の区分（design.html S3「明細の区分」／付録D13）。
  *
@@ -17,6 +19,8 @@ namespace App\Enums;
  */
 enum DetailType: int
 {
+    use HasOptions;
+
     case Product = 1;
     case Discount = 2;
     case Note = 3;
@@ -28,32 +32,6 @@ enum DetailType: int
             self::Discount => '値引き',
             self::Note => '備考',
         };
-    }
-
-    /**
-     * セレクトボックス用の選択肢。
-     *
-     * @return array<int, string>
-     */
-    public static function options(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $case) {
-            $options[$case->value] = $case->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * バリデーションで許容する値の一覧。
-     *
-     * @return array<int, int>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 
     /**

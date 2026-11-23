@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>inventory_transfers（移動ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004a 在庫管理</p>
+  <h1>inventory_transfers（移動ヘッダ）</h1>
+  <p class="desc">
+    ある倉庫から別の倉庫へ在庫を移す倉庫間移動の伝票のヘッダテーブル。出庫 → 着荷確定の2段階で、
+    出庫で移動元の在庫が減り、着荷確定で移動先の在庫が増える。その間の在庫は「移動中」になる（004a design.html D8）。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>移動ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。ログインユーザーの会社</td></tr>
+        <tr><td class="col-name">transfer_no</td><td>移動番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, transfer_no)</td><td>移動番号。<code>TR</code>＋出庫日の年月6桁＋連番4桁（例 <code>TR2026110001</code>）</td></tr>
+        <tr><td class="col-name">from_warehouse_id</td><td>移動元倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>移動元の倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。自社の有効な倉庫（通常・不良品）</td></tr>
+        <tr><td class="col-name">to_warehouse_id</td><td>移動先倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>移動先の倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。自社の有効な倉庫（通常・不良品）で、移動元と違う倉庫</td></tr>
+        <tr><td class="col-name">transfer_date</td><td>出庫日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出庫日。今日以前で、移動元で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-name">arrival_date</td><td>着荷日</td><td class="col-type">DATE</td><td></td><td>着荷日（着荷確定で入る）。NULL可。出庫日以降・今日以前で、移動先で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-name">note</td><td>備考</td><td class="col-type">VARCHAR(500)</td><td></td><td>備考（運送会社・送り状の番号など）</td></tr>
+        <tr><td class="col-name">status</td><td>状態</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>状態（1:移動中 / 2:着荷済 / 3:取消済）。登録時は 1</td></tr>
+        <tr><td class="col-name">created_by</td><td>登録者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出庫を登録したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">arrived_by</td><td>着荷確定者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>着荷確定したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">cancelled_by</td><td>取消者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>取り消したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">cancelled_at</td><td>取消日時</td><td class="col-type">DATETIME</td><td></td><td>取り消した日時。NULL可</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。着荷確定・取り消しで＋1する。画面には表示しない</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">インデックス：<code>(company_id, transfer_date)</code>、<code>(to_warehouse_id, status)</code>（移動中の数＝移動先へ向かっている移動の集計に使う）。着荷確定の日時の列は持たない（着荷日は<code>arrival_date</code>、移動入庫の履歴の発生日時は着荷日＋確定した時刻）。<code>deleted_at</code>は持たない。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：移動元・移動先の倉庫（多対1 を2つ）</li>
+      <li><a target="_blank" href="users.html">users</a>：登録者・着荷確定者・取消者（多対1）</li>
+      <li><a target="_blank" href="inventory_transfer_details.html">inventory_transfer_details</a>：移動明細（1対多）</li>
+      <li><a target="_blank" href="inventory_adjustments.html">inventory_adjustments</a>：移動差異の在庫調整（1対多。調整側の<code>inventory_transfer_id</code>から参照される）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴（<code>reference_type</code>＝5:移動、<code>reference_id</code>＝この伝票のID）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">2段階の伝票</div>
+        <p><strong>出庫</strong>で移動元の実在庫を減らし（区分6:移動出庫・数量−）、移動先の在庫の行が無ければこの時点で数0で作る。<strong>着荷確定</strong>で出した数をいったん移動先に足し（区分7:移動入庫・数量＋）、着いた数が少ない行の差は移動差異の<a target="_blank" href="inventory_adjustments.html">在庫調整</a>で減らす。移動入庫と出庫の数がそろい、消えた分は理由付きの調整として残る。出庫で減らせるのは移動元の有効在庫まで。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">状態の流れ</div>
+        <p>1:移動中 → 2:着荷済。移動中のうちだけ 3:取消済 にできる。<strong>着荷確定は取り消せない</strong>（間違えたら逆向きの移動を登録するか、在庫調整で直す）。移動中の在庫はどちらの倉庫でも引き当てられない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">取り消し（逆向きの履歴）</div>
+        <p>移動中の移動を取り消すと、移動出庫の履歴の行ごとに符号を逆にした行（区分6・数量＋・<code>reversal_of_id</code>＝元の行）を追記して移動元の実在庫を戻し、<code>status</code>を 3、<code>cancelled_by</code>・<code>cancelled_at</code>を入れ、<code>version</code>を＋1する。移動先に作った在庫の行（数0）は残す。伝票は削除しないため<code>deleted_at</code>を持たない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">棚卸中の停止</div>
+        <p>出庫と取り消しは移動元、着荷確定は移動先が棚卸中なら止める。移動中の数は棚卸の対象にしない（着荷確定まで倉庫に入っていないため）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">楽観ロック</div>
+        <p>着荷確定・取り消しでは、画面を開いた時点の<code>version</code>と状態（移動中）を確かめ、同時に着荷確定と取り消しが来ても1つだけ通す。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ inventory_transfers
+</footer>
+
+</body>
+</html>
