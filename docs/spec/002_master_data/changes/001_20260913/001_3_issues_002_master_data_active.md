@@ -10,6 +10,7 @@
   - 導入する場合の影響範囲: 002（ロットマスタ、商品ごとのロット管理有無）、**004（どのロットから引き当てるか＝FIFO／先入先出／有効期限順。`inventory_allocations` へのロット追加、`inventory_transactions` へのロット追加）**、006（納品書へのロット番号印字）、010（ロット単位の在庫推移）。004の在庫引当ロジックが最も大きく変わる。
   - 必要になる典型的な業務要件: 食品・医薬品等のトレーサビリティ（どのロットを誰に売ったか追跡）、有効期限・賞味期限の管理、リコール時の出荷先特定。
 - 結論: 未定。**004（出荷・在庫引当）のdesign.html作成時に要否を判断する**。引当ロジックが最も影響を受けるため、そこで決めるのが自然。見送る場合も「現行設計（商品×倉庫の数量管理）で確定」と記録する。なお仮に将来導入しても、D11の復活方式はキーが1本増えるだけでそのまま使えるため無駄にならない。
+  - **2026-11-16 追記（004a で対応）**: 商品ごとに「ロット管理する・しない」を選べる形で**導入する**と決定した（004 を 004a 在庫管理・004b 出荷・在庫引当に分け、ロットは 004a が担当）。結論と理由は `docs/spec/004a_inventory_management/design.html` S5・D2。どのロットから引き当てるかは 004b で決める。
 
 ---
 
@@ -41,7 +42,8 @@
   | グループ | 追加する参照制限 |
   |---|---|
   | 003 見積・受注 | `quotations` / `orders` / `quotation_details` / `order_details` からの `customers` / `products` 参照制限 ／ **design取込済み（003 / 2026-09-20。`docs/spec/003_quotation_order/design.html` S9）。削除は拒否＋無効化を案内、コード変更は参照時のみ禁止、参照件数チェックは共通化して002の4箇所も書き換える** |
-  | 004 出荷・在庫引当 | `shipments` からの `warehouses` 参照制限 |
+  | 004a 在庫管理 | `inventory_receipts` / `inventory_adjustments` / `inventory_transfers` / `stocktakes` と各明細からの `warehouses` / `products` 参照制限 ／ **design取込済み（004a / 2026-11-16。`docs/spec/004a_inventory_management/design.html` S9）。004 を 004a・004b に分けたため担当分を分解した** |
+  | 004b 出荷・在庫引当 | `shipments`（と返品）からの `warehouses` 参照制限 |
   | 005 請求・入金 | `invoices` / `payments` からの `customers` 参照制限 |
   | 009 周辺システム連携スタブ | `purchase_requests` からの `products` 参照制限 |
   | 010 レポート・集計 | `sales_summary_monthly` からの `customers` / `products` 参照制限 |

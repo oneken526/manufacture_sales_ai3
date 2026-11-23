@@ -259,25 +259,32 @@
           <td class="dep">000, 002</td>
         </tr>
         <tr>
-          <td class="num">004<span class="slug">shipment_allocation</span></td>
+          <td class="num">004a<span class="slug">inventory_management</span></td>
+          <td class="group-name">在庫管理</td>
+          <td class="topics">transaction_management, basic_business_flow（出荷の在庫への影響）</td>
+          <td class="topics">在庫を動かす共通のサービス（悲観ロック・在庫の履歴・棚卸中の停止）、入庫・在庫調整・倉庫間移動（出庫→着荷確定）・実地棚卸、ロット管理（商品ごとに選択）、不良品倉庫</td>
+          <td class="dep">002, 003</td>
+        </tr>
+        <tr>
+          <td class="num">004b<span class="slug">shipment_allocation</span></td>
           <td class="group-name">出荷・在庫引当</td>
-          <td class="topics">basic_business_flow（出荷）, transaction_management</td>
-          <td class="topics">出荷登録（分割出荷）、在庫引当処理、トランザクション制御・排他制御（楽観/悲観ロック）</td>
-          <td class="dep">003</td>
+          <td class="topics">basic_business_flow（出荷）, batch_processing（在庫引当バッチ）</td>
+          <td class="topics">在庫引当（受注詳細のボタン・一括引当バッチ・引当解除）、受注の引当状況・出荷状況・残数の打ち切り、出荷登録（出荷指示→出荷確定・分割出荷）、返品</td>
+          <td class="dep">003, 004a</td>
         </tr>
         <tr>
           <td class="num">005<span class="slug">invoice_payment</span></td>
           <td class="group-name">請求・入金</td>
           <td class="topics">basic_business_flow（請求・入金）, batch_processing</td>
           <td class="topics">締め請求バッチ、請求書発行、入金登録・消込バッチ</td>
-          <td class="dep">004</td>
+          <td class="dep">004b</td>
         </tr>
         <tr>
           <td class="num">006<span class="slug">report_output</span></td>
           <td class="group-name">帳票出力</td>
           <td class="topics">report_output</td>
           <td class="topics">見積書・受注確認書・納品書・請求書PDF生成、出力履歴管理</td>
-          <td class="dep">003, 004, 005</td>
+          <td class="dep">003, 004a, 004b, 005</td>
         </tr>
         <tr>
           <td class="num">007<span class="slug">approval_workflow</span></td>
@@ -291,21 +298,21 @@
           <td class="group-name">マルチ会社応用機能</td>
           <td class="topics">multi_company_site（応用部分）</td>
           <td class="topics">会社間取引（内部取引）、連結消去、拠点別/全社集計切替</td>
-          <td class="dep">002, 003, 004, 005</td>
+          <td class="dep">002, 003, 004a, 004b, 005</td>
         </tr>
         <tr>
           <td class="num">009<span class="slug">external_integration_stub</span></td>
           <td class="group-name">周辺システム連携スタブ</td>
           <td class="topics">external_systems</td>
           <td class="topics">仕訳データ生成、仕入発注依頼データ生成、EDI CSV取込</td>
-          <td class="dep">004, 005</td>
+          <td class="dep">004a, 004b, 005</td>
         </tr>
         <tr>
           <td class="num">010<span class="slug">report_aggregation</span></td>
           <td class="group-name">レポート・集計</td>
           <td class="topics">report_aggregation</td>
           <td class="topics">売上分析、在庫推移、顧客別ABC分析、休眠顧客抽出</td>
-          <td class="dep">003, 004, 005</td>
+          <td class="dep">003, 004a, 004b, 005</td>
         </tr>
       </tbody>
     </table>
@@ -373,11 +380,13 @@
   <section>
     <h2>次のアクション</h2>
     <ul class="rules">
-      <li><strong>現在地</strong>：000・001・<strong>002（マスタ管理）は完了</strong>（フェーズ1〜5の実装、レビュー指摘RQ-1〜RQ-8の解消、フェーズ6の仕様書同期まで済み）。<strong>003（見積・受注管理）はdesign.html一式が完成</strong>し、不明点12件すべてがユーザー確認済みで確定している。</li>
-      <li>003の仕様書は<strong>機能別に4ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール・決定の記録D1〜D12）／<code>design_quotation.html</code>（見積）／<code>design_order.html</code>（受注）／<code>design_conversion.html</code>（見積→受注変換）。学習資料との照合結果は <code>coverage_check.md</code>。</li>
-      <li>003の申し送りは処理済み：受け取った3件（002 Q1／単価決定ロジック／与信チェック）を取込済みに更新し、<strong>後続へ7件</strong>を新規に出した（004へ4件・005へ1件・006へ1件・007へ1件）。</li>
-      <li><strong>次の作業</strong>：<code>create-spec-package-55</code> に003のdesign.htmlを渡して橋渡しspecを生成する（<strong>総覧の構成ファイル一覧にある4ファイルすべてを正本として読む</strong>）。その後 <code>create-coding-plan-55</code> でフェーズ実装計画を作成する。</li>
-      <li>003の実装で<strong>001・002の既存コードに手を入れる</strong>箇所がある（検索パネルの共通部品化による9画面の置き換え、参照件数チェックの共通化による4箇所の書き換え）。002の動作確認と並行しているため、<strong>003の実装完了後にデグレ確認の再テストを行う</strong>前提で計画する。</li>
+      <li><strong>現在地</strong>：000〜003 は完了（003 は実装・コミット済み）。<strong>004 は 004a 在庫管理 → 004b 出荷・在庫引当 の2グループに分けた</strong>（2026-11-15。理由は下）。<strong>004a の design.html 一式が完成</strong>し、業務の決まりはすべてユーザー確認済み。</li>
+      <li><strong>004 を分けた理由</strong>：004 の相談で、推奨の基準を「一般的な販売管理（中〜大規模）の作り」にして範囲を広げた結果（足りる分だけの引当・一括引当バッチ・出荷の2段階・返品・不良品倉庫・ロット・入庫・在庫調整・移動・棚卸）、1グループとしては 003 より大きくなった。引当・出荷は在庫管理の上に乗るため、先に在庫管理を1サイクル回して確かめる。番号は枝番にし、005 以降は変えない（「004」「005」を書いた多数のファイルの書き換えを避けるため）。今ある「004」の記述は、ほとんど出荷・引当のことなので 004b と読み替える。</li>
+      <li>004a の仕様書は<strong>機能別に6ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール S0〜S12・決定の記録 D1〜D14）／<code>design_inventory.html</code>（在庫・ロット・マスタの変更）／<code>design_receipt.html</code>（入庫）／<code>design_adjustment.html</code>（在庫調整）／<code>design_transfer.html</code>（倉庫間移動）／<code>design_stocktake.html</code>（実地棚卸）。学習資料との照合結果は <code>coverage_check.md</code>。</li>
+      <li>申し送り：フォルダを <code>004a_inventory_management/</code>（3件。取込済み）と <code>004b_shipment_allocation/</code>（003 からの5件＋002 Q1 の 004b 分＋004a からの4件）に分けた。004a から後続へ8件を出した（004b へ5件・006 へ2件・007 へ1件）。</li>
+      <li>004b の相談で決まった内容は <code>docs/spec/004b_shipment_allocation/decisions_draft.md</code> に記録してある。004a の実装が終わったら、これを元に 004b の design.html を作る。</li>
+      <li><strong>次の作業</strong>：<code>create-spec-package-55</code> に 004a の design.html を渡して橋渡しspecを生成する（<strong>総覧の構成ファイル一覧にある6ファイルすべてを正本として読む</strong>）。その後 <code>create-coding-plan-55</code> でフェーズ実装計画を作成する。</li>
+      <li>004a の実装で<strong>002 の既存コードに手を入れる</strong>（在庫レコードの作成・削除画面の廃止、商品・倉庫マスタの列と参照制限、在庫の権限の作り直し）。002 の Dusk テストのうち在庫を前提にしたものを直し、<strong>デグレ確認（B群）</strong>を計画に含める。</li>
     </ul>
   </section>
 

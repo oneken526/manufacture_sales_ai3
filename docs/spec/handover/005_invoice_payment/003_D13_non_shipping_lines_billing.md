@@ -9,7 +9,7 @@
 
 003では、受注明細（`order_details`）に明細区分（`detail_type`）を持たせた。
 区分1（商品）だけが在庫の引当・出荷の対象で、**区分2（値引き）と区分3（備考）は出荷を伴わない**
-（004への申し送り `docs/spec/handover/004_shipment_allocation/003_D13_non_product_lines.md`）。
+（004への申し送り `docs/spec/handover/004b_shipment_allocation/003_D13_non_product_lines.md`）。
 
 | 区分 | `quantity` | `unit_price` | `shipped_quantity` | `invoiced_quantity` |
 |---|---|---|---|---|

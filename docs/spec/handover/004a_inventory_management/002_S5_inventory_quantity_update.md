@@ -1,8 +1,8 @@
 # 在庫数量の更新と悲観ロック
 
 - 出元: 002 マスタ管理 / spec S5・issues_done D1
-- 受け取り: 004 出荷・在庫引当
-- 状態: 未取込
+- 受け取り: 004a 在庫管理（004 を 004a・004b に分けたため、2026-11-16 に移動。004b の担当分は 004a から 004b へ申し送る：`../004b_shipment_allocation/004a_S2_stock_service.md`）
+- 状態: 取込済み（2026-11-16 / 004a design.html S2・S3・S10②）
 - 詳細: [002 issues_done D1](../../002_master_data/changes/001_20260913/001_3_issues_002_master_data_done.md)
 
 ## 担当分
