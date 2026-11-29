@@ -13,8 +13,8 @@
   <p class="eyebrow">&gt;_ DB Design ／ 004b 出荷・在庫引当</p>
   <h1>shipments（出荷ヘッダ）</h1>
   <p class="desc">
-    受注に基づく出荷指示・出荷実績を管理するヘッダテーブル。1受注に対して複数回の分割出荷を許容し、
-    出荷倉庫・届け先・出荷日を保持する。
+    受注に基づく出荷指示・出荷実績を管理するヘッダテーブル。出荷指示 → 出荷確定の2段階で、1つの出荷＝1受注×1倉庫。
+    1受注に対して複数回の分割出荷を許容し、予定（出荷予定日・指示数）と実績（出荷日・確定数）を別の列に持つ（004b design.html S7 / D6・D16）。
   </p>
 </header>
 
@@ -29,27 +29,38 @@
       <tbody>
         <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷ID</td></tr>
         <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）</td></tr>
-        <tr><td class="col-name">shipment_no</td><td>出荷番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE</td><td>出荷番号</td></tr>
+        <tr><td class="col-name">shipment_no</td><td>出荷番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, shipment_no)</td><td>出荷番号。<code>SH</code>＋<strong>出荷予定日</strong>の年月6桁＋連番4桁（例 <code>SH2026110001</code>）。003 の採番の仕組み（HasDocumentNumber）を使う。取り消した（論理削除した）出荷も含めて一意で、番号は再利用しない</td></tr>
         <tr><td class="col-name">order_id</td><td>受注ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷対象の受注（<a target="_blank" href="orders.html">orders</a>）</td></tr>
-        <tr><td class="col-name">warehouse_id</td><td>倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷元倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）</td></tr>
-        <tr><td class="col-name">delivery_address_id</td><td>届け先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>届け先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。NULL可</td></tr>
-        <tr><td class="col-name">shipment_date</td><td>出荷日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷日</td></tr>
-        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:出荷指示済 / 2:出荷済）</td></tr>
-        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>版数。画面での更新競合検知用の楽観ロック</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>出荷倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷元倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。受注明細の出荷倉庫ごとに出荷が分かれる</td></tr>
+        <tr><td class="col-name">delivery_address_id</td><td>届け先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>届け先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。NULL可（NULL＝得意先の住所）。初期値は受注の納品先、受注で未選択なら得意先の既定の納品先。その得意先の納品先だけを選べる</td></tr>
+        <tr><td class="col-name">planned_shipment_date</td><td>出荷予定日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷指示のときに入れる予定の日。初期値は受注の納期が今日以降なら納期、それ以外は今日。004b で追加（004b D16）</td></tr>
+        <tr><td class="col-name">shipment_date</td><td>出荷日</td><td class="col-type">DATE</td><td></td><td>実際に出した日。<strong>NULL可</strong>（出荷確定のときに入れ、確定前は NULL。004b で NOT NULL から変更）。今日以前で、その倉庫で最後に確定した棚卸の日以降。005 の売上計上日はこの日を使う</td></tr>
+        <tr><td class="col-name">status</td><td>状態</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>状態（1:出荷指示済 / 2:出荷済）。出荷指示済は在庫を動かさず、出荷済になると実在庫・引当残数が減る</td></tr>
+        <tr><td class="col-name">note</td><td>備考</td><td class="col-type">VARCHAR(500)</td><td></td><td>備考。NULL可。004b で追加</td></tr>
+        <tr><td class="col-name">created_by</td><td>指示した人</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷指示を登録したユーザー（<a target="_blank" href="users.html">users</a>）。004b で追加</td></tr>
+        <tr><td class="col-name">confirmed_by</td><td>確定した人</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>出荷確定したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可。確定の取り消しで NULL に戻す。004b で追加</td></tr>
+        <tr><td class="col-name">confirmed_at</td><td>確定日時</td><td class="col-type">DATETIME</td><td></td><td>出荷確定した日時。NULL可。確定の取り消しで NULL に戻す。確定の取り消しができるかの棚卸の判定に使う。004b で追加</td></tr>
+        <tr><td class="col-name">deleted_by</td><td>取り消した人</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>出荷指示を取り消した（論理削除した）ユーザー（<a target="_blank" href="users.html">users</a>）。NULL可。004b で追加</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。出荷の操作（修正・確定・取り消し・確定の取り消し）のたびに＋1する。画面には表示しない</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
-        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
+        <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。出荷指示の取り消しで入れる。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
+    <div class="note-box">複合UNIQUE制約：<code>(company_id, shipment_no)</code>（論理削除した行も含めて一意）。インデックス：<code>(company_id, planned_shipment_date)</code>（出荷一覧の既定の並び＝出荷予定日の昇順に使う）。</div>
   </section>
 
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
       <li><a target="_blank" href="orders.html">orders</a>：出荷対象の受注（多対1）</li>
       <li><a target="_blank" href="warehouses.html">warehouses</a>：出荷元倉庫（多対1）</li>
       <li><a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>：届け先（多対1、NULL可）</li>
+      <li><a target="_blank" href="users.html">users</a>：指示した人・確定した人・取り消した人（多対1）</li>
       <li><a target="_blank" href="shipment_details.html">shipment_details</a>：出荷明細（1対多）</li>
-      <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求対象として参照される（1対多）</li>
+      <li><a target="_blank" href="returns.html">returns</a>：この出荷に対する返品（1対多。004b で追加）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴（<code>reference_type</code>＝2:出荷、<code>reference_id</code>＝この出荷のID）</li>
+      <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求対象として参照される（1対多。005）</li>
     </ul>
   </section>
 
@@ -57,20 +68,28 @@
     <h2>業務ルール・注意点</h2>
     <div class="policy-grid">
       <div class="policy-card">
-        <div class="label">分割出荷の許容</div>
-        <p>1受注（<a target="_blank" href="orders.html">orders</a>）に対して複数の出荷ヘッダを作成できる。在庫状況・納期の都合で受注明細を複数回に分けて出荷する運用に対応する。</p>
+        <div class="label">2段階（出荷指示 → 出荷確定）</div>
+        <p>出荷指示（状態1）は倉庫へ「これを出して」と伝えた段階で、在庫は動かさず、引当の行（<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>）の指示数だけが動く。数・出荷予定日・届け先を直せる。出荷確定（状態2）で確定数・出荷日・確定者を入れ、在庫を動かすサービスで実在庫・引当残数を減らし、受注明細の出荷済数を増やす。指示より少なく確定したら、その出荷は閉じ、出せなかった分は引当のまま受注に戻る（004b design.html S7 / D6）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">楽観ロック</div>
-        <p>出荷指示から出荷確定までの間の画面編集は、<code>version</code>による楽観ロックで同時更新の競合を検知する。</p>
+        <div class="label">分割出荷・1受注×1倉庫</div>
+        <p>1受注（<a target="_blank" href="orders.html">orders</a>）に対して複数の出荷を作成できる。1つの出荷は1受注×1倉庫で、同じ受注・同じ倉庫に出荷指示済の出荷が2つあってもよい（日を分けて出す）。指示できるのは受注確定（2）の受注だけ。</p>
       </div>
       <div class="policy-card">
-        <div class="label">出荷確定時の連動更新</div>
-        <p>出荷確定（ステータスを「出荷済」に変更）と同時に、対応する<a target="_blank" href="order_details.html">order_details</a>の<code>shipped_quantity</code>を加算する処理を同一トランザクションで行う。</p>
+        <div class="label">取り消し</div>
+        <p><strong>出荷指示の取り消し</strong>：<code>deleted_by</code>・<code>deleted_at</code>を入れて論理削除し、引当の行の指示数を戻す（引当は受注に残る）。<strong>出荷確定の取り消し</strong>：在庫の履歴に逆向きの行を追記して数を戻し、同じ出荷を確定数を指示数とする出荷指示済に戻す（作り直さない。<code>shipment_date</code>・<code>confirmed_by</code>・<code>confirmed_at</code>を NULL に戻す）。取り消していない返品がある出荷、棚卸中の倉庫、最後に確定した棚卸を開始する前に確定した出荷は、確定を取り消せない。請求済みの判定は 005 で足す（004b design.html S8）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">止める条件</div>
+        <p>出荷確定・確定の取り消しは棚卸中の倉庫では止まる（出荷指示の登録・修正は止めない）。引当のあとに期限が切れたロットは、出荷指示の登録・修正と出荷確定でエラーにする（004b design.html S7）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">排他制御・楽観ロック</div>
+        <p>ロックの順は 受注 → 出荷 → 在庫。出荷の操作は受注の行を悲観ロックしてから出荷の行をロックし、画面から開いて行う操作はロック後の<code>version</code>を画面の値と比べる（まとめて確定は<code>version</code>を見ない）。出荷の操作は<code>shipments.version</code>と<code>orders.version</code>を＋1する（004b design.html S11）。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
-        <p><code>deleted_at</code>で実際の削除操作を管理する（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。</p>
+        <p><code>deleted_at</code>は出荷指示の取り消しで入れる（Laravel標準のSoftDeletesトレイト）。物理削除は行わない。取り消した出荷も、倉庫の削除の拒否の参照には数える。</p>
       </div>
     </div>
   </section>

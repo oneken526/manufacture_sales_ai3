@@ -4,6 +4,7 @@ namespace App\Http\Requests\Order;
 
 use App\Enums\PermissionCode;
 use App\Http\Requests\Concerns\ValidatesDocumentDetails;
+use App\Http\Requests\Concerns\ValidatesOrderWarehouses;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
@@ -12,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class StoreOrderRequest extends FormRequest
 {
-    use ValidatesDocumentDetails;
+    use ValidatesDocumentDetails, ValidatesOrderWarehouses;
 
     public function authorize(): bool
     {
@@ -32,7 +33,7 @@ class StoreOrderRequest extends FormRequest
             'delivery_address_id' => '納品先',
             'staff_id' => '担当者',
             'details' => '明細',
-        ], $this->detailAttributes());
+        ], $this->detailAttributes(), $this->warehouseAttributes());
     }
 
     /**
@@ -49,7 +50,7 @@ class StoreOrderRequest extends FormRequest
             // （customer_delivery_addressesはcompany_idを持たないため必ず得意先を経由する）。
             'delivery_address_id' => ['nullable', 'integer', Rule::in($this->selectableDeliveryAddressIds())],
             'staff_id' => ['required', 'integer', Rule::in(User::selectableStaff()->pluck('id')->all())],
-        ], $this->detailRules());
+        ], $this->detailRules(), $this->warehouseRules(null));
     }
 
     public function after(): array

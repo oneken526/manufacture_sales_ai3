@@ -37,9 +37,9 @@ enum InventoryReferenceType: int
     }
 
     /**
-     * 関連元の伝票のモデル（番号を引くため）。伝票の画面がまだ無い区分は null（在庫詳細では「ラベル（ID: n）」で出す）。
+     * 関連元の伝票のモデル（番号を引くため）。在庫詳細・ロット詳細の履歴で番号のリンクになる（InventoryReferenceLinks）。
      * 番号の列は伝票のモデルの documentNumberColumn()（HasDocumentNumber）から取る。
-     * 入庫・在庫調整・移動・棚卸は 004a の各フェーズで、受注・出荷・返品は 004b で足す。
+     * 入庫・在庫調整・移動・棚卸は 004a の各フェーズで、受注・出荷・返品は 004b で足した（004b design.html S6）。
      *
      * @return class-string<\Illuminate\Database\Eloquent\Model>|null
      */
@@ -50,7 +50,9 @@ enum InventoryReferenceType: int
             self::Adjustment => \App\Models\InventoryAdjustment::class,
             self::Transfer => \App\Models\InventoryTransfer::class,
             self::Stocktake => \App\Models\Stocktake::class,
-            default => null,
+            self::Order => \App\Models\Order::class,
+            self::Shipment => \App\Models\Shipment::class,
+            self::SalesReturn => \App\Models\ReturnSlip::class,
         };
     }
 
@@ -64,7 +66,9 @@ enum InventoryReferenceType: int
             self::Adjustment => 'inventory-adjustments.show',
             self::Transfer => 'inventory-transfers.show',
             self::Stocktake => 'stocktakes.show',
-            default => null,
+            self::Order => 'orders.show',
+            self::Shipment => 'shipments.show',
+            self::SalesReturn => 'returns.show',
         };
     }
 }

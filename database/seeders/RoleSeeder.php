@@ -56,6 +56,11 @@ class RoleSeeder extends Seeder
             PermissionCode::OrderView,
             PermissionCode::OrderCreate,
             PermissionCode::OrderUpdate,
+            // 004b 出荷・在庫引当。営業は引当と出荷指示まで（出荷確定・返品は倉庫。004b design.html S14 / D11）。
+            PermissionCode::AllocationExecute,
+            PermissionCode::ShipmentView,
+            PermissionCode::ShipmentInstruct,
+            PermissionCode::ReturnView,
         ];
 
         return [
@@ -76,6 +81,8 @@ class RoleSeeder extends Seeder
                     PermissionCode::PriceUpdate,
                     PermissionCode::QuotationDelete,
                     PermissionCode::OrderDelete,
+                    // 004b：一括引当はマネージャーから（004b design.html S14）。
+                    PermissionCode::AllocationBatch,
                 ]),
             ],
             '経理担当' => [
@@ -86,19 +93,29 @@ class RoleSeeder extends Seeder
                     PermissionCode::PriceView,
                     // 請求・入金は005だが、請求の元になる受注は003時点から参照できるようにする。
                     PermissionCode::OrderView,
+                    // 004b：請求の元になる出荷と、赤伝の元になる返品の参照（004b design.html S14）。
+                    PermissionCode::ShipmentView,
+                    PermissionCode::ReturnView,
                 ],
             ],
             '倉庫担当' => [
                 'description' => '出荷・在庫を担当するロール',
                 // 004a：入庫・在庫調整・移動・棚卸・ロットの期限の訂正（inventory.update）と、商品・倉庫の参照。
-                // 出荷・在庫引当は 004b で足す。
+                // 004b：引当（受注詳細・一括）・出荷確定・返品。出荷指示と受注の更新（打ち切り・作成中へ戻す・キャンセル）は
+                // 持たない（004b design.html S14 / D11）。
                 'permissions' => [
                     PermissionCode::InventoryView,
                     PermissionCode::InventoryUpdate,
                     PermissionCode::ProductView,
                     PermissionCode::WarehouseView,
-                    // 出荷・在庫引当は004だが、対象になる受注は003時点から参照できるようにする。
+                    // 引当の対象になる受注は003時点から参照できるようにしてある。
                     PermissionCode::OrderView,
+                    PermissionCode::AllocationExecute,
+                    PermissionCode::AllocationBatch,
+                    PermissionCode::ShipmentView,
+                    PermissionCode::ShipmentConfirm,
+                    PermissionCode::ReturnView,
+                    PermissionCode::ReturnCreate,
                 ],
             ],
             '部長' => [

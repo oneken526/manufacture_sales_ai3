@@ -88,8 +88,10 @@ class MasterDataTest extends DuskTestCase
         // 経理担当・倉庫担当は003で受注の参照（order.view）が加わった（003 design.html S10）。
         // 002時点の件数は経理担当2件・倉庫担当5件だった。
         // 004a で倉庫担当の inventory.create / inventory.delete を外し、inventory.update を付けた（004a design.html S11）ため 6→5件。
-        $this->assertSame(3, $this->permissionCount($this->sharedRoleId('経理担当')));
-        $this->assertSame(5, $this->permissionCount($this->sharedRoleId('倉庫担当')));
+        // 004b で経理担当に出荷・返品の参照（2件）、倉庫担当に引当・一括引当・出荷の参照・出荷確定・返品の参照・返品の登録（6件）を
+        // 付けた（004b design.html S14）ため、経理担当 3→5件・倉庫担当 5→11件。
+        $this->assertSame(5, $this->permissionCount($this->sharedRoleId('経理担当')));
+        $this->assertSame(11, $this->permissionCount($this->sharedRoleId('倉庫担当')));
     }
 
     /** A-2: 営業担当のユーザーには得意先・商品・価格・在庫のメニューだけが表示される */

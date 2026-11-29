@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004b 出荷 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004b shipment_allocation ／ 出荷</p>
+  <h1>出荷 画面仕様</h1>
+  <p class="desc">
+    引き当てた在庫を倉庫から出す<strong>出荷</strong>について定める。出荷は<strong>出荷指示 → 出荷確定の2段階</strong>（総覧 D6）で、
+    1つの出荷＝1受注×1倉庫。出荷指示は受注詳細から1件ずつ、または一括作成で作る。出荷確定は出荷詳細から1件ずつ、または出荷一覧でまとめて行う（総覧 D7）。
+    在庫が動くのは確定のときだけ。状態・数・ロット・期限の決まりは総覧 S5・S7、戻し方は S8 にある。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#shipment-index">出荷一覧</a> — 条件で絞り込んで出荷を探す・まとめて確定する</li>
+      <li><a href="#shipment-show">出荷詳細</a> — 内容の確認と、修正・確定・取り消し・返品への入口</li>
+      <li><a href="#shipment-form">出荷指示の登録（受注から）・修正</a></li>
+      <li><a href="#shipment-bulk">出荷指示の一括作成</a></li>
+      <li><a href="#shipment-confirm">出荷確定</a></li>
+      <li><a href="#shipment-bulk-confirm">まとめて確定</a></li>
+      <li><a href="#shipment-cancel">出荷指示の取り消し・出荷確定の取り消し</a></li>
+    </ul>
+  </section>
+
+  <section id="shipment-index">
+    <h2>出荷一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /shipments</code> → <code>shipments.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/shipments/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>shipment.view</code></td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社の出荷（取り消した出荷指示＝論理削除は出さない）</td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷番号</td><td><code>shipment_no</code></td><td><code>shipments.shipment_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">受注番号</td><td><code>order_no</code></td><td><code>orders.order_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>orders.customer_id</code></td><td>入力して絞り込んで選ぶ（003 と同じ）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>shipments.warehouse_id</code></td><td>選択（無効も含む通常の倉庫）</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">出荷予定日</td><td><code>planned_date_from</code> / <code>_to</code></td><td><code>shipments.planned_shipment_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立</td></tr>
+        <tr><td class="col-main">出荷日</td><td><code>shipment_date_from</code> / <code>_to</code></td><td><code>shipments.shipment_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立（出荷指示済は出荷日が空なので外れる）</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>shipments.status</code></td><td>チェックボックス（出荷指示済・出荷済）</td><td><strong>出荷指示済にチェック</strong></td><td>選んだ値のどれかに一致。空なら絞り込まない</td></tr>
+        <tr><td class="col-main">商品</td><td><code>product_id</code></td><td><code>order_details.product_id</code>（出荷明細経由）</td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>その商品の出荷明細を1行以上持つ出荷</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">選択</td><td>—</td><td>チェックボックス（<strong>出荷指示済の行だけ</strong>、<code>shipment.confirm</code> を持つとき。見出しに「すべて選ぶ」）</td></tr>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">出荷番号</td><td><code>shipment_no</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status</code></td><td>バッジ（出荷指示済＝blue・出荷済＝teal）。期限切れのロットを含む出荷指示済には赤の「期限切れ」を添える</td></tr>
+        <tr><td class="col-main">出荷予定日・出荷日</td><td><code>planned_shipment_date</code>・<code>shipment_date</code></td><td>そのまま（出荷日が空なら「—」）。予定日が今日より前の出荷指示済は amber の文字（遅れ）</td></tr>
+        <tr><td class="col-main">受注番号・得意先</td><td><code>orders.order_no</code>・<code>customers.name</code></td><td>受注番号は受注詳細へのリンク（<code>order.view</code> を持つとき）</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouses.name</code></td><td>名称</td></tr>
+        <tr><td class="col-main">届け先</td><td><code>customer_delivery_addresses.name</code></td><td>名称（空なら「得意先の住所」）</td></tr>
+        <tr><td class="col-main">明細</td><td><code>shipment_details</code></td><td>1行目の商品名と「ほか n 件」</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：出荷予定日の昇順 → 出荷番号の昇順（今日出すものが上に来る）。1ページ20件。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">＋ 出荷指示の一括作成（オレンジ）</td><td><code>shipment.instruct</code></td><td>画面遷移のみ</td><td><a href="#shipment-bulk">一括作成</a></td></tr>
+        <tr><td class="col-main">選んだ出荷を指示どおりに確定（青）</td><td><code>shipment.confirm</code>・出荷指示済の行が表示されている</td><td><a href="#shipment-bulk-confirm">まとめて確定</a>のとおり</td><td>同じ一覧（条件を残す）と結果</td></tr>
+        <tr><td class="col-main">検索／クリア／ページ送り／詳細</td><td>常時</td><td>データの更新は無い</td><td>003 の一覧と同じ</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="shipment-show">
+    <h2>出荷詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /shipments/{shipment}</code> → <code>shipments.show</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/shipments/show.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>shipment.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>出荷番号・状態のバッジ・受注番号（リンク）・得意先・受注の納期（目安）・倉庫・届け先（名称・住所）・出荷予定日・出荷日・備考・指示した人と日時・確定した人と日時</td></tr>
+        <tr><td class="col-main">明細</td><td>行番号・受注の行番号・商品（コード・名称）・ロット番号（ロット詳細へのリンク）・賞味期限（期限切れ＝赤のバッジ・期限間近＝amber）・指示数・確定数（出荷指示済は「—」）・返品した数（出荷済のとき）・単位</td></tr>
+        <tr><td class="col-main">返品</td><td>この出荷の返品：返品番号（リンク）・返品日・状態・理由。無ければカードを出さない</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷確定（青）</td><td>出荷指示済・<code>shipment.confirm</code></td><td>画面遷移のみ</td><td><a href="#shipment-confirm">出荷確定</a></td></tr>
+        <tr><td class="col-main">修正（緑）</td><td>出荷指示済・<code>shipment.instruct</code></td><td>画面遷移のみ</td><td><a href="#shipment-form">出荷指示の修正</a></td></tr>
+        <tr><td class="col-main">出荷指示を取り消す（グレー塗り）</td><td>出荷指示済・<code>shipment.instruct</code></td><td><a href="#shipment-cancel">取り消し</a>のとおり</td><td>受注詳細</td></tr>
+        <tr><td class="col-main">＋ 返品（オレンジ）</td><td>出荷済・返品できる数が残っている・<code>return.create</code></td><td>画面遷移のみ</td><td><a target="_blank" href="design_return.html#return-form">返品の登録</a></td></tr>
+        <tr><td class="col-main">出荷確定を取り消す（グレー塗り）</td><td>出荷済・<code>shipment.confirm</code></td><td><a href="#shipment-cancel">取り消し</a>のとおり</td><td>出荷詳細</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>取り消しできない理由（取り消していない返品がある・棚卸の条件・棚卸中）は、ボタンは出したまま、押したときに赤で理由を出す（004a の取り消しと同じ。返品があるときは「この出荷には取り消していない返品があるため、確定を取り消せません。先に返品を取り消してください。」）。2つの取り消しの業務エラー（競合を含む）は、出荷詳細に赤い文字で出す。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-form">
+    <h2>出荷指示の登録（受注から）・修正</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td>登録：<code>GET /orders/{order}/shipments/create?warehouse_id=</code> → <code>orders.shipments.create</code>／<code>POST /orders/{order}/shipments</code> → <code>orders.shipments.store</code><br>修正：<code>GET /shipments/{shipment}/edit</code> → <code>shipments.edit</code>／<code>PUT /shipments/{shipment}</code> → <code>shipments.update</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/shipments/form.blade.php</code>（登録と修正で共用）</td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>shipment.instruct</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>登録：受注が受注確定で、その倉庫に指示していない引当がある（<code>warehouse_id</code> が無い・合わないときは、指示していない引当のある倉庫が1つならそれ、2つ以上なら受注詳細へ戻して倉庫を選ばせる）。修正：出荷指示済。外れたら元の画面へ戻し、理由を赤で出す</td></tr>
+      </tbody>
+    </table>
+    <h3>入力項目</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>保存先</th><th>入力・初期値</th><th>検証（保存のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">受注・倉庫（表示）</td><td>—</td><td><code>order_id</code>・<code>warehouse_id</code></td><td>受注番号・得意先・受注の納期（目安）・倉庫の名前。変えられない</td><td>—</td></tr>
+        <tr><td class="col-main">出荷予定日</td><td><code>planned_shipment_date</code></td><td><code>shipments.planned_shipment_date</code></td><td>日付。初期値は受注の納期が今日以降なら納期、それ以外は今日</td><td>必須・日付</td></tr>
+        <tr><td class="col-main">届け先</td><td><code>delivery_address_id</code></td><td><code>shipments.delivery_address_id</code></td><td>その得意先の納品先から選ぶ。初期値は受注の納品先 → 無ければ得意先の既定の納品先（003 申し送り S1）。空＝得意先の住所</td><td>空可。その得意先の納品先であること</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>shipments.note</code></td><td>テキスト（500文字）</td><td>空可</td></tr>
+        <tr><td class="col-main">明細（表示）</td><td>—</td><td>—</td><td>その受注・その倉庫の引当の行ごと（ロットごと。並びは受注の行番号 → ロットの賞味期限（空は最後）→ 引当の行）：受注の行番号・商品・ロット番号・賞味期限（期限切れは赤）・引当数・<strong>指示できる数</strong>（登録：指示していない分。修正：指示していない分＋この出荷の指示数）。指示できる数が0の行は出さない（修正では、この出荷の行は必ず出る）</td><td>—</td></tr>
+        <tr><td class="col-main">指示数</td><td><code>lines[引当の行ID][quantity]</code></td><td><code>shipment_details.instructed_quantity</code></td><td>数値。<strong>初期値は指示できる数</strong>（登録）／今の指示数（修正）。0または空＝この出荷に入れない</td><td>0以上の数（小数2桁まで。マイナスは「指示数は0以上で入力してください。」、「.5」のような形は「指示数は0以上の数（小数2桁まで）で入力してください。」、小数3桁は「指示数は小数2桁までで入力してください。」）・指示できる数以下・小数は商品の決まりどおり。全行が0なら「指示数を1行以上入れてください」。<strong>期限切れのロットの行に0より大きい数があれば拒否</strong>（総覧 S7 の文）</td></tr>
+        <tr><td class="col-main">版</td><td><code>version</code></td><td>—</td><td>隠し項目（登録は受注の、修正は出荷の）</td><td>一致</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">登録（赤）</td>
+          <td><code>saveWithDocumentNumber()</code> を一番外のトランザクションにし、<code>$afterSave</code> の中で：受注をロックして <code>version</code>・状態を確かめる → 送られた引当の行がこの受注・この倉庫のものかを確かめる → 指示できる数を、受注をロックしたあとに読んだ引当の行の値で確かめる（引当の行そのものはロックしない。引当の行を書き換える操作は、どれも先に同じ受注をロックするため）→ 出荷ヘッダ（状態1・<code>created_by</code>。出荷番号は出荷予定日の年月で付ける）と明細（受注明細・在庫の行・指示数・行番号＝表の並びで1から）を保存 → 引当の行の <code>instructed_quantity</code> を足す → 受注の進み具合を決め直す（受注の <code>version</code> を＋1）</td>
+          <td>出荷詳細。「出荷指示 {番号} を登録しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">保存（赤。修正）</td>
+          <td>1つのトランザクションで：受注をロック → 出荷をロックして <code>version</code>・状態（出荷指示済）を確かめる → 受注が受注確定か・届け先を確かめる → その受注・その倉庫の引当の行ごとに、送られた指示数と今の指示数の差を引当の行の <code>instructed_quantity</code> に足し引きする（<strong>送られなかった行は今の指示数のまま</strong>＝表に出ていない行を勝手に0にしない。0にした行は出荷明細を消す。この出荷に無かった引当の行を足すこともできる）→ 指示数が1行も残らなければ拒否（「指示数を1行以上入れてください。」）→ <strong>出荷明細の行番号を、引当の行の並び（受注の行番号 → ロット）で1から振り直す</strong> → ヘッダ（出荷予定日・届け先・備考）を更新して出荷の <code>version</code> を＋1 → 受注の進み具合を決め直す（受注の <code>version</code> を＋1）</td>
+          <td>出荷詳細。「出荷指示を更新しました。」</td>
+        </tr>
+        <tr><td class="col-main">戻る（白）</td><td>画面遷移のみ</td><td>受注詳細（登録）／出荷詳細（修正）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>棚卸中の倉庫でも出荷指示は止めない（総覧 S7）。</li>
+      <li>入力の表は 004a の明細の表と同じく、各セルの1行目をそろえる。行の追加・削除・並べ替えは無い（引当の行が並ぶだけ）。</li>
+      <li>業務エラーの戻り先（総覧 S11）：<strong>競合は入力を戻さず詳細画面へ</strong>（登録 → 受注詳細、修正 → 出荷詳細）。それ以外（指示できる数の超過・期限切れのロット・受注確定でない など）は、入力を残したまま登録・修正の画面へ戻し、「何も登録していません。」を添える。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-bulk">
+    <h2>出荷指示の一括作成</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /shipment-instructions/bulk</code> → <code>shipment-instructions.bulk.create</code>（<code>RememberListQuery</code> 付き）／<code>POST /shipment-instructions/bulk</code> → <code>shipment-instructions.bulk.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/shipment-instructions/bulk.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>shipment.instruct</code></td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件（対象の受注を探す）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td>選択（自社の通常の倉庫）</td><td><strong>必須</strong>（未選択なら一覧を出さず「倉庫を選んでください」）</td><td>その倉庫の、指示していない引当（期限切れのロットを除く）を持つ受注確定の受注。<strong>期限切れの除外は対象を選ぶ SQL で行う</strong>（賞味期限 &lt; 今日のロットの行を除く。ロット無し・期限が空は対象）。期限切れを除くと指示できる行が無い受注は出さない</td></tr>
+        <tr><td class="col-main">納期</td><td><code>delivery_date_to</code></td><td>日付（この日まで）</td><td>空</td><td>入れたら <code>orders.delivery_date ≦ 指定日</code>（納期が空は外れる。受注の納期は必須のため、空の受注は実際には無い）</td></tr>
+        <tr><td class="col-main">得意先</td><td><code>customer_id</code></td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>一致</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">選択</td><td>チェックボックス（初期値はすべてチェック。見出しに「すべて選ぶ」）</td></tr>
+        <tr><td class="col-main">受注番号・得意先・納期</td><td>受注番号は受注詳細へのリンク</td></tr>
+        <tr><td class="col-main">届け先</td><td>受注の納品先（無ければ得意先の既定の納品先）</td></tr>
+        <tr><td class="col-main">指示する内容</td><td>指示していない引当の行数と合計（「3行（合計 12）」。期限切れのロットの行があれば赤で「期限切れのロット 1 行は除く」を添える）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：納期の昇順（空は最後。受注の納期は必須のため空の受注は実際には無い＝念のための並び順）→ 受注日 → 受注番号。ページ送りはしない（最大200件まで出し、超えたら「対象が 200 件を超えています。条件を絞ってください（先頭の 200 件を出しています）。」を出して先頭の200件）。<strong>期限切れの除外を対象を選ぶ SQL で行うため、200件の上限と「条件を絞ってください」の判定は画面に出る行と一致する</strong>。</li>
+    </ul>
+    <h3>入力項目と操作</h3>
+    <table>
+      <thead><tr><th>項目・操作</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷予定日</td><td><code>planned_shipment_date</code>。日付・必須・初期値は今日。作る出荷すべてに入れる</td></tr>
+        <tr>
+          <td class="col-main">選んだ受注の出荷指示を作る（赤）</td>
+          <td>確認「選んだ n 件の受注について、{倉庫} の出荷指示を作ります。よろしいですか？」のあと、<strong>選んだ受注ごとに</strong>（1受注＝1出荷＝1トランザクション。受注詳細からの登録と同じ処理）：その倉庫の指示していない引当の行を<strong>すべて</strong>指示数にして出荷を作る（届け先は初期値・備考は空）。<strong>期限切れのロットの引当の行は入れない</strong>（その受注の他の行で作る。全部が期限切れならその受注は作らず、理由「指示していない引当がすべて期限切れのロットのため、出荷指示を作れません。」を残す）。1件が失敗しても次の受注へ進む。
+            <ul>
+              <li><strong>見つからなかった受注</strong>（削除された・他社の受注の ID）も黙って捨てず、作れなかった受注に「ID n：受注が見つかりません（削除された可能性があります）。」として載せる。</li>
+              <li><strong>想定外のエラー</strong>は、その受注だけ巻き戻して「想定外のエラーで処理できませんでした。」として載せ、次へ進む。DB の接続切れだけはそこで止める（総覧 S10）。</li>
+            </ul>
+          </td>
+        </tr>
+        <tr><td class="col-main">完了後</td><td>同じ画面に結果：「出荷指示を n 件作りました（SH… から SH…）。」。作れなかった受注があれば赤の帯「作れなかった受注 m 件：」に「{受注番号}：{理由}」を1行ずつ。作った出荷は出荷一覧の初期の条件（出荷指示済）で見える</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>数を減らして一部だけ先に出したいときは、作ったあとに出荷指示を修正する（一括作成の画面では数を入れない）。</li>
+      <li>画面を開いたあとに別の人が同じ受注の指示を作った・引当を外した場合は、ロック後の値で「指示していない引当が無い」としてその受注を飛ばし、理由に残す（「この倉庫に指示していない引当がありません（ほかの人が指示を作った・引当を外した可能性があります）。」）。<code>version</code> は見ない。</li>
+      <li>届け先は受注の納品先（無ければ得意先の既定の納品先）、出荷番号は出荷予定日の年月で付ける。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-confirm">
+    <h2>出荷確定</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /shipments/{shipment}/confirmation</code> → <code>shipments.confirmation.create</code>／<code>POST /shipments/{shipment}/confirmation</code> → <code>shipments.confirmation.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/shipments/confirm.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>shipment.confirm</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>出荷指示済。棚卸中の倉庫なら画面の上に赤の帯「この倉庫は棚卸中のため、出荷確定できません（棚卸番号 ST…）。」（確定のボタンは出す。押すとサービスで止まる）</td></tr>
+      </tbody>
+    </table>
+    <h3>入力項目</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>保存先</th><th>入力・初期値</th><th>検証（確定のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷日</td><td><code>shipment_date</code></td><td><code>shipments.shipment_date</code></td><td>日付。初期値は今日</td><td>必須・今日以前・最後に確定した棚卸の日以降（004a <code>StocktakeCutoff::dateError</code>）</td></tr>
+        <tr><td class="col-main">明細（表示）</td><td>—</td><td>—</td><td>行番号・商品・ロット・賞味期限（期限切れは赤）・指示数</td><td>—</td></tr>
+        <tr><td class="col-main">確定数</td><td><code>lines[出荷明細ID][quantity]</code></td><td><code>shipment_details.quantity</code></td><td>数値。<strong>初期値は指示数</strong>。指示数より少なく入れた行に「残り n は引当のまま受注に残ります」を出す（入力に合わせて Alpine.js で出す）</td><td>必須・0以上の数（小数2桁まで。マイナスは「確定数は0以上で入力してください。」、「.5」のような形は「確定数は0以上の数（小数2桁まで）で入力してください。」、小数3桁は「確定数は小数2桁までで入力してください。」）・指示数以下（超えたら「指示数より多くは確定できません。」）・小数は商品の決まりどおり。全行が0なら「確定数が全行0です。出せない場合は出荷指示を取り消してください」。<strong>期限切れのロットの行が0より大きければ拒否</strong></td></tr>
+        <tr><td class="col-main">版</td><td><code>version</code></td><td>—</td><td>隠し項目（出荷の）</td><td>一致</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">出荷確定（青）</td>
+          <td>
+            確認「出荷を確定します。在庫が減ります。指示より少ない行の残りは引当のまま受注に残ります。よろしいですか？」のあと、<strong>1つのトランザクションで</strong>：
+            <ol>
+              <li>受注をロック → 出荷をロックして <code>version</code>・状態を確かめる</li>
+              <li>明細ごとに：確定数を保存 → 引当の行の <code>quantity</code> を確定数だけ、<code>instructed_quantity</code> を指示数だけ減らす（0になったら消す）→ 受注明細の引当数を確定数だけ減らし、出荷済数を確定数だけ足す（足したあと 出荷済数＋打切数 ≦ 受注数 を確かめる）</li>
+              <li>在庫を動かすサービスの <code>ship</code> に、確定数が0より大きい行を渡す（区分2 出庫・区分4 引当解除の2行ずつ。関連元：出荷。棚卸中なら止まる。実在庫・引当残数がマイナスなら止まる。総覧 S6）</li>
+              <li>出荷を出荷済に（<code>shipment_date</code>・<code>confirmed_by</code>・<code>confirmed_at</code>）→ <code>version</code> を＋1</li>
+              <li>受注の進み具合を決め直す（全部出荷したら完了。総覧 S2）→ 受注の <code>version</code> を＋1（完了になれば、ステータスの変更でさらに＋1）</li>
+            </ol>
+          </td>
+          <td>出荷詳細。「出荷 {番号} を確定しました。」。受注が完了になれば「受注 {番号} が完了しました。」を添える</td>
+        </tr>
+        <tr><td class="col-main">戻る（白）</td><td>画面遷移のみ</td><td>出荷詳細</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>業務エラーの戻り先（総覧 S11）：<strong>競合は入力を戻さず出荷詳細へ</strong>。それ以外（棚卸中・実在庫が足りない・期限切れのロット・出荷日 など）は、入力を残したまま出荷確定の画面へ戻し、「何も登録していません。」を添える。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-bulk-confirm">
+    <h2>まとめて確定</h2>
+    <ul class="rules">
+      <li>入口：出荷一覧のチェックボックスと「選んだ出荷を指示どおりに確定」（<code>POST /shipments/bulk-confirmation</code> → <code>shipments.bulk-confirmation.store</code>。<code>shipment.confirm</code>）。</li>
+      <li>ボタンの横に<strong>出荷日</strong>の欄（必須・初期値は今日。検証は出荷確定と同じ）。選んだ出荷すべてに入れる。</li>
+      <li>確認「選んだ n 件の出荷を、指示どおりの数で確定します。在庫が減ります。よろしいですか？」のあと、<strong>選んだ出荷ごとに</strong>（1出荷＝1トランザクション）：確定数＝指示数として、出荷確定と同じ処理を行う。<code>version</code> は見ない（ロック後に状態が出荷指示済であることを確かめる）。</li>
+      <li>処理する順は、出荷予定日の昇順 → 出荷番号の昇順（一覧と同じ）。</li>
+      <li><strong>確定できない出荷は飛ばして次へ進む</strong>：出荷指示済でない（別の人が確定した。「この出荷はすでに確定しています。」）・出荷指示が取り消されている（「出荷指示が取り消されています。」）・期限切れのロットを含む・棚卸中の倉庫・実在庫が足りない・出荷日が棚卸の日より前。
+        <ul>
+          <li><strong>見つからなかった出荷</strong>（他社の出荷・存在しない ID）も黙って捨てず、「ID n：出荷が見つかりません。」として載せる。</li>
+          <li><strong>想定外のエラー</strong>は、その出荷だけ巻き戻して「想定外のエラーで処理できませんでした。」として載せ、次へ進む。DB の接続切れだけはそこで止める（総覧 S10）。</li>
+        </ul>
+      </li>
+      <li>完了後：出荷一覧（条件を残す）に結果「n 件を確定しました。」（完了になった受注があれば「完了した受注：{受注番号}・{受注番号}。」を足す）。確定できなかったものがあれば赤の帯「確定できなかった出荷 m 件：」に「{出荷番号}：{理由}」を1行ずつ。</li>
+      <li>数が指示と違う出荷は、まとめて確定に入れず、出荷詳細から1件ずつ確定する（画面の案内文にも書く）。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-cancel">
+    <h2>出荷指示の取り消し・出荷確定の取り消し</h2>
+    <table>
+      <thead><tr><th>操作</th><th>ルート</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">出荷指示を取り消す</td>
+          <td><code>DELETE /shipments/{shipment}</code> → <code>shipments.destroy</code>（<code>shipment.instruct</code>）</td>
+          <td>確認「この出荷指示を取り消します。引当は受注に残ります。よろしいですか？」のあと、1つのトランザクションで：受注をロック → 出荷をロックして <code>version</code>・状態（出荷指示済）を確かめる → 明細ごとに引当の行の <code>instructed_quantity</code> を指示数だけ減らす → 出荷の楽観ロックの更新で <code>deleted_by</code>・<code>deleted_at</code> を入れて論理削除（明細は残す。出荷の <code>version</code> を＋1）→ 受注の進み具合を決め直す（受注の <code>version</code> を＋1）。在庫は動かない</td>
+          <td>受注詳細。「出荷指示 {番号} を取り消しました。」</td>
+        </tr>
+        <tr>
+          <td class="col-main">出荷確定を取り消す</td>
+          <td><code>POST /shipments/{shipment}/confirmation-cancellation</code> → <code>shipments.confirmation-cancellation.store</code>（<code>shipment.confirm</code>）</td>
+          <td>
+            確認「この出荷の確定を取り消します。在庫は出荷前の数に戻り、出荷した数は引当に戻ります（出荷指示済に戻ります）。よろしいですか？」のあと、1つのトランザクションで：
+            <ol>
+              <li>受注をロック → 出荷をロックして <code>version</code>・状態（出荷済）を確かめる</li>
+              <li>取り消せない条件を確かめる：取り消していない返品がある／最後に確定した棚卸の開始より前に確定した（<code>StocktakeCutoff::cancelError</code> を <code>confirmed_at</code> で）／005 の請求済みの判定（差し込み口。004b では常に通す）</li>
+              <li>在庫を動かすサービスの <code>reverse</code>（関連元：出荷）で、出庫と引当解除の逆向きの行を追記する（実在庫・引当残数が戻る。棚卸中なら止まる）</li>
+              <li>明細ごとに：引当の行を確定数だけ足す（無ければ作る）・<code>instructed_quantity</code> も確定数だけ足す → 受注明細の出荷済数を減らし、引当数を足す（引当数 ≦ 受注残 を確かめる）→ 指示数を確定数に置き換え、確定数を空にする（確定数0の行は出荷明細を消す）</li>
+              <li><strong>出荷明細の行番号を、引当の行の並び（受注の行番号 → ロット）で1から振り直す</strong>（確定数0の行を消したため）</li>
+              <li>出荷を出荷指示済に戻す（<code>shipment_date</code>・<code>confirmed_by</code>・<code>confirmed_at</code> を空に）→ <code>version</code> を＋1</li>
+              <li>受注の進み具合を決め直す（完了なら受注確定へ 5→2）→ 受注の <code>version</code> を＋1</li>
+            </ol>
+          </td>
+          <td>出荷詳細。「出荷 {番号} の確定を取り消しました。出荷指示済に戻っています。」</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>2つの取り消しは<strong>入力チェックを分け</strong>、出荷指示の取り消しは <code>shipment.instruct</code>、出荷確定の取り消しは <code>shipment.confirm</code> を持つ人だけが送れる（どちらも出荷の <code>version</code> だけを受け取る）。業務エラー（競合を含む）は出荷詳細に赤い文字で出す。</li>
+      <li>取り消した出荷を、もう一度確定する・指示を取り消すのは、通常の出荷指示済と同じ操作で行う。</li>
+      <li>確定の取り消しは何度でもできる（在庫の履歴は確定・取り消しのたびに行が足される。004a D13 の追記だけ）。取り消し済みの出荷の確定の行を2回取り消さないよう、<code>reverse</code> は「まだ取り消していない行」だけを戻す（004a のまま）。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p>&gt;_ 販売管理アプリ 004b 出荷・在庫引当 ／ 出荷 ／ 作成日: 2026-11-23 ／ 仕様書同期: 2026-11-25</p>
+</footer>
+
+</body>
+</html>

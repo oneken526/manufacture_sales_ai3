@@ -7,6 +7,7 @@ use App\Enums\PermissionCode;
 use App\Enums\RoundingMethod;
 use App\Models\Customer;
 use Illuminate\Contracts\Validation\Validator;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -38,6 +39,7 @@ class UpdateCustomerRequest extends FormRequest
         return [
             'code' => '得意先コード',
             'name' => '得意先名',
+            'default_warehouse_id' => '既定の出荷倉庫',
         ];
     }
 
@@ -62,6 +64,8 @@ class UpdateCustomerRequest extends FormRequest
             'closing_day' => ['nullable', 'integer', Rule::in(ClosingDay::values())],
             'payment_terms' => ['nullable', 'string', 'max:100'],
             'rounding_method' => ['required', 'integer', Rule::in(RoundingMethod::values())],
+            // 既定の出荷倉庫（004b design.html S3）。有効な通常の倉庫（保存済みの倉庫が無効ならそれも可）。
+            'default_warehouse_id' => ['nullable', 'integer', Rule::in(Warehouse::query()->shippable()->selectable($this->route('customer')?->default_warehouse_id)->pluck('id')->all())],
             'is_group_company' => ['boolean'],
             'is_inactive' => ['boolean'],
         ];

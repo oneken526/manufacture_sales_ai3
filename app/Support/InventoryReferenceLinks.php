@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\InventoryTransaction;
+use Illuminate\Support\Facades\Route;
 
 /**
  * 在庫の履歴の「関連伝票」に出す、伝票の番号と詳細画面のURL（004a design_inventory.html「入出庫履歴の列」）。
@@ -35,7 +36,8 @@ class InventoryReferenceLinks
             $model = $type->documentModel();
             $routeName = $type->documentRouteName();
 
-            if ($model === null || $routeName === null) {
+            // 004b で受注・出荷・返品を足した。画面（ルート）がまだ無い区分は番号を引かない（「ラベル（ID: n）」で出す）。
+            if ($model === null || $routeName === null || ! Route::has($routeName)) {
                 continue;
             }
 

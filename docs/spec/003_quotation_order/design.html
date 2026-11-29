@@ -103,7 +103,7 @@
       </div>
       <div class="policy-card">
         <div class="label">非対象</div>
-        <p>在庫引当と出荷登録は004（受注ステータスの「引当済」以降へ遷移させる処理は004が担当し、003は遷移可否の定義のみ行う）。請求・入金は005。見積書・受注確認書のPDF出力は006（003は画面表示まで）。受注確定に承認を挟むフローは007。会社間取引は008。EDIによる受注取込は009。売上集計は010。返品・取消伝票。</p>
+        <p>在庫引当と出荷登録は004（受注ステータスの「引当済」以降へ遷移させる処理は004が担当し、003は遷移可否の定義のみ行う）。<strong>【004b で作り直した・004b が上位】</strong>004b で「引当済」「一部出荷」のステータスは廃止し、引当・出荷の進み具合は受注の別の列（引当状況・出荷状況）で持つ。遷移表も 004b が書き直した（<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>）。請求・入金は005。見積書・受注確認書のPDF出力は006（003は画面表示まで）。受注確定に承認を挟むフローは007。会社間取引は008。EDIによる受注取込は009。売上集計は010。返品・取消伝票。</p>
       </div>
     </div>
     <p style="color:var(--text-dim); font-size:13.5px;">
@@ -300,16 +300,26 @@
       <tbody>
         <tr><td class="num">1</td><td class="col-main">作成中</td><td>2（受注確定）／ 6（キャンセル）</td><td>003</td></tr>
         <tr><td class="num">2</td><td class="col-main">受注確定</td><td>1（作成中へ差し戻し）／ 3（引当済）／ 6（キャンセル）</td><td>2（受注確定）→1（作成中）・2（受注確定）→6（キャンセル）は003、2（受注確定）→3（引当済）は004</td></tr>
-        <tr><td class="num">3</td><td class="col-main">引当済</td><td>4（一部出荷）／ 5（出荷完了）</td><td>004</td></tr>
-        <tr><td class="num">4</td><td class="col-main">一部出荷</td><td>5（出荷完了）</td><td>004</td></tr>
-        <tr><td class="num">5</td><td class="col-main">出荷完了</td><td>なし（終端）</td><td>—</td></tr>
+        <tr><td class="num">3</td><td class="col-main">引当済</td><td>4（一部出荷）／ 5（出荷完了）</td><td>004（<strong>004b で廃止・欠番</strong>）</td></tr>
+        <tr><td class="num">4</td><td class="col-main">一部出荷</td><td>5（出荷完了）</td><td>004（<strong>004b で廃止・欠番</strong>）</td></tr>
+        <tr><td class="num">5</td><td class="col-main">出荷完了</td><td>なし（終端）</td><td>—（<strong>004b で「完了」に改名</strong>）</td></tr>
         <tr><td class="num">6</td><td class="col-main">キャンセル</td><td>なし（終端）</td><td>—</td></tr>
       </tbody>
     </table>
+    <div class="note-box">
+      <strong>【004b で作り直した・004b が上位】</strong>上の受注のステータスと遷移は 004b で書き直した（<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>）。
+      <ul>
+        <li>ステータスは <strong>1 作成中・2 受注確定・5 完了・6 キャンセル</strong>の4つ。3 引当済・4 一部出荷は廃止（番号は振り直さず欠番）。5 は「出荷完了」から<strong>「完了」</strong>に改名（区分1の全行で 出荷済数＋打切数＝受注数）。</li>
+        <li>引当・出荷の進み具合は、ステータスではなく受注の別の列 <code>orders.allocation_status</code>（未引当・一部引当・引当済）・<code>orders.shipment_status</code>（未出荷・一部出荷・出荷済）で持つ。</li>
+        <li>遷移は 1→2・1→6・2→1・2→6 に、<strong>2→5（出荷確定・打ち切りによる自動の遷移）</strong>と<strong>5→2（出荷確定の取り消しによる自動の遷移）</strong>を足した。5→2 は自動の遷移だけで、画面からの手動では行えない。</li>
+        <li>1→2（受注確定）は、区分1の全行に<strong>出荷倉庫</strong>が入っていることを条件に足した（<a target="_blank" href="../004b_shipment_allocation/design.html#order-warehouse">004b design.html S3</a>）。</li>
+        <li>2→1（作成中へ戻す）・2→6（キャンセル）は<strong>出荷が始まる前だけ</strong>で、引当があれば外して在庫に戻す（<a target="_blank" href="../004b_shipment_allocation/design.html#undo">004b design.html S8</a>）。</li>
+      </ul>
+    </div>
     <ul class="rules">
       <li><strong>確定済みの受注を編集するには、いったん「作成中へ戻す」（2（受注確定）→1（作成中））</strong>（D12）。受注確定のまま内容を書き換えられる設計にはしない。</li>
-      <li><strong>キャンセルは引当前のみ</strong>：作成中・受注確定からのみキャンセルできる。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため004以降の担当とし、003では遷移表に含めない。</li>
-      <li><strong>003が実際に動かせるのは 1（作成中）→2（受注確定）／1（作成中）→6（キャンセル）／2（受注確定）→1（作成中）／2（受注確定）→6（キャンセル） の4つのみ</strong>。3（引当済）以降への遷移は004が実装するが、<strong>遷移表そのものは003で全状態分を定義する</strong>（004は呼び出す側になる）。</li>
+      <li><strong>キャンセルは引当前のみ</strong>：作成中・受注確定からのみキャンセルできる。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため004以降の担当とし、003では遷移表に含めない。<strong>【004b で作り直した・004b が上位】</strong>引当のあとも、出荷が始まる前なら作成中へ戻す・キャンセルができる（引当は自動で外して在庫に戻す）。出荷が始まったらどちらもできず、残りは打ち切りで終える（<a target="_blank" href="../004b_shipment_allocation/design.html#undo">004b design.html S8</a>）。</li>
+      <li><strong>003が実際に動かせるのは 1（作成中）→2（受注確定）／1（作成中）→6（キャンセル）／2（受注確定）→1（作成中）／2（受注確定）→6（キャンセル） の4つのみ</strong>。3（引当済）以降への遷移は004が実装するが、<strong>遷移表そのものは003で全状態分を定義する</strong>（004は呼び出す側になる）。<strong>【004b で作り直した・004b が上位】</strong>004b は別の定義を作らず、003 の遷移表そのものを書き直した（3・4 を消し、2→5・5→2 を足した。<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>）。</li>
       <li><strong>遷移テーブルの実装</strong>：遷移可否はステータスのバックエナム内へ集約し、コントローラーに <code>if</code> を散らさない。不正な遷移は業務エラーとして扱い、例外ではなくエラーメッセージ付きのリダイレクトで返す。</li>
     </ul>
 
@@ -366,7 +376,7 @@
     <ul class="rules">
       <li>編集時に<strong>明細を全削除して作り直さない</strong>。<code>order_details</code> は004の <code>shipment_details</code>・<code>inventory_allocations</code> から<strong>明細行のIDで参照される</strong>ため、IDが変わると出荷・引当との紐付けが失われる。</li>
       <li><strong>対応付け</strong>：フォームが送る明細IDで既存行と突き合わせ、<strong>IDがある行は更新・送られてこなかった既存行は削除・IDが空の行は新規挿入</strong>する。<code>line_no</code> は画面の並び順に従ってサーバーが1から振り直す（<strong><code>line_no</code> は表示順であって行を識別するキーではない</strong>）。</li>
-      <li><strong>削除の制限</strong>：出荷済数または請求済数が0でない明細行は削除・数量減少ができない。003の時点では常に0のため制限が効くのは004以降だが、<strong>判定は003で実装しておく</strong>。</li>
+      <li><strong>削除の制限</strong>：出荷済数または請求済数が0でない明細行は削除・数量減少ができない。003の時点では常に0のため制限が効くのは004以降だが、<strong>判定は003で実装しておく</strong>。<strong>【004b で追加・004b が上位】</strong>引当数が0でない明細行にも同じ拒否を足した（作成中へ戻せるのは出荷が始まる前だけで、戻すときに引当は外れるため、通常は働かない安全のための確認。<a target="_blank" href="../004b_shipment_allocation/design.html#undo">004b design.html S8</a>）。</li>
       <li>明細テーブルは <code>h_*</code> 履歴の対象外（000のS6）のため、一括削除がイベントを発火させない問題（002の履歴記録の仕組みの制約）はここでは起きない。ただし上記の参照整合の理由から差分更新は必須。</li>
     </ul>
   </section>
@@ -377,7 +387,7 @@
       002から「<code>customers.credit_limit</code> は列として保持するのみ。与信限度額と売掛金残高を比較する与信チェックは003の担当」と申し送られている（S9）。
     </p>
     <ul class="rules">
-      <li><strong>003時点の与信使用額の定義</strong>：<strong>キャンセル以外の未完了受注の税込合計金額の合計</strong>（ステータス2（受注確定）〜5（出荷完了）。1（作成中）と6（キャンセル）は除く）。本来は「売掛金残高（請求済・未入金）＋未請求の受注残」だが、<code>invoices</code> / <code>payments</code> は005で実装されるため受注ベースで代替する。</li>
+      <li><strong>003時点の与信使用額の定義</strong>：<strong>キャンセル以外の未完了受注の税込合計金額の合計</strong>（ステータス2（受注確定）〜5（出荷完了）。1（作成中）と6（キャンセル）は除く）。本来は「売掛金残高（請求済・未入金）＋未請求の受注残」だが、<code>invoices</code> / <code>payments</code> は005で実装されるため受注ベースで代替する。<strong>【004b で変更・004b が上位】</strong>3・4 を廃止したため、与信を使う状態は <strong>2 受注確定・5 完了</strong>の2つになった（<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>）。</li>
       <li><strong>005で拡張する</strong>：算出を1つのメソッドに集約しておき、005が<strong>そのメソッドの中身だけを差し替えれば済む</strong>形にする（005への申し送り済み）。</li>
       <li><strong>チェックするタイミング</strong>：受注を<strong>確定</strong>するとき（1（作成中）→2（受注確定））と、<strong>見積から受注へ変換</strong>するとき。見積の作成・提示ではチェックしない（契約が成立していないため）。差し戻して再確定した場合も 1（作成中）→2（受注確定） を通るため<strong>変更後の金額であらためてチェックが走る</strong>。</li>
       <li><strong>超過時の扱い</strong>：<strong>警告を表示したうえで登録は可能</strong>とする（ブロックしない）。警告文には<strong>与信限度額・現在の使用額・今回の受注額・超過額</strong>を具体的に示す（D8）。</li>
@@ -673,7 +683,7 @@
       <li><strong>選んだ理由</strong>：伝票には内容変更の履歴が無い（000のS6が伝票ヘッダを <code>h_*</code> の対象外としている）ため、確定済みの受注を直接編集できると<strong>誰がいつ何を変えたかが残らない</strong>。さらに与信チェックが走るのは確定操作のときだけなので、<strong>100本で確定してから200本に書き換えれば与信チェックを一度も通らない</strong>——D8で決めた記録の仕組みがこの経路では効かなくなる。差し戻し方式なら、差し戻しと再確定が <code>order_status_histories</code> に自動で残り、再確定時に与信チェックも走り直す。<strong>新しい履歴テーブルを作らずに済み、遷移表に1本（2（受注確定）→1（作成中））足すだけ</strong>で実現できる。見積側で既に採っている「提示済→作成中へ戻せる」形とも揃う。</li>
       <li><strong>却下した案</strong>：①確定のまま編集できる（当初案）→ 上記の2つの穴が残る。②確定後は編集不可でキャンセル→新規作成 → 実務が回らない。③確定のまま編集可＋内容変更の履歴テーブルを追加 → 監査としては最も厳密だが、000が伝票を履歴対象外と決めた方針を覆しテーブルが増える。</li>
       <li><strong>残る手間</strong>：担当者の変更や備考の直しといった金額に関係ない修正でも差し戻しが必要になる。「ヘッダの一部は確定後も編集可」という折衷も可能だが、項目ごとの編集可否ルールを持つ分だけ実装が複雑になるため、まずは全項目で差し戻しを要求する単純なルールから始める。</li>
-      <li><strong>引当済以降</strong>：在庫の引当解除を伴うため 3（引当済）→1（作成中） は003の遷移表に含めず、必要性の判断を004へ申し送る。</li>
+      <li><strong>引当済以降</strong>：在庫の引当解除を伴うため 3（引当済）→1（作成中） は003の遷移表に含めず、必要性の判断を004へ申し送る。<strong>【004b で取り込み済み・004b が上位】</strong>004b で「引当済」は廃止し、作成中へ戻すは出荷が始まる前だけ・引当を自動で外す形にした（数を減らしたいときは打ち切り、増やしたいときは新しい受注。<a target="_blank" href="../004b_shipment_allocation/design.html#undo">004b design.html S8</a>）。</li>
     </ul>
 
     <h3 id="d13">D13. 明細行に区分を持たせ、値引き行・備考行を商品マスタに作らない</h3>

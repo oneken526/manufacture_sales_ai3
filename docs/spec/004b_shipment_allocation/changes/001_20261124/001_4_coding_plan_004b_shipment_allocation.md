@@ -1,0 +1,265 @@
+## 参照spec
+- specファイル: `docs/spec/004b_shipment_allocation/changes/001_20261124/001_2_spec_004b_shipment_allocation.md`
+- **正本（設計書5ファイル）**: 仕様の詳細はspecに無く、以下にある。各フェーズの実装前に該当箇所を読むこと。
+  - `docs/spec/004b_shipment_allocation/design.html`（総覧：共通ルールS2〜S15・横断注意・引き継ぎメモ・付録の決定記録D1〜D16）
+  - `docs/spec/004b_shipment_allocation/design_order.html`（受注一覧・入力・詳細・打ち切り・作成中へ戻す／キャンセル・得意先マスタ・在庫の画面）
+  - `docs/spec/004b_shipment_allocation/design_allocation_batch.html`（一括引当）
+  - `docs/spec/004b_shipment_allocation/design_shipment.html`（出荷）
+  - `docs/spec/004b_shipment_allocation/design_return.html`（返品）
+- 関連issues: なし
+
+## 実装方針
+- 今回の実装方針: **004a の在庫を動かすサービスに入口を足し、引当・出荷・返品はすべてそのサービスを通す**。受注明細の引当数・出荷済数・打切数と引当の行（`inventory_allocations`）は、004b の引当・出荷のサービスだけが更新する。001〜004a の実装パターン（会社スコープ・`Gate::before` による権限コードの判定・1項目ずつ明示代入・業務エラーはリダイレクト＋`with('error')`・数値コードはバックエナム・BCMath・`HasDocumentNumber`・`HasOptimisticLock`・`RememberListQuery`・検索パネルの部品）をそのまま使う。
+- フェーズ分割方針: design.html「実装計画への引き継ぎメモ」の8フェーズ案を基本にし、①を「基盤」と「受注の状態・出荷倉庫の画面」の2つに分けた（003・002 の完成済みの画面を作り直すフェーズを、テーブル・値の定義と分けて確かめるため）。基盤（1）→ 受注の状態・出荷倉庫（2）→ サービスの入口と引当（3）→ 出荷の1件ずつ（4）→ まとめて行う処理（5）→ 戻し方（6）→ 返品（7）→ 在庫の画面・参照制限・開発データ（8）→ 仕様書同期（9。レビュータブ）。
+- **設計書にはクラス名・メソッド名を書かない**（003・004a と同じ）。クラス名・メソッド名は本coding_planが決める（下の「名前の決め」）。実装で名前を変えた場合は、報告に書き、フェーズ9でこの計画の記述を実装に合わせる。
+- **マイグレーションはフェーズ1でまとめて作る**（受注の状況・出荷倉庫・引当・出荷・返品のテーブルが互いに参照し、フェーズ2の「出荷が始まった」の判定が `shipments` を読むため）。モデルは1で作り、画面・サービスは各フェーズで作る。
+- **名前の決め**（サービスは `app/Services/Fulfillment/` にまとめる）：
+  - 値：`OrderAllocationStatus`（1 未引当・2 一部引当・3 引当済）・`OrderShipmentStatus`（1 未出荷・2 一部出荷・3 出荷済）・`ShipmentStatus`（1 出荷指示済・2 出荷済）・`ReturnReason`・`ReturnCondition`・`BatchName`（在庫引当）。返品の状態は 004a の `InventoryDocumentStatus`（1 登録済・2 取消済）を使う。
+  - モデル：`InventoryAllocation`・`Shipment`・`ShipmentDetail`・`ReturnSlip`（テーブル `returns`）・`ReturnSlipDetail`（テーブル `return_details`）・`OrderDetailClosing`・`BatchExecutionLog`。
+  - サービス：`OrderProgress`（引当状況・出荷状況・2→5／5→2 の決め直し）・`OrderAllocator`（1受注の引当・引当解除。倉庫の条件を引数で受ける）・`AllocationBatchRunner`（一括引当）・`ShipmentInstructor`（出荷指示の登録・修正・取り消し・一括作成）・`ShipmentConfirmer`（出荷確定・まとめて確定・確定の取り消し）・`ShipmentCancellationGuard`（確定の取り消しの可否。005 の差し込み口）・`OrderCloser`（打ち切り）・`OrderReverter`（作成中へ戻す・キャンセルと引当の自動の解除）・`ReturnRecorder`（返品の登録・取り消し）。
+  - 在庫を動かすサービスの入口：`StockMovementService::lockAllocatable()`・`allocate()`・`release()`・`ship()`・`returnReceive()`、`StockMovementKind::Allocate`・`Release`・`Ship`・`ReturnReceipt`。
+
+## フェーズ1
+- 重要フェーズ: 004b のすべてのフェーズが依存する。引当の行の形・数の列・状態の値は後からの作り直しコストが大きい。
+- 対象:
+  - マイグレーション（新規）：`orders`（`warehouse_id`・`allocation_status`・`shipment_status`・索引・`status` の列コメント）、`order_details`（`warehouse_id`・`allocated_quantity`・`closed_quantity`）、`customers` / `h_customers`（`default_warehouse_id`）、`inventory_allocations`・`shipments`・`shipment_details`・`returns`・`return_details`・`order_detail_closings`・`batch_execution_logs`（新規）、`inventory_transactions`（`created_by`）
+  - `app/Enums/OrderStatus.php`（既存。case 3・4 を消し、5 のラベルを「完了」、遷移表を design.html S2 に書き直す）、上の「名前の決め」の値（新規）
+  - 上の「名前の決め」のモデル（新規）、`app/Models/Order.php`・`OrderDetail.php`・`Customer.php`（cast・リレーション・履歴の写し）
+  - `app/Enums/PermissionCode.php`（7つの権限・説明・`resourceGroups()` に「在庫引当」「出荷」「返品」）、`database/seeders/RoleSeeder.php`、ロール編集画面（`resourceGroups()` を「参照」以外のチェックを複数置ける形に広げる）
+  - サイドメニューはこのフェーズでは触らない（「出荷」グループの項目は、ルートを作るフェーズ4・5・7でそれぞれ足す。並びは design.html S14）
+- 変更:
+  - design.html S15 の表どおりにテーブル・列を作る。`inventory_allocations` は S5 の形（UNIQUE(`order_detail_id`, `inventory_id`)・`status` 列なし）。`shipments` は UNIQUE(`company_id`, `shipment_no`)・SoftDeletes・`version`、`shipment_details` は UNIQUE(`shipment_id`, `order_detail_id`, `inventory_id`)、`returns` は UNIQUE(`company_id`, `return_no`)・`version`。
+  - `OrderStatus` の遷移表：1→2・1→6・2→1・2→6・2→5・5→2（design.html S2）。`OrderStatus::Shipped` を `Completed` に改名するか名前を残すかは実装で決めてよい（値 5 は変えない）。
+  - 権限：design.html S14 の表どおりに7つを足し、ロールに付ける。
+- 依存: なし（004a のサービス・003 の伝票の仕組みに乗る）
+- 注意点:
+  - `OrderStatus` の case 3・4 を消すと、`CreditChecker`・`OrderController::defaultStatuses()`・`order-status-badge` がコンパイルエラー（未定義の case）になる。**このフェーズで最小限の置き換え（2・5 と 1・2・5）まで行い**、画面と検索の作り直しはフェーズ2で行う。
+  - 既存のマイグレーションは触らない。`orders.status` の値は移行しない（D14）。
+  - `OrderDetail` の `$fillable` に `allocated_quantity`・`closed_quantity`・`warehouse_id` 以外の数の列を入れない（`warehouse_id` は受注の入力で保存するため可）。
+  - 権限を足したら `PermissionSeeder`・`RoleSeeder` を流し、開発DBの `role_permissions` の前後の件数を報告に書く。
+- 完了条件:
+  - `php artisan migrate` が通り、既存の受注・得意先・在庫の画面が今までどおり開ける。
+  - ロール編集画面で3つのグループと7つの権限を付け外しできる。
+- 確認観点:
+  - 既存の Feature テスト（49件）・Dusk（89件）が通る（受注の画面はまだ変えていない）。
+
+## フェーズ2
+- 重要フェーズ: 003 の受注（状態・与信・検索・入力）と 002 の得意先を作り直す。
+- 対象:
+  - `app/Services/Fulfillment/OrderProgress.php`（新規）
+  - `app/Services/CreditChecker.php`、`app/Http/Controllers/OrderController.php`（検索：引当状況・出荷状況・出荷倉庫・今の enum に無い値の無視、既定のステータス、`store` の初期値）、`app/Http/Controllers/OrderStatusController.php`・`app/Http/Requests/Order/UpdateOrderStatusRequest.php`（受注確定の出荷倉庫の確認・コメント）、受注の FormRequest（出荷倉庫の検証）
+  - `resources/views/orders/index.blade.php`・`show.blade.php`（ヘッダの状況のバッジ・明細の数の列。004b の操作のボタンはフェーズ3以降）・`form.blade.php`、`resources/views/components/order-status-badge.blade.php`・状況のバッジ（新規。例：`order-progress-badge`）、明細の部品（`document-detail-rows`・`documentForm`。受注のときだけの出荷倉庫の列）
+  - `app/Services/QuotationConverter.php`（出荷倉庫の初期値）、`app/Services/DocumentDetailSync.php`（`warehouse_id` の保存・区分2・3 で空）
+  - 得意先：`app/Http/Controllers/CustomerController.php`・得意先の FormRequest・`resources/views/customers/form.blade.php`・`show.blade.php`
+  - `app/Models/Warehouse.php`（出荷できる倉庫のスコープ。例：`scopeShippable()`）、`app/Http/Requests/InventoryReceipt/StoreInventoryReceiptRequest.php`（直書きをスコープに置き換え）
+  - `.claude/design-standards.md`（引当状況・出荷状況のバッジの色に無い用途があれば先に書き足す）
+- 変更:
+  - spec S2・S3。design.html S2・S3、design_order.html「受注一覧」「受注の入力」「受注詳細」の表示項目（ヘッダ・明細）・「得意先マスタ」のとおり。
+  - `OrderProgress` は受注（ロック済み）を受け取り、区分1の行の数から引当状況・出荷状況を決め直して保存し、必要なら `OrderStatusService` で 2→5・5→2 を行う。作成中の受注の保存（`OrderController::update`）の最後にも呼ぶ。
+- 依存: フェーズ1
+- 注意点:
+  - 明細の部品は見積と共用。見積の画面・保存を変えない（出荷倉庫の列は受注のときだけ）。003 の Dusk（`QuotationOrderTest`・`QuotationOrderRegressionTest`）を壊さない。
+  - 受注一覧は `RememberListQuery` でセッションに旧ステータス 3・4 が残りうる。enum に無い値は無視する（`ReadsSearchConditions` の読み方を確かめる）。
+  - `Order::updatableWithVersion()` に状況の列を足すかは、`OrderProgress` が楽観ロックの更新を通すかで決める（ロック済みの行を直接保存するなら不要）。決めた形を報告に書く。
+- 完了条件:
+  - 得意先に既定の出荷倉庫を入れ、受注の新規・編集・見積からの変換で出荷倉庫の初期値が入り、区分1に出荷倉庫が無い行があると受注確定できない。
+  - 受注一覧で引当状況・出荷状況・出荷倉庫で絞り込める。
+- 確認観点:
+  - 003 の Dusk 7件と 002 の得意先の Dusk が通る（与信の数え方 2・5 の確認を含む）。
+
+## フェーズ3
+- 重要フェーズ: 在庫の数（引当残数）と受注明細の引当数・引当の行の3つを同じトランザクションで合わせる、004b の土台。004a のサービスを改修する。
+- 対象:
+  - `app/Services/Inventory/StockMovementService.php`・`StockMovementKind.php`（`lockAllocatable`・`allocate`・`release`・`ship`・`returnReceive` と Kind、`reverse` の拡張、引当残数・実在庫がマイナスにならない確認、`created_by`）、`app/Exceptions/StockOperationException.php`、`app/Enums/InventoryReferenceType.php`（受注・出荷・返品の `documentModel()`・`documentRouteName()`）、`resources/views/components/inventory-transactions-table.blade.php`（「出荷による引当の消し込み」）
+  - `app/Services/Fulfillment/OrderAllocator.php`（新規）
+  - 受注詳細：在庫引当・引当解除（ヘッダ・行ごと）のルート・コントローラー（例：`OrderAllocationController`）、`resources/views/orders/show.blade.php`（引当の内訳のカード・ボタン・結果の知らせ）
+  - `tests/Feature/`（引当のサービスの Feature テスト。004a の `tests/Feature/Inventory/` と同じ形）
+- 変更:
+  - spec S4・S5。design.html S4・S5・S6・S11、design_order.html「受注詳細」の在庫引当・引当解除の行のとおり。
+  - `ship`・`returnReceive` もこのフェーズでサービスに足す（入口をまとめて作り、Feature テストで足し上げを確かめる）。画面からの呼び出しはフェーズ4・7。
+- 依存: フェーズ2（`OrderProgress`）
+- 注意点:
+  - 004a の入口（入庫・在庫調整・移動・棚卸）の動きを変えない。`assertNoDuplicateLines` と `reverse` を広げるとき、004a の Feature テスト（`StockMovementServiceTest` ほか）が通ることを確かめる。
+  - 同じ受注に同じ商品・同じ倉庫の行が2つあるとき、受注明細の行ごとにサービスを呼ぶ（1回の呼び出しで同じ在庫の行が重ならない）。
+  - 1受注の引当の処理は `OrderAllocator` の1つのメソッドにし、フェーズ5の一括引当から倉庫の条件付きで呼べる形にする。
+  - ロットの順番（賞味期限の昇順 → 期限が空は `first_received_date` の古い順 → ロットIDの昇順）と期限切れの除外は、004a の `Lot::scopeExpiryStatus()`／`expiryStatus()` を使う（判定を2つ書かない）。
+- 完了条件:
+  - 受注詳細で在庫引当を押すと、足りる分だけ（ロットをまたいで）引き当てられ、引当状況が変わり、在庫詳細の履歴に引当が出る。引当解除で戻る。
+- 確認観点:
+  - Feature：引当の順番（ロットの期限・期限切れの除外・不良品の倉庫の除外）、一部引当、3つの数の一致、2つの受注が同じ在庫を取り合う場合、棚卸中でも引当・解除できる、`ship` の2行の履歴と `reverse` の足し上げ（004a D13 の再現）。
+
+## フェーズ4
+- 重要フェーズ: 出荷確定で実在庫・引当残数・出荷済数・引当数・引当の行・受注の状態が1つのトランザクションで動く。
+- 対象:
+  - `app/Services/Fulfillment/ShipmentInstructor.php`・`ShipmentConfirmer.php`・`ShipmentCancellationGuard.php`（新規）
+  - 出荷のルート・コントローラー（例：`ShipmentController`・`OrderShipmentController`・`ShipmentConfirmationController`・`ShipmentConfirmationCancellationController`）・FormRequest
+  - `resources/views/shipments/index.blade.php`（まとめて確定のチェックボックスはフェーズ5）・`show.blade.php`・`form.blade.php`・`confirm.blade.php`（新規）、受注詳細の「＋ 出荷指示」と出荷のカード
+  - `app/Support/SideMenu.php`（出荷一覧）
+- 変更:
+  - spec S6。design.html S7・S8（出荷指示の取り消し・出荷確定の取り消し）・S11、design_shipment.html の一覧・詳細・登録と修正・出荷確定・取り消しのとおり。
+  - 出荷確定は `ShipmentConfirmer` の1件のメソッドにし、フェーズ5のまとめて確定から呼べる形にする（確定数＝指示数で呼ぶ）。
+- 依存: フェーズ3
+- 注意点:
+  - 採番は `saveWithDocumentNumber()` を一番外にし、受注のロック・引当の行・在庫の更新は `$afterSave` の中（003 S2・004a S2）。
+  - ロックの順番は 受注 → 出荷 → 在庫（design.html S11）。
+  - 出荷確定の取り消しは、取り消していない返品があれば拒否する。返品のテーブルはフェーズ1で作ってあるので、このフェーズで判定まで入れる（返品の画面はフェーズ7）。
+  - 期限切れのロットの判定は操作の日の今日で行う（`Lot::expiryStatus()`）。
+- 完了条件:
+  - 受注詳細から出荷指示を作り、修正・取り消しでき、出荷確定で在庫が減り、受注明細の出荷済数・引当数・受注の状況が変わり、全部出荷すると受注が完了になる。確定の取り消しで元に戻る（完了なら受注確定へ）。
+- 確認観点:
+  - Feature：指示より少なく確定したときの残りの引当、確定数0の行、棚卸中の確定の停止、実在庫を超える確定の拒否、確定の取り消しの足し上げ。
+  - 画面：期限切れのロットのバッジと拒否の文。
+
+## フェーズ5
+- 対象:
+  - `app/Services/Fulfillment/AllocationBatchRunner.php`（新規）、`BatchExecutionLog` モデル
+  - 一括引当のルート・コントローラー（例：`AllocationBatchController`）・`resources/views/allocation-batches/index.blade.php`・`show.blade.php`（新規）
+  - 出荷指示の一括作成のルート・コントローラー・`resources/views/shipment-instructions/bulk.blade.php`（新規）、出荷一覧のまとめて確定（チェックボックス・出荷日・結果の表示）
+  - `app/Support/SideMenu.php`（出荷指示の一括作成・一括引当）
+- 変更:
+  - spec S7。design.html S10、design_allocation_batch.html、design_shipment.html「出荷指示の一括作成」「まとめて確定」のとおり。
+- 依存: フェーズ3（`OrderAllocator`）・フェーズ4（`ShipmentInstructor`・`ShipmentConfirmer`）
+- 注意点:
+  - どれも1件（1受注・1出荷）ごとのトランザクションにし、1件の失敗で全体を止めない。
+  - 一括引当の多重起動の判定は、会社の行の悲観ロックの中で「同じ会社・同じバッチ名で実行中」を確かめてから記録を作る短いトランザクション。60分を過ぎた実行中の記録は異常終了にしてから始める（design_allocation_batch.html）。
+  - 処理の本体はコントローラーに書かない（005 でコマンドから呼ぶため）。
+- 完了条件:
+  - 一括引当を条件付きで実行でき、実行履歴と受注ごとの結果が見える。一括作成で受注×倉庫ごとに出荷指示ができる。出荷一覧で選んだ出荷を指示どおりに確定でき、確定できなかったものの理由が出る。
+- 確認観点:
+  - Feature：一括引当の順番（納期 → 受注日 → 受注番号・納期が空は最後）と条件（納期の指定で納期が空の受注は対象外・倉庫の指定でその倉庫の行だけ）、多重起動の拒否、途中のエラーで次へ進む。
+
+## フェーズ6
+- 重要フェーズ: 003 の作成中へ戻す・キャンセルに引当の解除を組み込み、状態遷移の条件を変える。
+- 対象:
+  - `app/Services/Fulfillment/OrderReverter.php`・`OrderCloser.php`（新規）
+  - `app/Http/Controllers/OrderStatusController.php`（作成中へ戻す・キャンセルを `OrderReverter` 経由に）、`resources/views/orders/show.blade.php`（ボタンの条件・確認の文・案内文・打ち切りの履歴のカード）
+  - 打ち切りのルート・コントローラー（例：`OrderClosingController`）・`resources/views/orders/closing.blade.php`（新規）
+  - `app/Http/Requests/Order/UpdateOrderRequest.php`（`validateShippedDetails` に引当数の条件）、`app/Models/OrderDetail.php`
+- 変更:
+  - spec S8。design.html S8、design_order.html「打ち切り」「作成中へ戻す・キャンセル」のとおり。
+- 依存: フェーズ4（「出荷が始まった」の判定に出荷を使う）
+- 注意点:
+  - 「出荷が始まった」の判定は1か所に置く（例：`Order::hasShipmentStarted()`）。受注詳細のボタンの条件・`OrderReverter`・打ち切りの画面の条件が同じものを使う。
+  - 作成中へ戻す・キャンセルは、受注をロックしてからロック後の値で「出荷が始まっていない」を確かめる（画面を開いたあとに出荷指示が作られる場合）。
+  - 打ち切りで外す引当は、ロットの期限の遠い順（期限の近いロットを残す）。
+- 完了条件:
+  - 引当のある受注を作成中へ戻す・キャンセルすると引当が外れて在庫に戻る。出荷が始まった受注では2つのボタンが出ず、打ち切りで受注残を閉じて完了にできる。
+- 確認観点:
+  - 003 の Dusk（作成中へ戻す・キャンセル・削除）が通る。全部打ち切りの拒否。
+
+## フェーズ7
+- 対象:
+  - `app/Services/Fulfillment/ReturnRecorder.php`（新規）
+  - 返品のルート・コントローラー（例：`ReturnSlipController`・`ShipmentReturnController`）・FormRequest・`resources/views/returns/index.blade.php`・`show.blade.php`・`form.blade.php`（新規）
+  - 出荷詳細の「＋ 返品」と返品のカード、受注詳細の返品のカード、`app/Support/SideMenu.php`（返品一覧）
+- 変更:
+  - spec S9。design.html S9・S11、design_return.html のとおり。
+- 依存: フェーズ4
+- 注意点:
+  - 返品は受注をロックしない。出荷をロックし、ロック後の値で返品できる数を確かめる（出荷確定の取り消しも出荷をロックして返品の有無を確かめるため、両者が出荷の行で順番に並ぶ）。
+  - 同じ倉庫×商品×ロットの行が2つになるときは1行にまとめてサービスへ渡す。
+  - 返品の取り消しは 004a の `reverse` のまま（有効在庫がマイナスになる行があれば拒否・棚卸中は止まる）。
+- 完了条件:
+  - 出荷詳細から良品・不良品を分けて返品でき、それぞれの倉庫の元のロットに在庫が入り、取り消しで戻る。受注は変わらない。
+
+## フェーズ8
+- 対象:
+  - `app/Http/Controllers/InventoryController.php`・`resources/views/inventories/index.blade.php`・`show.blade.php`（有効在庫マイナス・帯・引当中の受注）、`app/Http/Controllers/LotController.php`・`resources/views/lots/show.blade.php`（出荷先）
+  - `app/Models/Warehouse.php`（`documentReferences()`）、倉庫の削除で得意先の既定の出荷倉庫を空にする処理（`WarehouseController`）
+  - `database/seeders/DevSampleDataSeeder.php`・`SalesDocumentSampleSeeder.php`、今の開発DBを直す1回だけのスクリプト（スクラッチパッド。リポジトリに入れない）
+  - `tests/Browser/Concerns/QuotationOrderVerificationData.php`（後始末に引当・出荷・返品のテーブル、`insertOrder` の新しい列）
+- 変更:
+  - spec S10・S11・S12。design.html S8（棚卸で下回った在庫）・S12・S15「開発データ」、design_order.html「在庫一覧・在庫詳細・ロット詳細」のとおり。
+- 依存: フェーズ7
+- 注意点:
+  - 開発データは入れ直さずに直す（メモリ learning-sample-data・review-impl-tab-workflow）。スクリプトの前後の件数（得意先の既定の出荷倉庫・受注ヘッダと区分1の行の出荷倉庫）を報告に書く。
+  - シーダーの見本（引当済・一部出荷・完了・返品のある出荷）はサービスを通して作る。名前は自然なもの。CheckPattern とは分ける。
+  - 参照制限は論理削除した出荷も数える（design.html S12）。
+- 完了条件:
+  - 在庫一覧で有効在庫マイナスの在庫を探せ、在庫詳細から引当中の受注へ移って解除できる。ロット詳細に出荷先が出る。出荷・返品・受注で使われている倉庫は削除できない。
+- 確認観点:
+  - 既存の Feature テスト・Dusk がすべて通る（デグレ確認）。`php artisan migrate:fresh --seed` で見本が入る。
+
+## フェーズ9（仕様書同期フェーズ）
+- 対象:
+  - 正本：`docs/spec/004b_shipment_allocation/design.html`（S2〜S15・付録）・`design_order.html`・`design_allocation_batch.html`・`design_shipment.html`・`design_return.html`
+  - 先行グループの設計書への注記：`docs/spec/003_quotation_order/design.html` S4・`design_order.html`・`learning_guide.html`・`coverage_check.md`・dusk_testcase、`docs/spec/004a_inventory_management/design.html` S2・S3・`design_inventory.html`、`docs/spec/000_common_design_base/design.html`（受注の遷移の例）
+  - DB設計書：`docs/db/` の orders・order_details・customers・inventory_allocations・shipments・shipment_details・batch_execution_logs・inventory_transactions、新しいページ returns・return_details・order_detail_closings と index.html
+  - 本coding_plan（実装で変えた名前・細部の書き戻し）、`.work/roadmap.html`
+- 変更:
+  - spec S1〜S12 の実装で決まった細部（ルート名・文言の違い・処理の順・数の決まりなど）を正本へ反映する。spec S13。クラス名・メソッド名は正本に書かず、本coding_planの「実装の結果」にまとめる（実装方針のとおり）。
+- 依存: フェーズ1〜8
+- 注意点:
+  - **このフェーズはレビュータブが行う**（メモリ review-impl-tab-workflow）。実装タブはフェーズ8までで止まり、報告に書き戻しの材料（変えた点・計画に足した細部・前後の値）を入れる。書き終えたら、実装タブに「実装と食い違っていないか」を確かめてもらう。
+  - 正本は移動・複製せず本文を更新する。記法は既存の体裁に合わせる。003・004a の設計書との食い違いは「004b で作り直した（004b design.html Sn）」と注記し、004b が上位であることを明記する。
+
+## 実装の結果（2026-11-25 仕様書同期で追記）
+実装で足した・変えたクラス名とメソッド名、計画に足した細部、レビューで見つけて直した不具合を残す。正本（設計書）にはクラス名を書かないため、ここにまとめる。
+
+- **名前を変えた・形を変えたもの**
+  - `OrderStatus::Shipped` → `Completed`（値5）。値3・4の case は消した。画面からの遷移の判定は `OrderStatus::allowsManualTransitionTo()`（受け付ける値に2があるため、完了からの手動の 5→2 をここで止める）。
+  - `PermissionCode::resourceGroups()`：`view` を null 可にし、`operations`（キー => label・codes）を足した。表示と保存は `PermissionCode::checkboxes($group)` で1つの並びにする（既存のグループの表示・送信名は同じ）。
+  - `Order::updatableWithVersion()` に `allocation_status`・`shipment_status`・`warehouse_id` を足した。`OrderProgress::refresh()` は、ロック済みの受注の今の version で `updateWithVersion` する。自動の遷移があれば `OrderStatusService` でさらに＋1（1つの操作で2進むことがある）。
+  - 出荷倉庫の保存は `DocumentDetailSync` ではなく `DocumentDetailBuilder::build(..., withWarehouse: true)` で行う。`OrderDetail::writableDetailAttributes()` に `warehouse_id` を足した（Sync は ID の突き合わせだけを受け持つ）。
+  - 一括作成・まとめて確定は別のクラスにせず、`ShipmentInstructor::bulkCreate()`・`bulkSummaries()` と `ShipmentConfirmer::bulkConfirm()` にした。
+  - 計画の `BatchName` に加えて `BatchExecutionStatus` を作った。返品の FormRequest の名前空間は `App\Http\Requests\ReturnSlip`（Return を避けた）。
+- **足した共通部品**
+  - 例外・ロック：`App\Exceptions\FulfillmentException`（`conflict()` で作ったものだけ `isConflict()` が true）・`LocksFulfillmentDocuments`（受注・出荷のロック）。
+  - 結果と数の確認：`AllocationResult`・`ReleaseResult`・`QuantityRules`・`App\Http\Requests\Concerns\ValidatesOrderWarehouses`。
+  - まとめて処理：`App\Services\Fulfillment\BulkFailure`（接続切れの判定・`report()`・固定の文）。一括引当・出荷指示の一括作成・まとめて確定の3つで共用する。
+  - 画面の戻り先：`App\Http\Controllers\Concerns\RedirectsFulfillmentFailures::fulfillmentFailure()`（競合は詳細へ、それ以外は入力を残して元の画面へ）。
+  - 処理の順：`OrderAllocator::LOCK_ORDER`（出荷倉庫・商品・行番号）。引当・引当解除・打ち切りで共用する。
+  - モデルの問い合わせ：
+    - `InventoryAllocation::findFor(受注明細ID, 在庫ID)`
+    - `Shipment::hasReturnableQuantity()`・`ShipmentDetail::returnableQuantity()`
+    - `Customer::defaultShippingWarehouseId()`（見積からの変換用。受注フォームは `OrderController::customerDefaultWarehouses()` で1回に読む）
+    - `Order`：`shippingWarehouseOptions()`・`lineNosWithoutWarehouse()`・`hasShipmentStarted()`・`detailClosings()`・`returnSlips()`・`allocatedTotals()`・`releasableTotals()`・`closingRejectReason()`・`instructableWarehouseIds()`
+  - 返品の確認：`ReturnRecorder::lineError()`・`isBlankQuantity()`（`StoreReturnRequest` と登録の両方から呼ぶ）。
+  - 在庫のサービス：`StockMovementKind::checksNegative()`（棚卸の確定だけ false）。`StockMovementService::move()` に明示の引数 `checksNegative` を足した。
+- **コントローラー・FormRequest・ルート**
+  - コントローラー：
+    - 受注：`OrderAllocationController`・`OrderShipmentController`・`OrderClosingController`
+    - 出荷：`ShipmentController`・`ShipmentConfirmationController`・`ShipmentConfirmationCancellationController`・`ShipmentBulkConfirmationController`・`ShipmentInstructionBulkController`
+    - 一括引当：`AllocationBatchController`
+    - 返品：`ReturnSlipController`・`ShipmentReturnController`
+  - 取り消しの FormRequest は、`CancelShipmentRequest`（shipment.instruct）と `CancelShipmentConfirmationRequest`（shipment.confirm）に分けた。
+  - 設計書に無かったルート名：
+    - `orders.allocation.store`
+    - `orders.allocation.release`（POST `orders/{order}/allocation-release`。行の解除は `order_detail_id` を送る）
+    - `returns.cancel`（PATCH `returns/{return}/cancel`）
+    - `allocation-batches.show` の引数は `{log}`
+- **計画に足した細部**（正本の該当節にも書き戻した）
+  - 在庫のサービス：
+    - 数の確認と更新は、在庫の行ごとにまとめて1回。重複の確認は（在庫の行・区分）の組。
+    - 実在庫・引当残数のマイナスの確認は、棚卸の確定を除く。
+    - `reverse(受注)` は `LogicException`。
+    - `lockAllocatable` は、不良品の倉庫なら空を返す。期限切れと有効在庫0以下を除いて、引当の順に並べる。
+  - `InventoryReferenceLinks` は、ルートが無い区分をリンクにしない（`Route::has`）。
+  - 出荷番号は出荷予定日で、返品番号は返品日で採番する。
+  - 打ち切りで外す引当は、期限が空のロット → 期限の遠い順（引当の順の逆）。
+  - 一括引当の `result_summary` の受注ごとの結果に、`customer_name`・`delivery_date` も写す。
+  - Dusk の検証用倉庫は `ZZW301`（`ZZC301` の既定の出荷倉庫）。`insertOrder` に出荷倉庫の引数（省略可）を足した。
+- **レビューで見つけて直した不具合**（2026-11-25。R1〜R14）
+  - R1：引当と引当解除で在庫をロックする順が違い、デッドロックのおそれがあった。`LOCK_ORDER` にそろえた。
+  - R2：実行中のまま60分を過ぎた記録があると、一括引当の実行のボタンが出ず、二度と実行できなかった（設計書の決まり同士の穴）。画面の「実行中」を60分以内に限った。
+  - R3：一括引当が異常終了しても、成功の文が出ていた。赤い文に分けた。
+  - R4：まとめて確定・一括作成で想定外のエラーが1件出ると、全体が500で止まっていた。`BulkFailure` で1件を飛ばして次へ進める。
+  - R5：競合のとき入力を残して元の画面へ戻していたため、古い version のままで何度送っても競合になった（design.html S11 の誤り）。003 と同じく、詳細へ戻す形に直した。
+  - R6〜R14：
+    - Blade の計算をモデルへ移した。
+    - 何度も問い合わせる箇所を1回にした。一括作成の200件の判定のずれも直した。
+    - 引き当てられなかったときは version を進めない。
+    - 受注確定でも進み具合を決め直す。
+    - 一覧の旧値だけのときは既定に戻す。
+    - 重複を共通化した（`findFor`・`lineError`）。
+    - 取り消しの FormRequest を分けた。
+    - 数の形式は `QuantityRules::PATTERN`（`/^\d+(\.\d{1,2})?$/`）と `isWellFormed()` にまとめた。出荷指示・確定・打ち切り・返品の FormRequest 4つとサービス4つ（`ShipmentInstructor`・`ShipmentConfirmer`・`OrderCloser`・`ReturnRecorder`）がこれを参照する。返品の `isBlankQuantity` は、正しい形の0（「0」「0.00」）だけを空と見なす。仕様書同期のあとの照合で、サービスを直接呼ぶと小数3桁が黙って切り捨てられて通ることが分かったため、エラーで止めるように直した（2026-11-25）。
+    - null の保護・見つからない ID の報告・古いコメントを直した。シーダーの返品を良品1・破損1にした。
+- **仕様書同期のあとの照合で直したもの**（2026-11-25）
+  - 出荷指示の一括作成の確認の文に、件数を入れた（実装漏れ）。
+  - 数の形式を `QuantityRules::PATTERN` にそろえた（上の R14）。
+  - 検証用シーダー `CheckPattern\QuotationOrderPatternSeeder`：出荷倉庫 `ZZWS01` を作り、得意先 `ZZC001`〜`ZZC007` の既定にした。DB へ直接入れる受注のヘッダと区分1の行に出荷倉庫を入れる。後始末に、返品・出荷・引当の行・打ち切りの記録を足した。
+  - 設計書の側は、文言（返品・打ち切り・指示数・確定数）、出荷指示の登録で何をロックするか、打ち切りの画面を開けないときの戻り先、DB設計書の orders の「決め直す操作」の一覧を、実装に合わせて直した。
+- **結果**：`php artisan test` 106件（004b 57件）・`php artisan dusk` 89件（全件を1回で流して流し直しなし）がすべて通過（2026-11-25）。004b の画面の Dusk テストは、テストケース（_7_dusk_testcase_）を作るときに足す。
+- **確かめられていないこと**：Chrome での手作業の確認（Alpine の動き）・MySQL での同時実行・MySQL での `migrate:fresh --seed`。テストケース（_7_dusk_testcase_）で扱う。
+- **気づいた点（報告だけ）**：pint は既存のファイルにも多数の指摘が出るため（プロジェクトで未適用）、新しいファイルの未使用の import だけ直した。

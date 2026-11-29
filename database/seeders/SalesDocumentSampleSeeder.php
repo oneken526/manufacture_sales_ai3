@@ -5,6 +5,10 @@ namespace Database\Seeders;
 use App\Enums\LostReason;
 use App\Enums\OrderStatus;
 use App\Enums\QuotationStatus;
+use App\Enums\ReturnCondition;
+use App\Enums\ReturnReason;
+use App\Models\Shipment;
+use App\Models\Warehouse;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Price;
@@ -14,6 +18,10 @@ use App\Models\User;
 use App\Services\CreditChecker;
 use App\Services\DocumentDetailBuilder;
 use App\Services\DocumentDetailSync;
+use App\Services\Fulfillment\OrderAllocator;
+use App\Services\Fulfillment\ReturnRecorder;
+use App\Services\Fulfillment\ShipmentConfirmer;
+use App\Services\Fulfillment\ShipmentInstructor;
 use App\Services\OrderStatusService;
 use App\Services\QuotationConverter;
 use App\Services\QuotationStatusService;
@@ -68,6 +76,10 @@ class SalesDocumentSampleSeeder extends Seeder
         private readonly OrderStatusService $orderStatus,
         private readonly QuotationConverter $converter,
         private readonly CreditChecker $creditChecker,
+        private readonly OrderAllocator $allocator,
+        private readonly ShipmentInstructor $instructor,
+        private readonly ShipmentConfirmer $confirmer,
+        private readonly ReturnRecorder $returns,
     ) {}
 
     public function run(): void
@@ -202,6 +214,9 @@ class SalesDocumentSampleSeeder extends Seeder
         $largeOrder = $this->directOrder(6, 'C0003', 'yamada', [['P0006', '70']], 24);
         $this->confirm($largeOrder, 6);
 
+        // 5日前〜3日前：004b の見本（引当済・一部出荷・完了＋返品）。受注番号が日付順になるよう、ここで作る。
+        $this->seedFulfillment();
+
         // 3日前・2日前：作成中（2日前の見積は明細3行。編集・削除・複製の操作に使う）
         $this->quotation(3, 'C0003', 'yamada', [['P0004', '400']], self::VALID_UNTIL_FOR_LEARNING);
         $this->quotation(2, 'C0001', 'yamada', [['P0001', '50'], ['P0003', '5'], ['P0007', '10']], self::VALID_UNTIL_FOR_LEARNING);
@@ -262,7 +277,8 @@ class SalesDocumentSampleSeeder extends Seeder
     {
         $date = $this->at($daysAgo);
         $customer = $this->customers[$customerCode];
-        $prepared = $this->detailBuilder->build($this->inputs($customer, $lines, $date), $customer->rounding_method);
+        $inputs = array_map(fn (array $input) => $input + ['warehouse_id' => $customer->defaultShippingWarehouseId()], $this->inputs($customer, $lines, $date));
+        $prepared = $this->detailBuilder->build($inputs, $customer->rounding_method, withWarehouse: true);
 
         $order = new Order();
         $order->company_id = Auth::user()->company_id;
@@ -272,6 +288,8 @@ class SalesDocumentSampleSeeder extends Seeder
         $order->order_date = $date->toDateString();
         $order->delivery_date = $date->copy()->addDays($deliveryInDays)->toDateString();
         $order->delivery_address_id = $this->deliveryAddressId($customer, $deliveryAddressName);
+        // 004b：得意先の既定の出荷倉庫（受注の入力の初期値と同じ。区分1の行にも入れる。design.html S3）。
+        $order->warehouse_id = $customer->defaultShippingWarehouseId();
         $order->status = OrderStatus::Draft;
         $order->subtotal_amount = $prepared['amounts']['subtotal'];
         $order->tax_amount = $prepared['amounts']['tax'];
@@ -289,6 +307,81 @@ class SalesDocumentSampleSeeder extends Seeder
         }
 
         return $order;
+    }
+
+    /**
+     * 004b の見本（design.html S15「開発データ」）：引当済の受注・一部出荷の受注・完了の受注・返品のある出荷を1件ずつ。
+     * どれも画面と同じサービス（引当・出荷指示・出荷確定・返品）で作る。在庫は DevSampleDataSeeder の入庫（2026-08-01）の分を使う。
+     */
+    private function seedFulfillment(): void
+    {
+        // 5日前：引当済の受注（ゼータ商事。ボールペン・コピー用紙を本社倉庫から引き当て、まだ出荷指示を出していない）。
+        $allocated = $this->directOrder(5, 'C0006', 'yamada', [['P0001', '100'], ['P0003', '5']], 7);
+        $this->confirm($allocated, 5);
+        $this->allocate($allocated);
+
+        // 4日前：一部出荷の受注（アルファ商事。トナー10個のうち6個を出荷し、残り4個は引当のまま）。
+        $partial = $this->directOrder(4, 'C0001', 'yamada', [['P0010', '10'], ['P0005', '2']], 10);
+        $this->confirm($partial, 4);
+        $this->allocate($partial);
+        $shipment = $this->instruct($partial, 4);
+        $quantities = $shipment->details()->with('orderDetail')->get()
+            ->mapWithKeys(fn ($detail) => [$detail->id => ['quantity' => $detail->orderDetail->product_id === $this->products['P0010']->getKey() ? '6' : (string) $detail->instructed_quantity]])
+            ->all();
+        // 出荷確定は翌日（3日前）。at() で操作の日時（確定日時・在庫の履歴の発生日時）をその日に合わせ、出荷日にも同じ日を入れる。
+        $this->confirmer->confirm($shipment, $quantities, $this->at(3)->toDateString(), (int) $shipment->refresh()->version, Auth::id());
+
+        // 3日前：完了の受注（ベータ流通。大阪倉庫のミネラルウォーターを全部出荷）→ 2日前に一部が返品（良品1・破損1）。
+        $completed = $this->directOrder(3, 'C0002', 'sato', [['P0007', '20']], 5);
+        $this->confirm($completed, 3);
+        $this->allocate($completed);
+        $delivered = $this->instruct($completed, 3);
+        $this->confirmer->confirm($delivered, null, $this->at(3)->toDateString(), null, Auth::id());
+
+        // 返品は出荷明細ごとに1行のため、良品と破損を別の返品にする（どちらも元のロットに戻る）。
+        $date = $this->at(2);
+        $detail = $delivered->details()->firstOrFail();
+        $defective = Warehouse::where('code', 'WH0004')->first();
+
+        // 良品1：数え間違いで多く届いた分を、大阪倉庫（元の出荷倉庫）へ戻す。
+        $this->returns->register($delivered->refresh(), [
+            'return_date' => $date->toDateString(),
+            'reason' => ReturnReason::WrongQuantity->value,
+            'note' => null,
+            'lines' => [$detail->id => ['quantity' => '1', 'condition' => ReturnCondition::Good->value, 'warehouse_id' => $delivered->warehouse_id]],
+        ], Auth::id());
+
+        // 破損1：外箱がつぶれていた分を、本社不良品倉庫へ入れる（不良品の倉庫が無ければ良品として大阪倉庫へ）。
+        $this->returns->register($delivered->refresh(), [
+            'return_date' => $date->toDateString(),
+            'reason' => ReturnReason::Defective->value,
+            'note' => '外箱がつぶれていた分を引き取り',
+            'lines' => [$detail->id => $defective === null
+                ? ['quantity' => '1', 'condition' => ReturnCondition::Good->value, 'warehouse_id' => $delivered->warehouse_id]
+                : ['quantity' => '1', 'condition' => ReturnCondition::Defective->value, 'warehouse_id' => $defective->getKey()]],
+        ], Auth::id());
+    }
+
+    private function allocate(Order $order): void
+    {
+        $order->refresh();
+        $this->allocator->allocate($order, (int) $order->version);
+    }
+
+    /**
+     * 受注の、得意先の既定の出荷倉庫の引当をすべて指示した出荷指示を作る（出荷予定日は受注の納期。一括作成と同じ処理）。
+     */
+    private function instruct(Order $order, int $daysAgo): Shipment
+    {
+        $this->at($daysAgo);
+        $order->refresh();
+        $result = $this->instructor->bulkCreate([$order->getKey()], (int) $order->warehouse_id, $order->delivery_date->toDateString(), Auth::id());
+
+        if ($result['created'] === []) {
+            throw new RuntimeException("受注 {$order->order_no} の出荷指示を作れませんでした: ".($result['failed'][0]['message'] ?? ''));
+        }
+
+        return Shipment::where('shipment_no', $result['created'][0])->firstOrFail();
     }
 
     private function present(Quotation $quotation, int $daysAgo): void

@@ -5,18 +5,20 @@ namespace App\Enums;
 use App\Enums\Concerns\HasOptions;
 
 /**
- * 受注のステータス（design.html S4）。
+ * 受注のステータス（003 design.html S4 で作り、004b design.html S2 で作り直した）。
  *
- * 遷移表は全6状態分をここで定義する。003が実際に動かせるのは
- * 1→2（受注確定）／1→6（キャンセル）／2→1（作成中へ差し戻し）／2→6（キャンセル）の4つのみで、
- * 3（引当済）以降への遷移は004（出荷・在庫引当）が呼び出す側になる。
- * 遷移先を004で足すのではなく003で揃えておくのは、遷移可否の判定が1箇所に集まるようにするため。
+ * 004b で受注の状態を「ステータス（この enum）／引当状況（OrderAllocationStatus）／出荷状況（OrderShipmentStatus）」の
+ * 3つに分けた（D3）。旧「3 引当済」「4 一部出荷」は case ごと消し、番号は欠番にする（D14。保存済みの値は 1・2・6 だけで、
+ * 番号を振り直すと受注・ステータスの履歴・テスト・検証用のデータの移行が要るため）。5 は旧「出荷完了」を置き換える「完了」。
  *
- * 確定済みの受注を編集するには、いったん2→1で作成中へ戻す（D12）。受注確定のまま
- * 内容を書き換えられる設計にはしない。
+ * 遷移表（design.html S2）：
+ *   1 → 2 受注確定（003）／1 → 6 キャンセル（003）
+ *   2 → 1 作成中へ戻す／2 → 6 キャンセル … 出荷が始まる前だけ。引当は自動で外す（App\Services\Fulfillment\OrderReverter）
+ *   2 → 5 出荷確定・打ち切りで受注残が0になったとき（自動）
+ *   5 → 2 出荷確定の取り消しで受注残が0でなくなったとき（自動）
+ * 自動の遷移は受注の進み具合の決め直し（App\Services\Fulfillment\OrderProgress）が OrderStatusService を通して行う。
  *
- * キャンセルは引当前のみ。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため
- * 004以降の担当とし、遷移表に含めない。
+ * 確定済みの受注を編集するには、いったん2→1で作成中へ戻す（003 D12）。受注確定のまま内容を書き換えられる設計にはしない。
  */
 enum OrderStatus: int
 {
@@ -24,9 +26,7 @@ enum OrderStatus: int
 
     case Draft = 1;
     case Confirmed = 2;
-    case Allocated = 3;
-    case PartiallyShipped = 4;
-    case Shipped = 5;
+    case Completed = 5;
     case Cancelled = 6;
 
     public function label(): string
@@ -34,15 +34,13 @@ enum OrderStatus: int
         return match ($this) {
             self::Draft => '作成中',
             self::Confirmed => '受注確定',
-            self::Allocated => '引当済',
-            self::PartiallyShipped => '一部出荷',
-            self::Shipped => '出荷完了',
+            self::Completed => '完了',
             self::Cancelled => 'キャンセル',
         };
     }
 
     /**
-     * 自状態から遷移できる状態の一覧（design.html S4の遷移表）。
+     * 自状態から遷移できる状態の一覧（004b design.html S2 の遷移表）。
      *
      * @return array<int, self>
      */
@@ -50,12 +48,23 @@ enum OrderStatus: int
     {
         return match ($this) {
             self::Draft => [self::Confirmed, self::Cancelled],
-            self::Confirmed => [self::Draft, self::Allocated, self::Cancelled],
-            self::Allocated => [self::PartiallyShipped, self::Shipped],
-            self::PartiallyShipped => [self::Shipped],
-            self::Shipped => [],
+            self::Confirmed => [self::Draft, self::Completed, self::Cancelled],
+            self::Completed => [self::Confirmed],
             self::Cancelled => [],
         };
+    }
+
+    /**
+     * 画面（受注詳細のボタン）から動かせる遷移か。1→2・1→6・2→1・2→6 だけ（004b design.html S2）。
+     * 完了との行き来（2→5・5→2）は受注の進み具合の決め直しが自動で行う。
+     */
+    public function allowsManualTransitionTo(self $to): bool
+    {
+        if ($this === self::Completed || $to === self::Completed) {
+            return false;
+        }
+
+        return $this->canTransitionTo($to);
     }
 
     /**

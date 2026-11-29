@@ -2,7 +2,7 @@
 
 - 出元: 003 見積・受注管理 / design.html D13（明細行に区分を持たせる）
 - 受け取り: 004 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S2・S4）
 - 詳細: [003 design.html D13](../../003_quotation_order/design.html#d13) ／ 関連する申し送り [003_S6_order_detail_reference.md](003_S6_order_detail_reference.md)・[003_coverage_shipping_planned_quantity.md](003_coverage_shipping_planned_quantity.md)
 
 ## 背景

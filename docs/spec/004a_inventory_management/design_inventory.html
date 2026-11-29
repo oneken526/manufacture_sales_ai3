@@ -59,7 +59,7 @@
         <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td><code>inventories.warehouse_id</code></td><td>選択（今のまま）</td><td>未選択</td><td>一致</td></tr>
         <tr><td class="col-main">倉庫の区分</td><td><code>warehouse_type</code></td><td><code>warehouses.warehouse_type</code></td><td>選択（通常／不良品）</td><td>未選択</td><td>一致</td></tr>
         <tr><td class="col-main">ロット番号</td><td><code>lot_no</code></td><td><code>lots.lot_no</code></td><td>テキスト</td><td>空</td><td><strong>前方一致</strong>（ロット管理しない商品の行は、入力したときは出さない）</td></tr>
-        <tr><td class="col-main">有効在庫</td><td><code>stock</code></td><td>実在庫 − 引当残数</td><td>選択（今のまま：あり／なし）</td><td>未選択</td><td>あり＝0より大きい、なし＝0以下</td></tr>
+        <tr><td class="col-main">有効在庫</td><td><code>stock</code></td><td>実在庫 − 引当残数</td><td>選択（今のまま：あり／なし）</td><td>未選択</td><td>あり＝0より大きい、なし＝0以下<br><strong>【004b で追加・004b が上位】</strong>選択肢に<strong>「マイナス」</strong>（実在庫 − 引当残数 ＜ 0）を足した（あり・なし・マイナス）。棚卸で実在庫が引当を下回った在庫を探すため（<a target="_blank" href="../004b_shipment_allocation/design_order.html#inventory-screens">004b design_order.html 在庫の画面</a>）</td></tr>
         <tr><td class="col-main">期限</td><td><code>expiry[]</code></td><td><code>lots.expiry_date</code></td><td>チェックボックス（複数）：期限切れ／期限間近</td><td>どちらも未選択</td><td>選んだ状態のどれかに当たる行（総覧 S5 の判定。ロット管理しない商品・期限の無いロットは、選んだときは出さない）</td></tr>
         <tr><td class="col-main">在庫0を表示しない</td><td><code>hide_zero</code></td><td><code>inventories.actual_quantity</code> / <code>allocated_quantity</code></td><td>チェックボックス</td><td><strong>ON</strong></td><td>ONのとき、実在庫・引当残数・移動中（入荷待ち）がすべて0の行を出さない</td></tr>
       </tbody>
@@ -118,6 +118,7 @@
         <tr><td class="col-main">数量</td><td>実在庫・引当残数・有効在庫・移動中（入荷待ち）</td><td>今の3つに移動中を足す。単位を付ける</td></tr>
         <tr><td class="col-main">棚卸</td><td>実施中の棚卸</td><td>この倉庫に実施中の棚卸があれば、橙の帯「この倉庫は棚卸中です（ST…）。在庫は動かせません。」を出し、棚卸詳細へリンクする</td></tr>
         <tr><td class="col-main">入出庫履歴</td><td>下の表</td><td><strong>全件をページ送りで表示</strong>（今の「最新50件」をやめる。20件ずつ）</td></tr>
+        <tr><td class="col-main">引当中の受注（<strong>【004b で追加・004b が上位】</strong>）</td><td>この在庫の行を指す引当の行</td><td>受注の納期の早い順に：受注番号（受注詳細へのリンク）・得意先・納期・行番号・引当数・指示中。無ければカードを出さない。有効在庫がマイナスなら、上に帯「引当が実在庫を n 超えています。引当中の受注から、外す受注を選んで引当を解除してください。」（amber）を出す（<a target="_blank" href="../004b_shipment_allocation/design_order.html#inventory-screens">004b design_order.html 在庫の画面</a>）</td></tr>
       </tbody>
     </table>
     <h3>入出庫履歴の列</h3>
@@ -127,7 +128,7 @@
         <tr><td class="col-main">発生日時</td><td><code>inventory_transactions.occurred_at</code></td><td>今のまま</td></tr>
         <tr><td class="col-main">区分</td><td><code>transaction_type</code></td><td>区分の名前（総覧 S3）</td></tr>
         <tr><td class="col-main">増減</td><td><code>quantity</code></td><td><strong>符号付き</strong>（＋は緑、−は赤）。引当・引当解除は「（引当）」と添え、実在庫の増減と見分ける</td></tr>
-        <tr><td class="col-main">関連伝票</td><td><code>reference_type</code> / <code>reference_id</code></td><td>伝票の番号を、その伝票の詳細へのリンクで出す（入庫 RC…・在庫調整 AD…・移動 TR…・棚卸 ST…。004b で受注・出荷・返品が加わる）。伝票が見つからない（開発データのダミー）場合は今のとおり「ラベル（ID: n）」</td></tr>
+        <tr><td class="col-main">関連伝票</td><td><code>reference_type</code> / <code>reference_id</code></td><td>伝票の番号を、その伝票の詳細へのリンクで出す（入庫 RC…・在庫調整 AD…・移動 TR…・棚卸 ST…。004b で受注・出荷・返品が加わる）。<strong>【004b で追加・004b が上位】</strong>受注・出荷・返品の番号もリンクになった。関連元が出荷の区分4（引当解除）の行は、区分の名前を「出荷による引当の消し込み」と表示する（<a target="_blank" href="../004b_shipment_allocation/design.html#stock-entries">004b design.html S6</a>）。伝票が見つからない（開発データのダミー）場合は今のとおり「ラベル（ID: n）」</td></tr>
         <tr><td class="col-main">取消</td><td><code>reversal_of_id</code></td><td>取り消しの行には「取消」のバッジ、取り消された元の行には「取消済」のバッジ</td></tr>
       </tbody>
     </table>
@@ -200,7 +201,7 @@
         <tr><td class="col-main">倉庫ごとの在庫</td><td>このロットの在庫の行（倉庫・区分のバッジ・実在庫・引当残数・有効在庫・移動中）。行から在庫詳細へリンク。数が0の行も出す</td></tr>
         <tr><td class="col-main">入出庫履歴</td><td>このロットのすべての在庫の行の履歴を、倉庫の列を足して1つの表で出す（列は在庫詳細と同じ＋倉庫）。20件ずつページ送り</td></tr>
         <tr><td class="col-main">変更の履歴</td><td><code>h_lots</code>（変更日時・変更者・操作（作成／訂正）・賞味期限・製造日。2026-11-23 照合で修正）</td></tr>
-        <tr><td class="col-main">出荷先</td><td><strong>004b で足す</strong>（このロットをどの得意先に出荷したか。回収のときの追跡）</td></tr>
+        <tr><td class="col-main">出荷先</td><td><strong>004b で足す</strong>（このロットをどの得意先に出荷したか。回収のときの追跡）<br><strong>【004b で追加・004b が上位】</strong>このロットの在庫の行を指す出荷明細のうち、出荷済の出荷のものを出荷日の新しい順に：出荷日・出荷番号（出荷詳細へのリンク）・得意先・届け先・確定数・返品された数（取り消した返品を除く）。無ければ「まだ出荷していません」（<a target="_blank" href="../004b_shipment_allocation/design_order.html#inventory-screens">004b design_order.html 在庫の画面</a>）</td></tr>
       </tbody>
     </table>
     <h3>画面項目（訂正）</h3>

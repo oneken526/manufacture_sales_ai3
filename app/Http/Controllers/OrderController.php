@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ReadsSearchConditions;
+use App\Enums\DetailType;
+use App\Enums\OrderAllocationStatus;
+use App\Enums\OrderShipmentStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PermissionCode;
 use App\Http\Requests\Order\StoreOrderRequest;
@@ -11,14 +14,18 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\CreditChecker;
 use App\Services\DocumentDetailBuilder;
 use App\Services\DocumentDetailSync;
+use App\Services\Fulfillment\OrderProgress;
 use App\Services\OrderStatusService;
 use App\Support\ListPage;
+use App\Support\OptionLabel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +40,7 @@ class OrderController extends Controller
         private readonly DocumentDetailSync $detailSync,
         private readonly OrderStatusService $statusService,
         private readonly CreditChecker $creditChecker,
+        private readonly OrderProgress $progress,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -68,10 +76,38 @@ class OrderController extends Controller
             $query->whereDate('delivery_date', '<=', $to);
         }
 
-        $statuses = $this->checkedValues($request, 'status', $this->defaultStatuses());
+        // 今の enum に無い値（旧「引当済」3・「一部出荷」4。条件を覚えたセッションに残りうる）は無視する（004b design.html S1・S2）。
+        $checked = $this->checkedValues($request, 'status', $this->defaultStatuses());
+        $statuses = $this->knownValues($checked, OrderStatus::values());
+
+        // 送られた値がすべて今の enum に無い値なら、既定（作成中・受注確定・完了）に戻す（絞り込みなしにしてキャンセルまで出さない）。
+        if ($checked !== [] && $statuses === []) {
+            $statuses = $this->defaultStatuses();
+        }
 
         if ($statuses !== []) {
             $query->whereIn('status', $statuses);
+        }
+
+        // 引当状況・出荷状況（004b）。未選択なら絞り込まない。
+        $allocationStatuses = $this->knownValues($this->checkedValues($request, 'allocation_status', []), OrderAllocationStatus::values());
+
+        if ($allocationStatuses !== []) {
+            $query->whereIn('allocation_status', $allocationStatuses);
+        }
+
+        $shipmentStatuses = $this->knownValues($this->checkedValues($request, 'shipment_status', []), OrderShipmentStatus::values());
+
+        if ($shipmentStatuses !== []) {
+            $query->whereIn('shipment_status', $shipmentStatuses);
+        }
+
+        // 出荷倉庫（004b）：その倉庫を出荷倉庫に持つ区分1の行が1行以上ある受注。
+        if ($request->filled('warehouse_id')) {
+            $warehouseId = (int) $request->query('warehouse_id');
+            $query->whereHas('details', fn ($details) => $details
+                ->where('detail_type', DetailType::Product->value)
+                ->where('warehouse_id', $warehouseId));
         }
 
         if ($request->filled('staff_id')) {
@@ -100,6 +136,10 @@ class OrderController extends Controller
             // 得意先はコンボボックスで「コード 名称」を表示し、削除済みに印を付けるためモデルで渡す。
             'customerOptions' => Customer::withTrashed()->orderBy('code')->get(),
             'staffOptions' => User::where('is_staff', true)->orderBy('name')->pluck('name', 'id')->all(),
+            // 出荷倉庫の検索は、無効・不良品も除かない全倉庫（過去の受注を探すため。design_order.html「受注一覧」）。
+            'warehouseOptions' => Warehouse::withTrashed()->orderBy('code')->get()
+                ->mapWithKeys(fn (Warehouse $warehouse) => [$warehouse->id => OptionLabel::of($warehouse)])
+                ->all(),
             'defaultStatuses' => $this->defaultStatuses(),
         ]);
     }
@@ -120,7 +160,7 @@ class OrderController extends Controller
     {
         $data = $request->validated();
         $customer = Customer::findOrFail($data['customer_id']);
-        $prepared = $this->detailBuilder->build($data['details'], $customer->rounding_method);
+        $prepared = $this->detailBuilder->build($data['details'], $customer->rounding_method, withWarehouse: true);
 
         $order = new Order();
         $order->company_id = Auth::user()->company_id;
@@ -131,6 +171,7 @@ class OrderController extends Controller
         $order->order_date = $data['order_date'];
         $order->delivery_date = $data['delivery_date'];
         $order->delivery_address_id = $data['delivery_address_id'] ?? null;
+        $order->warehouse_id = $data['warehouse_id'] ?? null;
         $order->status = OrderStatus::Draft;
         $order->subtotal_amount = $prepared['amounts']['subtotal'];
         $order->tax_amount = $prepared['amounts']['tax'];
@@ -160,10 +201,19 @@ class OrderController extends Controller
     {
         Gate::authorize(PermissionCode::OrderView->value);
 
-        $order->load(['customer', 'staff', 'deliveryAddress', 'quotation', 'details.product', 'statusHistories.changedBy']);
+        $order->load(['customer', 'staff', 'deliveryAddress', 'warehouse', 'quotation', 'details.product', 'details.warehouse', 'details.allocations.inventory.warehouse', 'details.allocations.inventory.lot.product', 'statusHistories.changedBy', 'shipments.warehouse', 'shipments.details', 'detailClosings.orderDetail', 'detailClosings.closedBy', 'returnSlips.shipment']);
 
         return view('orders.show', [
             'order' => $order,
+            // 「＋ 出荷指示」を倉庫ごとに出す（指示していない引当のある倉庫。004b design_order.html「受注詳細」）。
+            // 出荷が始まったか（作成中へ戻す・キャンセル／打ち切りのボタンの出し分け。S8）。
+            'shipmentStarted' => $order->hasShipmentStarted(),
+            'instructableWarehouses' => Warehouse::withTrashed()->whereIn('id', $order->instructableWarehouseIds())->orderBy('code')->get(),
+            // 打ち切りのボタン（打ち切りの画面を開ける条件と同じ。S8）。
+            'closable' => $order->closingRejectReason() === null,
+            // 作成中へ戻す・キャンセル・引当解除の確認の文に出す行数・合計。
+            'allocatedTotals' => $order->allocatedTotals(),
+            'releasableTotals' => $order->releasableTotals(),
             // 税率ごとの内訳は保存済みの明細から集計する。金額の3列は保存された値をそのまま表示する。
             'breakdown' => $this->detailBuilder->breakdownOf($order->details, $order->customer->rounding_method),
         ]);
@@ -190,7 +240,7 @@ class OrderController extends Controller
     {
         $data = $request->validated();
         $customer = Customer::findOrFail($data['customer_id']);
-        $prepared = $this->detailBuilder->build($data['details'], $customer->rounding_method);
+        $prepared = $this->detailBuilder->build($data['details'], $customer->rounding_method, withWarehouse: true);
 
         $updated = DB::transaction(function () use ($order, $data, $customer, $prepared): bool {
             $applied = $order->updateWithVersion([
@@ -199,6 +249,7 @@ class OrderController extends Controller
                 'order_date' => $data['order_date'],
                 'delivery_date' => $data['delivery_date'],
                 'delivery_address_id' => $data['delivery_address_id'] ?? null,
+                'warehouse_id' => $data['warehouse_id'] ?? null,
                 'subtotal_amount' => $prepared['amounts']['subtotal'],
                 'tax_amount' => $prepared['amounts']['tax'],
                 'total_amount' => $prepared['amounts']['total'],
@@ -211,7 +262,10 @@ class OrderController extends Controller
             // 明細は差分更新する。出荷済数・請求済数は編集保存で触らない（004・005が更新する値）。
             $this->detailSync->sync($order->details(), $prepared['rows']);
 
+            // 明細が変わるため進み具合を決め直す（作成中は 未引当／未出荷。004b design.html S2）。
             // ステータスは変わらないため履歴は追記しない（design_order.html「保存（編集）」）。
+            $this->progress->refresh($order);
+
             return true;
         });
 
@@ -267,6 +321,10 @@ class OrderController extends Controller
             'staffOptions' => User::selectableStaff($order->staff_id)->orderBy('name')->get(),
             // サーバー側の検証（ValidatesDocumentDetails）と同じスコープで範囲を決める。
             'productOptions' => Product::selectableIncluding($currentProductIds)->orderBy('code')->get(),
+            // 出荷倉庫（ヘッダ・区分1の行。004b design.html S3）。FormRequest の検証と同じ範囲。
+            'warehouseOptions' => Order::shippingWarehouseOptions($order)->get(),
+            // 得意先を選んだときにヘッダへ入れる既定の出荷倉庫（得意先ID => 倉庫ID。無効にした倉庫は入れない）。
+            'customerWarehouses' => $this->customerDefaultWarehouses($customers),
             // 納品先は得意先ごとに持つ。得意先を変えたら選択肢を入れ替えるため、全得意先分を画面へ渡す。
             // customer_delivery_addressesはcompany_idを持たないため、必ず得意先経由で取得する。
             // 得意先を選んだ時点に与信限度額と現在の使用額を表示する（確定操作まで気づけない状態に
@@ -281,7 +339,35 @@ class OrderController extends Controller
     }
 
     /**
-     * 既定で絞り込むステータス。終了状態（キャンセル）を除外する（design.html S8）。
+     * 得意先ID => 受注の出荷倉庫の初期値（得意先の既定の出荷倉庫。無効・不良品・削除した倉庫なら null）。
+     * Customer::defaultShippingWarehouseId() と同じ判定を、使える倉庫のIDを1回だけ読んで行う（得意先ごとに問い合わせない）。
+     *
+     * @param  Collection<int, Customer>  $customers
+     * @return array<int, int|null>
+     */
+    private function customerDefaultWarehouses(Collection $customers): array
+    {
+        $usable = array_flip(Warehouse::query()->shippable()->where('is_active', true)->pluck('id')->all());
+
+        return $customers->mapWithKeys(fn (Customer $customer) => [
+            $customer->id => isset($usable[$customer->default_warehouse_id]) ? (int) $customer->default_warehouse_id : null,
+        ])->all();
+    }
+
+    /**
+     * 検索条件の値のうち、今の enum にある値だけを残す（無い値は無視する。004b design.html S1）。
+     *
+     * @param  array<int, int>  $values
+     * @param  array<int, int>  $known
+     * @return array<int, int>
+     */
+    private function knownValues(array $values, array $known): array
+    {
+        return array_values(array_intersect($values, $known));
+    }
+
+    /**
+     * 既定で絞り込むステータス：作成中・受注確定・完了。キャンセルを除外する（003 design.html S8・004b design.html S2）。
      *
      * @return array<int, int>
      */
@@ -290,9 +376,7 @@ class OrderController extends Controller
         return [
             OrderStatus::Draft->value,
             OrderStatus::Confirmed->value,
-            OrderStatus::Allocated->value,
-            OrderStatus::PartiallyShipped->value,
-            OrderStatus::Shipped->value,
+            OrderStatus::Completed->value,
         ];
     }
 }

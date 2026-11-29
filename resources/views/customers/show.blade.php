@@ -71,6 +71,13 @@
                 <p class="text-sm">{{ $customer->rounding_method?->label() ?? '（未設定）' }}</p>
             </div>
         </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-4">
+            <div>
+                <p class="mb-1.5 text-[13px] font-semibold text-[#565d6b]">既定の出荷倉庫</p>
+                <p class="text-sm">{{ $customer->defaultWarehouse?->name ?? '—' }}</p>
+            </div>
+        </div>
     </div>
 
     <div class="mb-6 overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">

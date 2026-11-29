@@ -37,8 +37,9 @@ class UpdateOrderStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 003が動かせるのは 1→2 / 2→1 / 1→6 / 2→6 の4つ。3（引当済）以降への遷移は004が行うため、
-            // この経路では受け取らない（遷移表そのものはOrderStatusに全状態分が定義されている）。
+            // 画面から動かせるのは 1→2 / 2→1 / 1→6 / 2→6 の4つ。完了（5）との行き来（2→5・5→2）は出荷確定・打ち切り・
+            // 確定の取り消しが自動で行うため、この経路では受け取らない（004b design.html S2）。5→2 の拒否は
+            // OrderStatus::allowsManualTransitionTo() で行う（受注確定の値は受け付けるため）。
             'status' => [
                 'required',
                 'integer',

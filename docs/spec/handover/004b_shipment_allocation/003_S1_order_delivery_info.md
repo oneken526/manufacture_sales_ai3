@@ -2,7 +2,7 @@
 
 - 出元: 003 見積・受注管理 / design.html S1・S11
 - 受け取り: 004 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S7・design_shipment.html）
 - 詳細: [003 受注の画面仕様](../../003_quotation_order/design_order.html#order-form) ／ [変換の画面仕様](../../003_quotation_order/design_conversion.html)
 
 ## 背景

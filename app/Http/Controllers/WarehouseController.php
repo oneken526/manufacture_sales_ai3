@@ -7,12 +7,14 @@ use App\Enums\PermissionCode;
 use App\Enums\WarehouseType;
 use App\Http\Requests\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Warehouse\UpdateWarehouseRequest;
+use App\Models\Customer;
 use App\Models\Office;
 use App\Models\Warehouse;
 use App\Support\ListPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -150,7 +152,16 @@ class WarehouseController extends Controller
             return redirect()->route('warehouses.show', $warehouse)->with('error', $referenced);
         }
 
-        $warehouse->delete();
+        DB::transaction(function () use ($warehouse) {
+            // 得意先の既定の出荷倉庫はマスタどうしの参照のため削除の拒否に数えず、倉庫を削除したら空にする（004b design.html S12）。
+            // 倉庫は論理削除で FK の nullOnDelete が働かないため、ここで空にする。変更の履歴（h_customers）を残すため1件ずつ保存する。
+            foreach (Customer::query()->where('default_warehouse_id', $warehouse->getKey())->get() as $customer) {
+                $customer->default_warehouse_id = null;
+                $customer->save();
+            }
+
+            $warehouse->delete();
+        });
 
         return redirect()->route('warehouses.index')->with('status', '倉庫を削除しました。');
     }

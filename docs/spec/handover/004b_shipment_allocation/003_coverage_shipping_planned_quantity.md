@@ -2,7 +2,7 @@
 
 - 出元: 003 見積・受注管理 / coverage_check.md（basic_business_flow Step 02 との差分）
 - 受け取り: 004 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S2・coverage_check.md）
 - 詳細: [003 coverage_check.md](../../003_quotation_order/coverage_check.md)
 
 ## 背景

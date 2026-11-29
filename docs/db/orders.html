@@ -14,7 +14,8 @@
   <h1>orders（受注ヘッダ）</h1>
   <p class="desc">
     得意先からの受注内容を管理するヘッダテーブル。見積からの変換・直接受注の両方に対応し、
-    ステータス遷移によって受注確定から出荷完了までの進捗を管理する。
+    ステータス（作成中・受注確定・完了・キャンセル）で受注の段階を、引当状況・出荷状況で受注確定から完了までの進み具合を管理する。
+    004b 出荷・在庫引当で既定の出荷倉庫・引当状況・出荷状況の列を足し、ステータスを作り直した（004b design.html S2・S3 / D3・D14）。
   </p>
 </header>
 
@@ -34,18 +35,22 @@
         <tr><td class="col-name">customer_id</td><td>得意先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>得意先（<a target="_blank" href="customers.html">customers</a>）</td></tr>
         <tr><td class="col-name">staff_id</td><td>担当者ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>担当者（<a target="_blank" href="users.html">users</a>、<code>is_staff</code>がtrueの行）</td></tr>
         <tr><td class="col-name">order_date</td><td>受注日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注日</td></tr>
-        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:受注確定 / 3:引当済 / 4:一部出荷 / 5:出荷完了 / 6:キャンセル）</td></tr>
-        <tr><td class="col-name">delivery_date</td><td>納期</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>納期。受注日以降。004の出荷が出荷予定日の判断に使う（003で追加。D3）</td></tr>
+        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:作成中 / 2:受注確定 / 5:完了 / 6:キャンセル）。<strong>3・4 は欠番</strong>（旧「引当済」「一部出荷」。004b で廃止し、引当・出荷の進み具合は<code>allocation_status</code>・<code>shipment_status</code>に分けた。番号は振り直さない。004b D3・D14）。5 は旧「出荷完了」を置き換え、区分1の全行で 出荷済数＋打切数＝受注数 になったとき自動で 2→5（出荷確定の取り消しで受注残が戻れば自動で 5→2）</td></tr>
+        <tr><td class="col-name">allocation_status</td><td>引当状況</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>引当状況（1:未引当 / 2:一部引当 / 3:引当済）。区分1の全行の合計で決める：引当数の合計＝0かつ受注残の合計＞0 なら 1、0＜引当数の合計＜受注残の合計 なら 2、引当数の合計＝受注残の合計（受注残が0のときも）なら 3。明細の数から決め直す値で、画面から入れない。作成中・キャンセルは常に 1。004b で追加（004b design.html S2）</td></tr>
+        <tr><td class="col-name">shipment_status</td><td>出荷状況</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>出荷状況（1:未出荷 / 2:一部出荷 / 3:出荷済）。区分1の全行の合計で決める：出荷済数の合計＝0 なら 1、出荷済数の合計＞0かつ受注残の合計＞0 なら 2、出荷済数の合計＞0かつ受注残の合計＝0 なら 3。明細の数から決め直す値で、画面から入れない。作成中・キャンセルは常に 1。004b で追加（004b design.html S2）</td></tr>
+        <tr><td class="col-name">delivery_date</td><td>納期</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>納期。受注日以降。004b の出荷指示で出荷予定日の初期値（納期が今日以降なら納期、それ以外は今日）に使い、一括引当では納期の早い順に引き当てる（003で追加。D3）</td></tr>
         <tr><td class="col-name">delivery_address_id</td><td>納品先ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>納品先（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>）。未指定はNULL。得意先に紐づく納品先だけを受け付ける（003で追加。D3）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>出荷倉庫ID（既定）</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>既定の出荷倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。NULL可。得意先を選ぶと得意先の既定の出荷倉庫（<code>customers.default_warehouse_id</code>）が初期値として入り、区分1の行の出荷倉庫（<code>order_details.warehouse_id</code>）の初期値になる。選べるのは自社の有効な通常の倉庫（不良品の倉庫は除く）。作成中は空のまま保存できる。004b で追加（004b design.html S3）</td></tr>
         <tr><td class="col-name">subtotal_amount</td><td>税抜合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>明細の金額（行金額）の総合計（003で追加。D1）</td></tr>
         <tr><td class="col-name">tax_amount</td><td>消費税額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>税率ごとに1回だけ消費税を計算して得意先の端数処理方式で丸めた額の合計（003で追加。D1）</td></tr>
         <tr><td class="col-name">total_amount</td><td>税込合計金額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td><strong>税込合計</strong>（税抜合計＋消費税額）。与信使用額の算出にも使う（003で定義を明確化。D1）</td></tr>
         <tr><td class="col-name">credit_exceeded_amount</td><td>与信超過額</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>受注確定時点（および見積からの変換時点）の与信超過額。超過しなかった場合と与信限度額が未設定（0）の場合はNULL。再確定時は上書きする（003で追加。D8）</td></tr>
-        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。保存・ステータス変更のたびに必ず＋1する。見積からの変換で作成した受注は1から始まる（変換で＋1されるのは変換元の見積の<code>version</code>）。画面には表示しない（003 design.html S6）</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。保存・ステータス変更のたびに必ず＋1する。見積からの変換で作成した受注は1から始まる（変換で＋1されるのは変換元の見積の<code>version</code>）。画面には表示しない（003 design.html S6）。004b の引当・引当解除・打ち切り・出荷指示・出荷確定・その取り消しなど、受注の数・状況が変わる操作でも＋1する（自動のステータス変更が続くと1回の操作で＋2になることがある。004b design.html S11）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
         <tr><td class="col-name">deleted_at</td><td>削除日時</td><td class="col-type">TIMESTAMP</td><td></td><td>論理削除日時（NULL＝未削除）。Laravel標準のSoftDeletesトレイトで管理する</td></tr>
       </tbody>
     </table>
+    <div class="note-box">インデックス：<code>(company_id, allocation_status)</code>、<code>(company_id, shipment_status)</code>（受注一覧の検索・並べ替えに使う。004b で追加）。</div>
   </section>
 
   <section>
@@ -55,8 +60,10 @@
       <li><a target="_blank" href="customers.html">customers</a>：得意先（多対1）</li>
       <li><a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>：納品先（多対1、NULL可。003で追加）</li>
       <li><a target="_blank" href="users.html">users</a>：担当者（<code>is_staff</code>がtrueの行、多対1）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：既定の出荷倉庫（多対1、NULL可。004b で追加）</li>
       <li><a target="_blank" href="order_details.html">order_details</a>：受注明細（1対多）</li>
-      <li><a target="_blank" href="shipments.html">shipments</a>：出荷（1対多）</li>
+      <li><a target="_blank" href="shipments.html">shipments</a>：出荷（1対多。1つの出荷＝1受注×1倉庫）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴の関連元（<code>reference_type</code>＝1:受注。引当・引当解除の行）</li>
       <li><a target="_blank" href="order_status_histories.html">order_status_histories</a>：ステータス変更履歴（1対多）</li>
       <li>承認ワークフロー（承認申請）から対象伝票として参照されうる</li>
     </ul>
@@ -67,11 +74,19 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">ステータス遷移</div>
-        <p>「作成中 → 受注確定 → 引当済 → 一部出荷 → 出荷完了」を基本の遷移とする。キャンセルは<strong>作成中・受注確定からのみ</strong>可能（引当前まで）で、キャンセルは終端として元に戻せない。引当済以降のキャンセル・差し戻しは在庫引当の解除を伴うため004以降で扱い、出荷済以降は別フロー（返品・取消伝票等）で対応する。確定済みの受注を編集するには、いったん作成中へ戻す（003 design.html S4 / D12）。</p>
+        <p>「作成中 → 受注確定 → 完了」を基本の遷移とする（004b で作り直した。003 design.html S4 の「引当済・一部出荷」の段階は廃止）。遷移は 1→2（受注確定。区分1の全行に出荷倉庫が必要）・1→6・2→1（作成中へ戻す）・2→6（キャンセル）・2→5（出荷確定・打ち切りで区分1の全行の受注残が0になったとき自動）・5→2（出荷確定の取り消しで受注残が戻ったとき自動）。2→1・2→6 は<strong>出荷が始まっていない</strong>（取り消していない出荷が1件も無く、区分1のどの行も出荷済数が0）ときだけで、引当を自動ですべて外す。キャンセルは終端として元に戻せない。完了からの手動の 5→2 はできない。確定済みの受注を編集するには、いったん作成中へ戻す（003 D12）。状態の変更は<code>OrderStatusService</code>を通す（004b design.html S2）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">引当状況・出荷状況</div>
+        <p><code>allocation_status</code>・<code>shipment_status</code>は明細の数（引当数・出荷済数・打切数）から決め直す値で、引当・引当解除・出荷指示の登録・修正・取り消し・出荷確定・その取り消し・打ち切り・作成中へ戻す・キャンセル・作成中の受注の保存・受注確定の最後に、同じトランザクションの中で1か所の処理が決め直す（そのたびに<code>version</code>を＋1する）。列に持つのは受注一覧で検索・並べ替えるため（明細の集計を毎回しない。004b design.html S2・S11）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">出荷倉庫</div>
+        <p>ヘッダの<code>warehouse_id</code>は区分1の行の出荷倉庫の初期値（行を足したとき・ヘッダの倉庫を変えたとき、空の行にだけ入れる）。引当は<strong>行の出荷倉庫からだけ</strong>行う。受注確定のときに区分1の全行に出荷倉庫が入っていなければ確定を拒否する。引当のあとに倉庫を変えたいときは作成中へ戻して直す（004b design.html S3）。</p>
       </div>
       <div class="policy-card">
         <div class="label">楽観ロック</div>
-        <p>画面での更新時は<code>version</code>を用いた楽観ロックで、同時編集による更新の競合（上書き）を検知する。</p>
+        <p>画面での更新時は<code>version</code>を用いた楽観ロックで、同時編集による更新の競合（上書き）を検知する。004b の受注を動かす操作は、まず受注の行を悲観ロック（<code>lockForUpdate</code>）してから状態・数を確かめ、画面から開いて行う操作はロック後の<code>version</code>を画面の値と比べる（まとめて行う処理は<code>version</code>を見ない。004b design.html S11）。</p>
       </div>
       <div class="policy-card">
         <div class="label">見積との関係</div>
@@ -83,11 +98,11 @@
       </div>
       <div class="policy-card">
         <div class="label">納品先の引き継ぎ</div>
-        <p>納期・納品先は受注が持つ（003 D3）。004の出荷は<strong>受注の納品先を初期値として引き継ぐ</strong>。納品先は得意先に紐づくものだけを受け付ける（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>は会社IDを持たないため、必ず得意先を経由して検証する）。</p>
+        <p>納期・納品先は受注が持つ（003 D3）。004b の出荷は<strong>受注の納品先を初期値として引き継ぐ</strong>（受注で未選択なら得意先の既定の納品先。出荷側で変えられる）。納期は出荷の画面に目安として出すだけで、出荷予定日・出荷日を自動では決めない。納品先は得意先に紐づくものだけを受け付ける（<a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>は会社IDを持たないため、必ず得意先を経由して検証する）。</p>
       </div>
       <div class="policy-card">
         <div class="label">与信超過の記録</div>
-        <p>受注確定（および見積からの変換）の時点で与信チェックを行い、超過していても止めずに警告し、超過額を<code>credit_exceeded_amount</code>へ記録する。与信使用額は他の受注の状態変化で常に動くため、確定した瞬間の超過額はその時点にしか確定できない（003 design.html S7 / D8）。</p>
+        <p>受注確定（および見積からの変換）の時点で与信チェックを行い、超過していても止めずに警告し、超過額を<code>credit_exceeded_amount</code>へ記録する。与信使用額は他の受注の状態変化で常に動くため、確定した瞬間の超過額はその時点にしか確定できない（003 design.html S7 / D8）。与信使用額に数える受注は 2:受注確定・5:完了（004b でステータスの作り直しに合わせた）。</p>
       </div>
       <div class="policy-card">
         <div class="label">金額の3列</div>

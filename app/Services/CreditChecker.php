@@ -25,7 +25,7 @@ class CreditChecker
 {
     /**
      * 与信使用額。003時点の定義は「キャンセル以外の未完了受注の税込合計金額の合計」
-     * （ステータス2（受注確定）〜5（出荷完了）。1（作成中）と6（キャンセル）は除く）。
+     * （ステータス2（受注確定）・5（完了）。1（作成中）と6（キャンセル）は除く。004b で 3・4 を欠番にした）。
      *
      * **005はこのメソッドの中身だけを売掛金残高ベースへ差し替える。** 呼び出し側は変えない。
      */
@@ -151,7 +151,8 @@ class CreditChecker
     }
 
     /**
-     * 与信使用額に数える受注のステータス。003時点では「キャンセル以外の未完了受注」（S7）。
+     * 与信使用額に数える受注のステータス：受注確定・完了（作成中・キャンセルは数えない。003 S7）。
+     * 004b で受注の状態を作り直し、旧「引当済」「一部出荷」を消したため 2・5 になった（004b design.html S2）。
      *
      * usedAmount() と statusOfMany() の2箇所から参照するため、条件をここへ置く
      * （005が定義を差し替えるときに直す箇所を1つにする）。
@@ -162,9 +163,7 @@ class CreditChecker
     {
         return [
             OrderStatus::Confirmed->value,
-            OrderStatus::Allocated->value,
-            OrderStatus::PartiallyShipped->value,
-            OrderStatus::Shipped->value,
+            OrderStatus::Completed->value,
         ];
     }
 }

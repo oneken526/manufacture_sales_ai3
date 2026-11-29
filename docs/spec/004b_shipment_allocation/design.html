@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004b 出荷・在庫引当 仕様書（総覧）</title>
+<link href="../../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004b shipment_allocation</p>
+  <h1>004b 出荷・在庫引当 仕様書（総覧）</h1>
+  <p class="desc">
+    受注を<strong>在庫で押さえ（引当）、倉庫から出し（出荷）、戻ってきた品を受け入れる（返品）</strong>機能グループ。
+    <a target="_blank" href="../003_quotation_order/design.html">003 見積・受注管理</a>が受注を「確定」するところまで、<a target="_blank" href="../004a_inventory_management/design.html">004a 在庫管理</a>が在庫を動かす共通のサービスを作った。
+    004b はその上に、<strong>足りる分だけの引当（受注詳細のボタン・一括引当）・出荷指示→出荷確定の2段階・返品</strong>を作り、
+    受注の状態を<strong>ステータス／引当状況／出荷状況</strong>の3つに分けて作り直す。売上・請求は 005、帳票（出荷指示書・納品書）は 006 が受け持つ。
+  </p>
+</header>
+
+<main>
+
+  <section id="document-set">
+    <h2>この仕様書の構成</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004b の仕様書は<strong>5つのファイルすべてで1つの正本</strong>を構成する。画面ごとの項目と操作は機能別のファイルにあり、
+      本ファイル（総覧）は<strong>画面をまたぐ共通ルール</strong>と<strong>決定の記録</strong>を持つ。
+      spec化・coding_plan作成・レビューの際は<strong>5ファイルすべてを読むこと</strong>。
+    </p>
+    <table>
+      <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">design.html<br><span class="slug">（本ファイル）</span></td><td>対象範囲・決定事項サマリ・画面一覧・共通ルール（S2〜S13）・横断注意・実装計画への引き継ぎ・付録（決定の記録）</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_order.html">design_order.html</a></td><td><strong>受注・マスタ・在庫の画面の変更と引当</strong>：受注一覧・受注の入力（出荷倉庫）・受注詳細（引当・引当解除・打ち切り・出荷と返品の一覧）・得意先マスタの既定の出荷倉庫・在庫一覧と在庫詳細（引当中の受注）・ロット詳細（出荷先）</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_allocation_batch.html">design_allocation_batch.html</a></td><td><strong>一括引当</strong>：実行の画面（条件）・実行履歴・多重起動の防止</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_shipment.html">design_shipment.html</a></td><td><strong>出荷</strong>：出荷一覧・出荷詳細・出荷指示の登録と修正（受注から1件）・出荷指示の一括作成・出荷確定（1件・まとめて）・出荷指示の取り消し・出荷確定の取り消し</td></tr>
+        <tr><td class="col-main"><a target="_blank" href="design_return.html">design_return.html</a></td><td><strong>返品</strong>：返品一覧・返品詳細・返品の登録（出荷から）・返品の取り消し</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      学習資料との照合結果は <code>coverage_check.md</code> に記録している（design.html 本体・spec・coding_plan には記載しない。進行ルール2）。
+      相談の経緯（選択肢と一般的な作りの比較）は <code>decisions_draft.md</code> に残っている（2026-11-15・2026-11-23 の相談）。本仕様書が正本で、食い違う場合は本仕様書を優先する。
+    </div>
+
+    <h3>目次</h3>
+    <ul class="rules">
+      <li><a href="#decision-summary">決定事項サマリ</a>（16件を1表で。詳細と根拠へのリンク付き）</li>
+      <li><a href="#scope">S0. 対象範囲・非対象</a> ／ <a href="#screens">S1. 画面一覧</a></li>
+      <li><a href="#order-state">S2. 受注の状態（ステータス・引当状況・出荷状況・段階ごとの数）</a> ／ <a href="#order-warehouse">S3. 出荷倉庫</a></li>
+      <li><a href="#allocation">S4. 在庫引当（対象・順番・ロット・一部引当）</a> ／ <a href="#allocation-table">S5. 引当の行（inventory_allocations）</a></li>
+      <li><a href="#stock-entries">S6. 在庫を動かすサービスの入口と在庫の履歴</a> ／ <a href="#shipment-rules">S7. 出荷の共通の決まり</a></li>
+      <li><a href="#undo">S8. 戻し方（引当解除・作成中へ戻す・キャンセル・打ち切り・出荷の取り消し）</a> ／ <a href="#returns">S9. 返品</a></li>
+      <li><a href="#bulk">S10. まとめて行う処理（一括引当・出荷指示の一括作成・一括確定）</a> ／ <a href="#locking">S11. 排他制御・トランザクション</a></li>
+      <li><a href="#master-restriction">S12. マスタの参照制限</a> ／ <a href="#handover-in">S13. 先行グループからの申し送り</a></li>
+      <li><a href="#permissions">S14. 権限・サイドメニュー</a> ／ <a href="#doc-updates">S15. DB設計書・仕様書・開発データの更新</a></li>
+      <li><a href="#cross-cutting">横断注意</a> ／ <a href="#handover">実装計画への引き継ぎメモ</a> ／ <a href="#decisions">付録：決定の記録（D1〜D16）</a></li>
+    </ul>
+  </section>
+
+  <section id="decision-summary">
+    <h2>決定事項サマリ</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      004b で確定した16件の判断。<strong>業務の決まりはすべてユーザー確認済み</strong>（2026-11-15・2026-11-23）。推奨の基準は「一般的な販売管理システム（中〜大規模）の作り・実務に近いか」とした。
+      D12・D14〜D16 は一般的な作りが1つに決まるため、レビュータブで決めて報告したもの。
+    </p>
+    <table>
+      <thead><tr><th>#</th><th>決定</th><th>詳細</th><th>根拠</th></tr></thead>
+      <tbody>
+        <tr><td class="num">D1</td><td class="col-main">引当は<strong>受注詳細の「在庫引当」ボタン＋一括引当</strong>の両方。一括引当は画面のボタンで手動実行し、<strong>納期（この日まで）・倉庫</strong>で絞れる。順番は<strong>納期 → 受注日 → 受注番号</strong>（納期が空は最後。受注の納期は必須のため、空の受注は実際には無い＝念のための並び順）</td><td><a href="#allocation">S4</a>・<a href="#bulk">S10</a></td><td><a href="#d1">D1</a></td></tr>
+        <tr><td class="num">D2</td><td class="col-main"><strong>足りる分だけ引き当てる</strong>（10個中6個など）。残りは未引当で残る。受注明細に<strong>引当数</strong>を持つ</td><td><a href="#allocation">S4</a></td><td><a href="#d2">D2</a></td></tr>
+        <tr><td class="num">D3</td><td class="col-main">受注の状態を<strong>ステータス（作成中・受注確定・完了・キャンセル）／引当状況／出荷状況</strong>の3つに分ける。完了は全部出荷したとき（出荷済数＋打切数＝受注数）</td><td><a href="#order-state">S2</a></td><td><a href="#d3">D3</a></td></tr>
+        <tr><td class="num">D4</td><td class="col-main"><strong>受注明細ごとに出荷倉庫</strong>を持つ。受注ヘッダに既定の出荷倉庫、得意先マスタに既定の出荷倉庫。受注確定までに必須</td><td><a href="#order-warehouse">S3</a></td><td><a href="#d4">D4</a></td></tr>
+        <tr><td class="num">D5</td><td class="col-main">ロットは<strong>賞味期限の近い順</strong>（期限が空なら最初の入庫日の古い順）に自動で取り、<strong>ロットをまたいで</strong>引き当ててよい</td><td><a href="#allocation">S4</a></td><td><a href="#d5">D5</a></td></tr>
+        <tr><td class="num">D6</td><td class="col-main">出荷は<strong>出荷指示 → 出荷確定の2段階</strong>。1つの出荷＝1受注×1倉庫。指示より少なく確定したら、残りは引当のまま受注に戻る</td><td><a href="#shipment-rules">S7</a></td><td><a href="#d6">D6</a></td></tr>
+        <tr><td class="num">D7</td><td class="col-main">出荷指示も出荷確定も<strong>1件ずつ＋まとめて</strong>の両方を作る</td><td><a href="#bulk">S10</a></td><td><a href="#d7">D7</a></td></tr>
+        <tr><td class="num">D8</td><td class="col-main">出荷は<strong>引当のロットのまま</strong>行う。引当のあとに<strong>期限が切れたロットは出荷指示・出荷確定で止める</strong>（自動では付け替えない）</td><td><a href="#shipment-rules">S7</a></td><td><a href="#d8">D8</a></td></tr>
+        <tr><td class="num">D9</td><td class="col-main">戻し方：<strong>引当解除（行ごと・まとめて）／作成中へ戻す・キャンセルは出荷が始まる前だけ（引当は自動で外す）／出荷が始まったら打ち切り／確定前の出荷指示は取り消し（論理削除）／出荷確定の取り消し</strong></td><td><a href="#undo">S8</a></td><td><a href="#d9">D9</a></td></tr>
+        <tr><td class="num">D10</td><td class="col-main"><strong>返品は 004b で作る</strong>。1段階（登録で在庫に入る）・出荷に対して登録・明細ごとに良品（通常の倉庫）／不良品（不良品の倉庫）・<strong>元の受注は変えない</strong>。売上・請求のマイナスは 005</td><td><a href="#returns">S9</a></td><td><a href="#d10">D10</a></td></tr>
+        <tr><td class="num">D11</td><td class="col-main">権限は<strong>操作ごとに分ける</strong>（引当・一括引当・出荷の参照・出荷指示・出荷確定・返品の参照・返品の登録）。営業と倉庫に分けて付ける。打ち切りは <code>order.update</code></td><td><a href="#permissions">S14</a></td><td><a href="#d11">D11</a></td></tr>
+        <tr><td class="num">D12</td><td class="col-main">出荷確定の在庫の履歴は<strong>「出庫」と「引当解除」の2行</strong>で書く。在庫を動かすサービスに出荷確定・引当・引当解除・返品入庫の入口を足す</td><td><a href="#stock-entries">S6</a></td><td><a href="#d12">D12</a></td></tr>
+        <tr><td class="num">D13</td><td class="col-main">棚卸で実在庫が引当を下回った在庫は、<strong>担当者が外す受注を選ぶ</strong>（在庫一覧の「有効在庫：マイナス」・在庫詳細の「引当中の受注」）</td><td><a href="#undo">S8</a></td><td><a href="#d13">D13</a></td></tr>
+        <tr><td class="num">D14</td><td class="col-main">ステータスの番号は<strong>振り直さない</strong>：1 作成中・2 受注確定・<strong>5 完了</strong>・6 キャンセル。3・4 は欠番</td><td><a href="#order-state">S2</a></td><td><a href="#d14">D14</a></td></tr>
+        <tr><td class="num">D15</td><td class="col-main">引当の行（<code>inventory_allocations</code>）は<strong>「受注明細×在庫の行」ごとに今押さえている数</strong>を持つ（0になったら消す）。引当・解除の経過は在庫の履歴に残す</td><td><a href="#allocation-table">S5</a></td><td><a href="#d15">D15</a></td></tr>
+        <tr><td class="num">D16</td><td class="col-main">出荷に<strong>出荷予定日と出荷日</strong>、出荷明細に<strong>指示数と確定数</strong>を分けて持つ（予定と実績を分ける）</td><td><a href="#shipment-rules">S7</a></td><td><a href="#d16">D16</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="scope">
+    <h2>S0. 対象範囲・非対象</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">対象</div>
+        <p>在庫引当（受注詳細の引当・引当解除・一括引当とその実行履歴）・受注の状態の作り直し（ステータス・引当状況・出荷状況・完了）・受注明細の出荷倉庫・引当数・打切数・受注残の打ち切り・出荷（出荷指示の登録・修正・取り消し・一括作成、出荷確定・一括確定・確定の取り消し）・返品（登録・取り消し・良品と不良品の入庫）・得意先マスタの既定の出荷倉庫・在庫一覧と在庫詳細とロット詳細への追加（有効在庫マイナスの検索・引当中の受注・出荷先）・在庫を動かすサービスへの入口の追加・権限とサイドメニュー・先行グループからの申し送り10件（S13）・開発データ（S15）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">非対象</div>
+        <p>売上の計上・請求・返品の赤伝（マイナスの売上）・「請求済みの出荷は確定を取り消せない」判定は <strong>005</strong>。出荷指示書（ピッキングリスト）・納品書・送り状は <strong>006</strong>。一括引当の定時の自動実行（スケジューラ・コマンド）は 005 でバッチの仕組みと合わせて足す。複数の受注を1つの出荷にまとめる同梱・WMS のロット差し替え・得意先ごとの出荷許容期限（1/3ルール）・引当の保留・打ち切りの取り消しは作らない。</p>
+      </div>
+    </div>
+    <ul class="rules">
+      <li><strong>003 の受注を作り直す</strong>：<code>OrderStatus</code>・受注一覧の検索・受注詳細のボタン・受注の入力（出荷倉庫）・見積→受注の変換・与信の数え方。003 の申し送り S4「遷移表の書き換えは 003 の定義を更新する」に従い、<code>OrderStatus</code> を直接直す（004b 用の別の定義を作らない）。</li>
+      <li><strong>004a のサービスに入口を足す</strong>：在庫の数の列は 004b のコードから直接更新しない（004a S2）。</li>
+    </ul>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      対象テーブルの詳細カラムは <a target="_blank" href="../../db/orders.html">orders</a>・<a target="_blank" href="../../db/order_details.html">order_details</a>・<a target="_blank" href="../../db/inventory_allocations.html">inventory_allocations</a>・<a target="_blank" href="../../db/shipments.html">shipments</a>・<a target="_blank" href="../../db/shipment_details.html">shipment_details</a>・<a target="_blank" href="../../db/batch_execution_logs.html">batch_execution_logs</a>・<a target="_blank" href="../../db/customers.html">customers</a> を正とするが、
+      <strong>004b で列とテーブルを足し・直す</strong>。追加内容は S15 にまとめ、実装後の仕様書同期フェーズで各ページへ反映する（返品のテーブルはページを新しく作る）。
+    </p>
+  </section>
+
+  <section id="screens">
+    <h2>S1. 画面一覧</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">
+      画面の型は 000 の画面パターン規約と、001 が確定させた「一覧 →（詳細ボタン）→ 詳細（読み取り専用）→ 操作」の導線に従う。
+      引当・引当解除・打ち切りは<strong>受注詳細の中の操作</strong>で、専用の一覧を持たない。返品は登録したら直さない伝票（直すときは取り消して登録し直す）。
+    </p>
+    <table>
+      <thead><tr><th>画面</th><th>URL</th><th>権限</th><th>仕様の場所</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">受注一覧（変更）</td><td><code>/orders</code></td><td><code>order.view</code></td><td><a target="_blank" href="design_order.html#order-index">受注 → 一覧</a></td></tr>
+        <tr><td class="col-main">受注の入力（変更）</td><td><code>/orders/create</code>／<code>/orders/{id}/edit</code></td><td><code>order.create</code>／<code>order.update</code></td><td><a target="_blank" href="design_order.html#order-form">受注 → 入力</a></td></tr>
+        <tr><td class="col-main">受注詳細（変更。引当・引当解除・打ち切り）</td><td><code>/orders/{id}</code></td><td><code>order.view</code>（操作は S14）</td><td><a target="_blank" href="design_order.html#order-show">受注 → 詳細</a></td></tr>
+        <tr><td class="col-main">打ち切り</td><td><code>/orders/{id}/closing</code></td><td><code>order.update</code></td><td><a target="_blank" href="design_order.html#order-closing">受注 → 打ち切り</a></td></tr>
+        <tr><td class="col-main">一括引当（実行・実行履歴）</td><td><code>/allocation-batches</code></td><td><code>allocation.batch</code></td><td><a target="_blank" href="design_allocation_batch.html#batch-index">一括引当</a></td></tr>
+        <tr><td class="col-main">出荷一覧</td><td><code>/shipments</code></td><td><code>shipment.view</code></td><td><a target="_blank" href="design_shipment.html#shipment-index">出荷 → 一覧</a></td></tr>
+        <tr><td class="col-main">出荷詳細</td><td><code>/shipments/{id}</code></td><td><code>shipment.view</code></td><td><a target="_blank" href="design_shipment.html#shipment-show">出荷 → 詳細</a></td></tr>
+        <tr><td class="col-main">出荷指示の登録（受注から）・修正</td><td><code>/orders/{id}/shipments/create</code>／<code>/shipments/{id}/edit</code></td><td><code>shipment.instruct</code></td><td><a target="_blank" href="design_shipment.html#shipment-form">出荷 → 指示の登録</a></td></tr>
+        <tr><td class="col-main">出荷指示の一括作成</td><td><code>/shipment-instructions/bulk</code></td><td><code>shipment.instruct</code></td><td><a target="_blank" href="design_shipment.html#shipment-bulk">出荷 → 一括作成</a></td></tr>
+        <tr><td class="col-main">出荷確定</td><td><code>/shipments/{id}/confirmation</code></td><td><code>shipment.confirm</code></td><td><a target="_blank" href="design_shipment.html#shipment-confirm">出荷 → 確定</a></td></tr>
+        <tr><td class="col-main">返品一覧・詳細</td><td><code>/returns</code>／<code>/returns/{id}</code></td><td><code>return.view</code></td><td><a target="_blank" href="design_return.html#return-index">返品 → 一覧</a></td></tr>
+        <tr><td class="col-main">返品の登録（出荷から）</td><td><code>/shipments/{id}/returns/create</code></td><td><code>return.create</code></td><td><a target="_blank" href="design_return.html#return-form">返品 → 登録</a></td></tr>
+        <tr><td class="col-main">得意先マスタ（変更）</td><td><code>/customers/…</code></td><td>002 のまま</td><td><a target="_blank" href="design_order.html#customer-master">マスタ → 得意先</a></td></tr>
+        <tr><td class="col-main">在庫一覧・在庫詳細・ロット詳細（変更）</td><td><code>/inventories</code>／<code>/inventories/{id}</code>／<code>/lots/{id}</code></td><td><code>inventory.view</code></td><td><a target="_blank" href="design_order.html#inventory-screens">在庫の画面</a></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>入力の決まりは 004a と同じ</strong>：入力欄のある表は各セルの1行目の位置をそろえる。<strong>ブラウザの吹き出しで送信を止めない</strong>（<code>required</code>・<code>min</code> を付けず、数値の欄は <code>type="number"</code> に <code>step="any"</code> だけ）。入力エラーは保存のときにサーバーが返し、赤い文字で出す。</li>
+      <li><strong>ボタンの色</strong>（<code>.claude/design-standards.md</code>）：
+        <ul>
+          <li>青（流れを次へ進める）：<strong>在庫引当・一括引当の実行・出荷確定・まとめて確定</strong>。</li>
+          <li>赤（登録）：出荷指示の保存・出荷指示の一括作成の実行・返品の登録・打ち切りの実行。</li>
+          <li>オレンジ（登録の画面へ）：「＋ 出荷指示」「＋ 返品」。</li>
+          <li>グレー塗り（流れを止める・戻す）：<strong>引当解除・出荷指示の取り消し・出荷確定の取り消し・返品の取り消し</strong>・「打ち切り」画面へ。</li>
+        </ul>
+        確認は既存の慣例どおり、送信用の隠しフォームの <code>confirm()</code> で行う。
+      </li>
+      <li><strong>一覧は <code>RememberListQuery</code></strong> を付け、サイドメニューからの遷移で条件を消す（001 以来の決まり）。受注一覧は条件が保存されているため、<strong>セッションに旧ステータスの値（3・4）が残っていても、存在しない値として無視する</strong>（S2）。<strong>送られた値がすべて今の値に無いときは、既定（作成中・受注確定・完了）に戻す</strong>（絞り込みなしにしてキャンセルまで出さないため）。引当状況・出荷状況の条件も、今の値に無いものは無視する。</li>
+    </ul>
+  </section>
+
+  <section id="order-state">
+    <h2>S2. 受注の状態（ステータス・引当状況・出荷状況・段階ごとの数）</h2>
+    <h3>段階ごとの数（受注明細）</h3>
+    <p style="color:var(--text-dim); font-size:13.5px;">一般的な作りどおり、受注明細に<strong>段階ごとの数を列で持つ</strong>（D2・D3）。対象は区分1（商品）の行だけで、区分2・3 の行はすべて0のまま（003 D13）。</p>
+    <table>
+      <thead><tr><th>列</th><th>意味</th><th>増える</th><th>減る</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>quantity</code></td><td>受注数（003）</td><td colspan="2">作成中の編集だけ</td></tr>
+        <tr><td class="col-main"><code>allocated_quantity</code>（新）</td><td>引当数＝引き当てたが、まだ出荷していない数（出荷指示中の分を含む）</td><td>引当・出荷確定の取り消し</td><td>引当解除・出荷確定・打ち切り（解除して打ち切る）</td></tr>
+        <tr><td class="col-main"><code>shipped_quantity</code>（003）</td><td>出荷済数</td><td>出荷確定</td><td>出荷確定の取り消し</td></tr>
+        <tr><td class="col-main"><code>closed_quantity</code>（新）</td><td>打切数＝もう出荷しないと決めた数</td><td>打ち切り</td><td>—（取り消しは作らない）</td></tr>
+        <tr><td class="col-main"><code>invoiced_quantity</code>（003）</td><td>請求済数</td><td colspan="2">005 が更新する（004b は触らない）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>受注残（出荷を待つ数）</strong>＝ <code>quantity − shipped_quantity − closed_quantity</code>。<strong>未引当数</strong>＝ 受注残 − <code>allocated_quantity</code>。いつでも <strong>0 ≦ 引当数 ≦ 受注残</strong> を守る（どの更新でも、更新したあとに確かめ、外れたら全体を巻き戻す）。</li>
+      <li><strong>出荷指示中の数</strong>は受注明細に持たず、引当の行（S5）の <code>instructed_quantity</code> の合計で求める（画面の「指示中」の列）。</li>
+      <li>引当数・出荷済数・打切数を更新してよいのは、<strong>S6 の入口を呼ぶ 004b のサービスだけ</strong>（<code>OrderDetail</code> の <code>$fillable</code> には入れない。003 の出荷済数と同じ）。</li>
+    </ul>
+
+    <h3>ステータス（orders.status）</h3>
+    <table>
+      <thead><tr><th>値</th><th>名前</th><th>意味</th><th>バッジ</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="col-main">作成中</td><td>003 のまま。編集・削除できる</td><td>003 のまま</td></tr>
+        <tr><td class="num">2</td><td class="col-main">受注確定</td><td>003 のまま。引当・出荷の対象</td><td>003 のまま</td></tr>
+        <tr><td class="num">3・4</td><td class="col-main">（欠番）</td><td>旧「引当済」「一部出荷」。使わない（D14）。<code>OrderStatus</code> から case を消す</td><td>—</td></tr>
+        <tr><td class="num">5</td><td class="col-main"><strong>完了</strong></td><td>区分1の全行で 出荷済数＋打切数＝受注数（旧「出荷完了」を置き換える）。内容を変えられない</td><td>teal（004a の登録済と同じ「終わった」の色）</td></tr>
+        <tr><td class="num">6</td><td class="col-main">キャンセル</td><td>003 のまま</td><td>003 のまま</td></tr>
+      </tbody>
+    </table>
+    <h3>遷移表（OrderStatus::allowedTransitions を書き直す）</h3>
+    <table>
+      <thead><tr><th>遷移</th><th>きっかけ</th><th>条件</th><th>一緒に行うこと</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">1 → 2</td><td>受注確定（003）</td><td>003 の条件＋<strong>区分1の全行に出荷倉庫がある</strong>（S3）</td><td>003 のまま（与信の確認）</td></tr>
+        <tr><td class="col-main">1 → 6</td><td>キャンセル（003）</td><td>003 のまま</td><td>—</td></tr>
+        <tr><td class="col-main">2 → 1</td><td>作成中へ戻す（003）</td><td><strong>出荷が始まっていない</strong>（下の定義）</td><td><strong>引当をすべて外す</strong>（S8）</td></tr>
+        <tr><td class="col-main">2 → 6</td><td>キャンセル（003）</td><td><strong>出荷が始まっていない</strong></td><td><strong>引当をすべて外す</strong>（S8）</td></tr>
+        <tr><td class="col-main">2 → 5</td><td>出荷確定・打ち切り（自動）</td><td>区分1の全行で受注残＝0</td><td>同じトランザクション</td></tr>
+        <tr><td class="col-main">5 → 2</td><td>出荷確定の取り消し（自動）</td><td>受注残が0でなくなった</td><td>同じトランザクション</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>出荷が始まった</strong>＝その受注に<strong>取り消していない出荷（出荷指示済・出荷済）が1件でもある</strong>、または区分1のどれかの行の出荷済数が0でない。受注詳細のボタンの出し分け・作成中へ戻す・キャンセル・打ち切りが同じ判定を使い、操作のときは受注をロックしたあとの値で確かめ直す。</li>
+      <li>状態の変更は <strong>003 の <code>OrderStatusService</code> を通す</strong>（履歴 <code>order_status_histories</code> が残る。003 S4）。自動の遷移（2→5・5→2）の履歴の <code>changed_by</code> は、その操作をした人。</li>
+      <li><strong>画面（受注詳細のボタン）から動かせるのは 1→2・1→6・2→1・2→6 だけ</strong>。完了との行き来（2→5・5→2）は上の表の自動の遷移だけが行う。画面から受け付ける値に受注確定（2）があるため、<strong>完了の受注から受注確定への変更が送られたら拒否する</strong>（「この受注は「完了」から「受注確定」へ変更できません。画面を開き直して最新の状態を確認してください。」）。5→2 は出荷確定の取り消しによる自動の遷移だけ。</li>
+      <li><strong>区分1の行が1行も無い受注は、受注残の合計が0でも完了にしない</strong>（2→5 の条件は「区分1の行が1行以上あり、全行の受注残＝0」）。</li>
+      <li>受注一覧の検索・受注詳細のバッジ・与信の数え方（<code>CreditChecker</code>：与信を使う状態は <strong>2 受注確定・5 完了</strong>）・受注一覧の既定の絞り込み（<strong>1・2・5</strong>。キャンセルを除く）を新しい値に合わせる。</li>
+    </ul>
+
+    <h3>引当状況・出荷状況（orders に列を持つ）</h3>
+    <table>
+      <thead><tr><th>列</th><th>値</th><th>決め方（区分1の全行の合計で見る）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main" rowspan="3"><code>allocation_status</code>（新）<br>引当状況</td><td>1 未引当</td><td>引当数の合計＝0、かつ受注残の合計＞0</td></tr>
+        <tr><td>2 一部引当</td><td>0 ＜ 引当数の合計 ＜ 受注残の合計</td></tr>
+        <tr><td>3 引当済</td><td>引当数の合計＝受注残の合計（受注残の合計が0のとき＝もう引き当てる分が無いときも 3）</td></tr>
+        <tr><td class="col-main" rowspan="3"><code>shipment_status</code>（新）<br>出荷状況</td><td>1 未出荷</td><td>出荷済数の合計＝0</td></tr>
+        <tr><td>2 一部出荷</td><td>出荷済数の合計＞0、かつ受注残の合計＞0</td></tr>
+        <tr><td>3 出荷済</td><td>出荷済数の合計＞0、かつ受注残の合計＝0</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>2つの列は<strong>明細の数から決め直す値</strong>で、画面から入れない。決め直すのは、引当・引当解除・出荷指示の登録・修正・取り消し・出荷確定・その取り消し・打ち切り・作成中へ戻す・キャンセル・<strong>受注確定</strong>と、作成中の受注の保存（明細が変わるため）の最後で、<strong>同じトランザクションの中</strong>（受注確定も、状態の変更と同じトランザクションで決め直す）。決め直しは1か所にまとめる（S11 の「受注の進み具合の決め直し」）。</li>
+      <li><strong>引当の結果が「なし」（1つも引き当てられなかった）のときは決め直さない</strong>（数が変わらないため。受注の <code>version</code> も進めない。S11）。</li>
+      <li>列に持つのは、一覧で検索・並べ替えるため（明細の集計を毎回しない）。<strong>作成中・キャンセルの受注は、明細の数によらず常に 未引当／未出荷</strong>（作成中は引当を持てない。キャンセルは引当を外してから変える）。</li>
+      <li>例：受注数10（1行）。6個引当 → 一部引当・未出荷。6個出荷確定 → 未引当（引当0・受注残4）・一部出荷。残り4を引当 → 引当済・一部出荷。4を出荷 → 引当済・出荷済・<strong>完了</strong>。</li>
+      <li>キャンセルは「出荷が始まる前」だけなので、出荷済数が0でないキャンセルの受注はできない。<strong>全部打ち切り（出荷済数が0のまま全行の受注残を打ち切る）は拒否</strong>し、キャンセルへ案内する（S8）。</li>
+    </ul>
+  </section>
+
+  <section id="order-warehouse">
+    <h2>S3. 出荷倉庫</h2>
+    <ul class="rules">
+      <li><strong>得意先マスタ</strong>に既定の出荷倉庫 <code>customers.default_warehouse_id</code>（空可）を足す。選べるのは<strong>有効な通常の倉庫</strong>（不良品の倉庫は出さない。004a D10。保存済みの倉庫を無効にしたあとも、得意先の画面ではその倉庫を選択肢に残す）。変更の履歴（<code>h_customers</code>）にも列を足す（得意先の変更の履歴を見る画面は今は無い）。得意先に保存したあとで倉庫を無効にした・削除した場合、その既定は<strong>新しい受注の初期値には入れない</strong>（受注の入力・見積→受注の変換が同じ判定を使う）。</li>
+      <li><strong>受注ヘッダ</strong>に既定の出荷倉庫 <code>orders.warehouse_id</code>（空可）、<strong>受注明細</strong>に行ごとの出荷倉庫 <code>order_details.warehouse_id</code>（空可。区分2・3 は常に空）を足す。明細の保存は見積と共用の作りのため、<strong>受注のときだけ行の出荷倉庫を書く</strong>（区分2・3 の行は空にする。見積の保存は変えない）。明細の差分更新で書ける列に出荷倉庫を足す（引当数・打切数・出荷済数・請求済数は入れない。S2）。</li>
+      <li>受注の入力で得意先を選ぶと、ヘッダの出荷倉庫に得意先の既定の出荷倉庫が入る（得意先を変えたら入れ直す。003 の納品先の初期値と同じ動き）。<strong>行を足したとき</strong>と<strong>ヘッダの出荷倉庫を変えたとき</strong>、行の出荷倉庫が空の区分1の行にヘッダの値を入れる（入っている行は変えない）。見積→受注の変換でも、ヘッダ・区分1の行に得意先の既定の出荷倉庫を入れる。</li>
+      <li><strong>作成中は空のまま保存できる</strong>。<strong>受注確定のときに、区分1の全行に出荷倉庫が入っていなければ確定を拒否</strong>する（「出荷倉庫が入っていない行があります（行 n）。受注を編集して出荷倉庫を選んでください」）。</li>
+      <li>引当は<strong>行の出荷倉庫からだけ</strong>行う（他の倉庫の在庫は見ない）。出荷は倉庫ごとに分かれる（1つの出荷＝1受注×1倉庫。D6）。</li>
+      <li>引当のあとに行の倉庫を変えたいときは、作成中へ戻して直す（戻すときに引当が外れる。S8）。</li>
+      <li>入力の検証：選んだ倉庫が自社の・有効な・通常の倉庫であること（保存のとき。無効にした倉庫を持つ既存の受注を開いたときは、その倉庫も選択肢に残す。002 の <code>scopeSelectableIncluding</code> と同じ考え方）。<strong>不良品の倉庫を除く条件は倉庫に共通の条件として1つ置き</strong>、得意先・受注の出荷倉庫、一括引当・出荷指示の一括作成・出荷一覧の倉庫、入庫の画面の倉庫の選択肢がそれを使う（入庫の画面にあった直書きの条件も置き換えた）。有効・無効はこの条件では見ない（選択肢ごとに組み合わせる）。</li>
+    </ul>
+  </section>
+
+  <section id="allocation">
+    <h2>S4. 在庫引当（対象・順番・ロット・一部引当）</h2>
+    <h3>対象</h3>
+    <ul class="rules">
+      <li>ステータスが<strong>受注確定（2）</strong>の受注の、<strong>区分1の行で未引当数が0より大きい行</strong>（ステータスや引当状況ではなく、数で選ぶ）。</li>
+      <li>引き当てるのは<strong>行の出荷倉庫の、その商品の在庫</strong>。<strong>不良品の倉庫は対象外</strong>（出荷倉庫に選べないので通常は起きないが、引当の処理でも倉庫の区分を確かめる）。<strong>無効にした倉庫</strong>からも引き当てる（受注確定のときに選んであった倉庫のため）。</li>
+      <li>ロット管理する商品は、<strong>期限切れのロットを除く</strong>（判定は <code>Lot::expiryStatus()</code>・<code>scopeExpiryStatus()</code> を使う。今日の日付で判定。期限間近のロットは対象）。</li>
+      <li>引き当てられる数＝その在庫の行の<strong>有効在庫（実在庫 − 引当残数）</strong>。0以下の行は飛ばす。</li>
+    </ul>
+    <h3>順番</h3>
+    <ul class="rules">
+      <li><strong>受注の順番（一括引当）</strong>：納期の早い順 → 同じ納期は受注日の古い順 → 受注番号の昇順。<strong>納期が空の受注は最後</strong>（D1。受注の納期 <code>orders.delivery_date</code> は必須（003）のため、空の受注は実際には無い。念のための並び順）。受注詳細のボタンは、その1受注だけ。</li>
+      <li><strong>1つの受注の中の行の順番</strong>：<strong>出荷倉庫 → 商品 → 行番号（<code>line_no</code>）の昇順</strong>で処理する。同じ商品・同じ倉庫の行が2つあるときは上の行から取る（<code>line_no</code> の順と同じ結果）。商品ごとに在庫をロックする順番が受注によらずそろうため、2つの受注が同時に引き当てても互いを待ち合わせにくい（デッドロックを防ぐ。S11）。<strong>引当解除（作成中へ戻す・キャンセルの自動の解除を含む）と打ち切りも同じ順</strong>で処理する。1つの行の中では在庫の行のIDの順。</li>
+      <li><strong>ロットの順番</strong>（D5）：賞味期限の昇順 → 賞味期限が空のロットは最初の入庫日（<code>lots.first_received_date</code>）の古い順 → ロットIDの昇順。期限のあるロットを先に、空のロットをあとにする。ロット管理しない商品は在庫の行が1つ（ロット無し）なので順番は無い。</li>
+    </ul>
+    <h3>一部引当</h3>
+    <ul class="rules">
+      <li><strong>足りる分だけ引き当て、残りは未引当で残す</strong>（D2）。1つのロットで足りなければ次のロットから取る（引当の行はロットごと。S5）。例：コーヒー豆 5kg、期限間近のロットに 3kg・期限内のロットに 20kg → 3kg ＋ 2kg の2行。</li>
+      <li><strong>1つの受注の引当は1つのトランザクション</strong>。途中で例外が起きたらその受注の引当をすべて巻き戻す（在庫が足りないことは例外ではない。足りる分だけ引き当てて正常に終わる）。</li>
+      <li>結果の知らせ（受注詳細）：すべて引き当てた → 「すべての行を引き当てました。」／一部 → 「n 行を引き当てました。在庫が足りず、m 行に未引当が残っています（行 x：あと y 個 …）。」／1つも引き当てられない → 「在庫が足りず、引き当てられませんでした。」（一部・引き当てられないは、エラーの色ではなく注意の色。正常な結果のため）。1つも引き当てられないときは、受注の数・状況も <code>version</code> も変えない。</li>
+      <li><strong>棚卸中の倉庫でも引当は止めない</strong>（実物を動かさないため。004a S8）。</li>
+    </ul>
+  </section>
+
+  <section id="allocation-table">
+    <h2>S5. 引当の行（inventory_allocations）</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">DB設計書は「引当1回ごとの行＋状態（引当中・引当解除・出荷済消込）」だったが、分割出荷・一部解除で1行の中の数が分かれるため、<strong>「受注明細×在庫の行」ごとに今押さえている数を持つ形</strong>に直す（D15）。引当・解除・出荷の経過は在庫の履歴（<code>inventory_transactions</code>）に残る。</p>
+    <table>
+      <thead><tr><th>列</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>id</code></td><td>PK</td></tr>
+        <tr><td class="col-main"><code>order_detail_id</code></td><td>受注明細（FK）</td></tr>
+        <tr><td class="col-main"><code>inventory_id</code></td><td>引当元の在庫の行（FK。倉庫×商品×ロットが決まる）</td></tr>
+        <tr><td class="col-main"><code>quantity</code></td><td>今押さえている数（DECIMAL(15,2)。0より大きい）。旧 <code>allocated_quantity</code> の名前を変える</td></tr>
+        <tr><td class="col-main"><code>instructed_quantity</code></td><td>そのうち出荷指示を出した数（DECIMAL(15,2)、既定0。≦ <code>quantity</code>）</td></tr>
+        <tr><td class="col-main"><code>allocated_at</code></td><td>最初に引き当てた日時</td></tr>
+        <tr><td class="col-main"><code>created_at</code> / <code>updated_at</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>UNIQUE(<code>order_detail_id</code>, <code>inventory_id</code>)</strong>。同じ組み合わせに引き当て足すときは数を足す。旧 <code>status</code> 列は持たない。</li>
+      <li><strong><code>quantity</code> が0になったら行を消す</strong>（物理削除。経過は在庫の履歴にあり、出荷明細は在庫の行を直接指すため、この行を参照しない）。</li>
+      <li>受注明細の <code>allocated_quantity</code> ＝ その明細の引当の行の <code>quantity</code> の合計、在庫の行の <code>allocated_quantity</code>（引当残数）＝ その在庫の行を指す引当の行の <code>quantity</code> の合計。<strong>3つを同じトランザクションで合わせて更新する</strong>（どれか1つだけを動かす経路を作らない）。</li>
+      <li><strong>引当解除できるのは指示していない分</strong>（<code>quantity − instructed_quantity</code>）だけ。出荷指示を出している分は、出荷指示を取り消してから外す。</li>
+    </ul>
+    <h3>各操作での引当の行の動き</h3>
+    <table>
+      <thead><tr><th>操作</th><th><code>quantity</code></th><th><code>instructed_quantity</code></th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">引当 n</td><td>＋n（無ければ行を作る）</td><td>—</td></tr>
+        <tr><td class="col-main">引当解除 n</td><td>−n（n ≦ 指示していない分）</td><td>—</td></tr>
+        <tr><td class="col-main">出荷指示 i（登録・修正で増やす）</td><td>—</td><td>＋i（≦ 指示していない分）</td></tr>
+        <tr><td class="col-main">出荷指示の修正で減らす・取り消し</td><td>—</td><td>−i</td></tr>
+        <tr><td class="col-main">出荷確定（指示 i、確定 c ≦ i）</td><td>−c</td><td>−i（指示は閉じる。i − c は指示していない引当に戻る）</td></tr>
+        <tr><td class="col-main">出荷確定の取り消し（確定 c）</td><td>＋c（無ければ行を作り直す）</td><td>＋c（出荷は確定数 c を指示数とする出荷指示済に戻る。S8）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="stock-entries">
+    <h2>S6. 在庫を動かすサービスの入口と在庫の履歴</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">004a のサービス（<code>StockMovementService</code>）に入口を足す（申し送り 004a_S2）。区分・関連元の値は 004a で予約済みのものを使う。<code>StockMovementKind</code> に case を足す。</p>
+    <table>
+      <thead><tr><th>入口（Kind）</th><th>履歴の区分</th><th>関連元</th><th>動かす列</th><th>棚卸中</th><th>数の確認</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">引当 <code>allocate</code></td><td>3 引当（＋）</td><td>1 受注</td><td>引当残数 ＋</td><td>止めない</td><td>有効在庫がマイナスにならない（004a の確認）</td></tr>
+        <tr><td class="col-main">引当解除 <code>release</code></td><td>4 引当解除（−）</td><td>1 受注</td><td>引当残数 −</td><td>止めない</td><td><strong>引当残数がマイナスにならない</strong>（新しい確認）</td></tr>
+        <tr><td class="col-main">出荷確定 <code>ship</code></td><td><strong>2 出庫（−）と 4 引当解除（−）の2行</strong></td><td>2 出荷</td><td>実在庫 −・引当残数 −</td><td>止める</td><td><strong>実在庫・引当残数がマイナスにならない</strong>（有効在庫は変わらない）</td></tr>
+        <tr><td class="col-main">返品入庫 <code>returnReceive</code></td><td>9 返品入庫（＋）</td><td>7 返品</td><td>実在庫 ＋</td><td>止める</td><td>—</td></tr>
+        <tr><td class="col-main">取り消し <code>reverse</code>（004a）</td><td>元と同じ区分の逆向き</td><td>2 出荷／7 返品</td><td>元の逆</td><td>止める</td><td>004a のまま（有効在庫がマイナスにならない）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>出荷確定を2行で書く理由</strong>（D12）：004a D13「実在庫は区分1・2・5〜9の合計、引当残数は区分3・4の合計で再現できる」を崩さないため。1行で両方の列を動かす区分を作ると、この足し上げが成り立たない。</li>
+      <li><strong><code>ship</code> は1つの在庫の行に2行の履歴を書く専用の入口</strong>にする。004a の「同じ在庫の行が1回の呼び出しに2行あると拒否する」確認（<code>assertNoDuplicateLines</code>）は、<code>ship</code> では「1つの在庫の行に1つの出荷の行」として確かめ、中で2行の履歴にする。数の確認と更新は2行を合わせた結果で1回行う（引当解除してから出庫する、の2回の呼び出しに分けない。途中の状態で有効在庫の確認が働くため）。同じ在庫の行を指す出荷明細が2行あるとき（同じ商品・同じ倉庫の受注明細が2行）は、呼び出す側が1行にまとめて渡す。</li>
+      <li><strong>数の確認と更新は、どの入口でも在庫の行ごとにまとめて1回</strong>にする（その在庫の行の動きを合わせた結果で確かめ、在庫の行のIDの昇順に更新する）。1回の呼び出しの中の重複の確認は<strong>「在庫の行×履歴の区分」の組</strong>で行う（004a の入口は区分が1つのため、今までの「同じ在庫の行を2行入れない」と同じになる）。1つの在庫の行に区分の違う2行を書けるのは、出荷確定とその取り消しだけ。</li>
+      <li><strong>実在庫・引当残数そのものがマイナスにならないかの確認</strong>（上の表の「新しい確認」）は、<strong>棚卸の確定を除くすべての入口と取り消し</strong>で行う。棚卸の確定は 004a のまま、数えた数を正として確かめない。004a の入口（入庫・在庫調整・移動）では有効在庫の確認が先に働くため、結果は変わらない。</li>
+      <li><strong><code>reverse</code> は1つの関連元に区分の違う行が同じ在庫の行に2行ある場合（出荷）を扱えるようにする</strong>：在庫の行ごとにまとめて数の確認と更新を1回行い、履歴は元の行ごとに逆向きの行を書く。</li>
+      <li><strong>引当解除は <code>reverse</code> を使わない</strong>：<code>reverse</code> は関連元の行をすべて戻し、棚卸中に止まるため、行ごと・一部の解除と「棚卸中も止めない」に合わない（専用の <code>release</code> を足す）。<strong>関連元が受注（引当・引当解除）の <code>reverse</code> は受け付けない</strong>（呼ばれたら不具合として止める）。</li>
+      <li><strong>引当の前に、引き当てられる在庫をロックして読む入口</strong>を足す（倉庫・商品を渡す）：004a と同じ順（倉庫の共有ロック → 在庫の行の悲観ロックをIDの昇順）でその倉庫×商品の行をすべてロックし、引き当てられる行だけを返す。
+        <ul>
+          <li><strong>不良品の倉庫なら空</strong>を返す。<strong>無効にした倉庫からは引き当てる</strong>（受注確定のときに選んであった倉庫のため）。</li>
+          <li><strong>期限切れのロットの行と、有効在庫（実在庫 − 引当残数）が0以下の行を除く</strong>（期限は今日で判定。期限間近は対象）。</li>
+          <li>S4 の引当の順番（賞味期限の昇順 → 期限が空のロットは最初の入庫日の古い順 → ロットIDの昇順。期限のあるロットが先）に並べて返す。在庫の行は作らない（無ければ引き当てる在庫が無い）。</li>
+        </ul>
+        引当のサービスはロック後の値で取る数を決め、<code>allocate</code> を呼ぶ（同じトランザクションの中なので、2回目のロックはそのまま通る）。</li>
+      <li><strong>同じ受注に同じ商品・同じ倉庫の行が2つある</strong>と、同じ在庫の行を1回の呼び出しに2回渡すことになる。<strong>受注明細の行ごとに <code>allocate</code> / <code>release</code> を呼ぶ</strong>（1回の呼び出しの中で同じ在庫の行が重ならない）。</li>
+      <li><strong>誰の操作か</strong>：<code>inventory_transactions</code> に <code>created_by</code>（users への FK、空可）を足し、004b の入口はログイン中の人を入れる（引当・引当解除には伝票が無く、伝票の登録者でたどれないため）。004a の入口も今後は入れる（既存の行は空のまま。004a は伝票の登録者でたどる。004a D11 は変えない）。</li>
+      <li>関連元の受注・出荷・返品を <code>InventoryReferenceType::documentModel()</code>・<code>documentRouteName()</code> に足す（在庫詳細・ロット詳細の履歴で番号のリンクになる。004a の <code>InventoryReferenceLinks</code> がそのまま使える）。リンク先の画面（ルート）がまだ無い区分は、番号を引かずリンクにしない（004a のまま「ラベル（ID: n）」で出す）。</li>
+      <li>在庫詳細・ロット詳細の履歴の表示（<code>inventory-transactions-table</code>）：関連元が出荷の区分4の行は、「引当解除」ではなく<strong>「出荷による引当の消し込み」</strong>と表示する（区分の値は4のまま。表示だけを変える）。</li>
+      <li>業務エラーの文（<code>StockOperationException</code>）：引当残数・実在庫がマイナスになる場合の理由を足した。実在庫は「{商品}（{ロット}）の実在庫が足りません。実在庫 n、出荷 m」、引当残数は「{商品}（{ロット}）の引当残数が足りません。引当残数 n、解除 m」（ロット無しの商品は「（{ロット}）」を付けない）。引当残数の文は、引当の行と在庫の行の引当残数がずれたときにだけ出る（通常の操作では出ない）。</li>
+    </ul>
+  </section>
+
+  <section id="shipment-rules">
+    <h2>S7. 出荷の共通の決まり</h2>
+    <h3>状態と数（D6・D16）</h3>
+    <table>
+      <thead><tr><th>状態（shipments.status）</th><th>意味</th><th>在庫</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">1 出荷指示済</td><td>倉庫へ「これを出して」と伝えた。数・出荷予定日・届け先を直せる。取り消すと論理削除（<code>deleted_at</code>）</td><td>動かない（引当の行の指示数だけが動く）</td></tr>
+        <tr><td class="col-main">2 出荷済</td><td>倉庫が出した。確定数・出荷日が入る</td><td>実在庫・引当残数が減る（S6）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>1つの出荷＝1受注×1倉庫</strong>（<code>shipments.order_id</code>・<code>warehouse_id</code>）。同じ受注・同じ倉庫に出荷指示済の出荷が2つあってもよい（日を分けて出す）。</li>
+      <li>出荷明細は<strong>引当の行（ロットごと）から作る</strong>：<code>shipment_details</code> は <code>order_detail_id</code> と <code>inventory_id</code>（倉庫×商品×ロット）を持つ。1つの受注明細がロットをまたいで引き当ててあれば、出荷明細も2行になる。同じ出荷の中で同じ「受注明細×在庫の行」は1行（UNIQUE）。</li>
+      <li><strong>指示数</strong>（<code>instructed_quantity</code>）は引当の行の「指示していない分」まで。<strong>確定数</strong>（<code>quantity</code>）は確定のときに入れ（確定前は空）、<strong>0以上・指示数以下</strong>。確定数0の行も残す（「出せなかった」記録）。全行が0の確定は拒否する（出荷指示を取り消すよう案内）。</li>
+      <li><strong>出荷予定日</strong>（<code>planned_shipment_date</code>）は指示のときに入れる（必須。初期値は受注の納期が今日以降なら納期、それ以外は今日）。<strong>出荷日</strong>（<code>shipment_date</code>）は確定のときに入れる（必須。初期値は今日。未来の日付は拒否。最後に確定した棚卸の日より前は拒否＝004a <code>StocktakeCutoff::dateError</code>）。005 の売上計上日は出荷日を使う。</li>
+      <li><strong>届け先</strong>：受注の納品先を初期値にし、受注で未選択なら得意先の既定の納品先（003 申し送り S1）。出荷側で変えられる（その得意先の納品先から選ぶ。空も可）。受注の納期は「目安」として画面に出すだけで、出荷予定日・出荷日を自動では決めない。</li>
+      <li><strong>指示より少なく確定したら、その出荷は閉じる</strong>。出せなかった分（指示数 − 確定数）は引当のまま受注に戻り、次の出荷指示で出す（D6）。確定の画面で「残り n は引当のまま受注に残ります」を行ごとに出してから確定する。</li>
+    </ul>
+    <h3>ロットと期限（D8）</h3>
+    <ul class="rules">
+      <li>出荷のロットは<strong>引当のロットのまま</strong>（確定の画面で変えられるのは数だけ）。ロットを変えたいときは、出荷指示を取り消し → 引当解除 → 引き当て直し。</li>
+      <li><strong>引当のあとに期限が切れたロット</strong>：出荷指示の登録・修正と出荷確定で<strong>エラーにする</strong>（「{商品}のロット {番号} は期限切れのため出荷できません。出荷指示を取り消し、引当を解除して引き当て直してください。」）。判定は操作の日の今日で、<code>Lot::expiryStatus()</code>。受注詳細の引当の内訳・出荷詳細・出荷確定の画面で、そのロットに「期限切れ」のバッジ（赤）を出す。引当は自動では付け替えない。</li>
+    </ul>
+    <h3>止める条件</h3>
+    <ul class="rules">
+      <li>出荷指示の登録・修正：受注が受注確定（2）であること（完了・作成中・キャンセルは不可）。棚卸中の倉庫でも止めない（実物を動かさない。004a S8）。</li>
+      <li>出荷確定・出荷確定の取り消し：<strong>棚卸中の倉庫では止まる</strong>（サービスの入口で一律に止まる。004a S8）。出荷確定の取り消しは、最後に確定した棚卸の開始より前に確定した出荷なら拒否（004a <code>StocktakeCutoff::cancelError</code> を確定日時で使う）。</li>
+      <li><strong>受注が完了でも出荷確定の取り消しはできる</strong>（受注は受注確定に戻る。S2）。<strong>取り消していない返品がある出荷は、確定を取り消せない</strong>（先に返品を取り消す）。</li>
+      <li>請求済みの出荷の確定を取り消せない判定は <strong>005 で足す</strong>（005 へ申し送る）。004b では、確定の取り消しを拒否する理由（取り消していない返品がある・棚卸の条件）を<strong>1か所でまとめて判定</strong>し、005 の請求済みの判定はそこへ足す（004b では常に通す）。</li>
+    </ul>
+  </section>
+
+  <section id="undo">
+    <h2>S8. 戻し方</h2>
+    <table>
+      <thead><tr><th>操作</th><th>できるとき</th><th>何が起きるか</th><th>権限</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">引当解除（行ごと）</td><td>受注確定。その行に指示していない引当がある</td><td>その行の指示していない引当をすべて外す（ロットの行すべて）。在庫の履歴に引当解除（関連元：受注）</td><td><code>allocation.execute</code></td></tr>
+        <tr><td class="col-main">引当解除（受注まとめて）</td><td>受注確定。指示していない引当がある</td><td>受注の全行の、指示していない引当をすべて外す</td><td><code>allocation.execute</code></td></tr>
+        <tr><td class="col-main">作成中へ戻す（003）</td><td>受注確定・<strong>出荷が始まっていない</strong></td><td><strong>引当をすべて自動で外す</strong>（確認の文に「引当 n 行（合計 m）を外して在庫に戻します。」を出し、完了の文に「引当 n 行（合計 m）を外して在庫に戻しました。」を足す）→ 2→1</td><td><code>order.update</code>（003）</td></tr>
+        <tr><td class="col-main">キャンセル（003）</td><td>作成中・受注確定。<strong>出荷が始まっていない</strong></td><td>引当があれば自動で外す（確認・完了の文は作成中へ戻すと同じ）→ 6</td><td><code>order.update</code>（003）</td></tr>
+        <tr><td class="col-main">打ち切り（行ごと）</td><td>受注確定・<strong>出荷が始まっている</strong>（始まる前はキャンセル）。その行に受注残がある</td><td>打ち切る数を行ごとに入れる。<strong>打てるのは 受注残 − 出荷指示中の数 まで</strong>。指示していない引当のうち、打ち切ったあとの受注残を超える分を自動で外す（<strong>外す順は引当の順のちょうど逆</strong>：期限が空のロット → 期限の遠い順 → 同じ期限なら最初の入庫日の遅い順 → ロットIDの大きい順。期限の近いロットを残す）。完了の判定（2→5）</td><td><code>order.update</code></td></tr>
+        <tr><td class="col-main">出荷指示の取り消し</td><td>出荷指示済</td><td>論理削除（取り消した人・日時を出荷の楽観ロックの更新で入れる）。引当の行の指示数を戻す（引当は受注に残る）</td><td><code>shipment.instruct</code></td></tr>
+        <tr><td class="col-main">出荷確定の取り消し</td><td>出荷済・返品なし・棚卸の条件（S7）・（005 で請求前）</td><td>在庫の履歴に逆向きの行を追記して実在庫・引当残数を戻し、出荷済数を減らして引当数に戻す。出荷は確定数を指示数とする出荷指示済に戻る（確定数・出荷日・確定者を空にする）。受注が完了なら受注確定へ（5→2）</td><td><code>shipment.confirm</code></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>打ち切りの記録</strong>：<code>order_detail_closings</code>（新）に 受注明細・打ち切った数・理由（自由記入。必須）・打ち切った人・日時を1行ずつ残す。受注詳細に「打ち切りの履歴」を出す。打ち切りの取り消しは作らない（間違えたら新しい受注で出す）。</li>
+      <li><strong>打ち切りの拒否</strong>：出荷済数が0のまま、区分1の全行の受注残を打ち切る（＝何も出さずに終わる）操作は拒否し、キャンセルへ案内する（「まだ何も出荷していない受注は、打ち切りではなくキャンセルしてください」）。</li>
+      <li><strong>受注の金額は変えない</strong>（003 D1）。打ち切っても受注の金額・明細の金額はそのまま。請求は出荷した分だけ（005）。</li>
+      <li><strong>受注を直したいとき</strong>（003 D12 を保つ）：数を減らしたい → 打ち切り。増やしたい・商品を足したい → 新しい受注。出荷指示だけなら、指示を取り消せば作成中へ戻せる。003 の申し送り S4 の「3→1」はこの形に置き換わる。</li>
+      <li>003 の<strong>「出荷済数が0でない明細の削除・数量減少の拒否」</strong>（<code>UpdateOrderRequest::validateShippedDetails</code>）は残す。作成中へ戻せるのは出荷が始まる前だけなので通常は働かないが、安全のための確認として残し、引当数が0でない明細にも同じ拒否を足す（申し送り 003_S6）。文は「n行目（{品名}）は出荷済・請求済または引当済のため削除できません。」「…数量を減らせません。」。</li>
+    </ul>
+    <h3>棚卸で実在庫が引当を下回った在庫（D13・申し送り 004a_S8）</h3>
+    <ul class="rules">
+      <li>004a の棚卸の確定は、数えた数が引当残数より少なくても止めない（警告を出す）。確定後は有効在庫がマイナスになる。</li>
+      <li><strong>担当者が外す受注を選ぶ</strong>：在庫一覧の検索条件「有効在庫」に<strong>「マイナス」</strong>を足す（<code>actual − allocated &lt; 0</code>）。在庫詳細に<strong>「引当中の受注」</strong>のカード（受注番号＝受注詳細へのリンク・得意先・納期・引当数・指示中の数）を出し、「引当が実在庫を n 超えています」の帯を出す。担当者は受注詳細の引当解除で外す。自動で外す処理は作らない。</li>
+      <li>マイナスのままでも、出荷確定は<strong>実在庫を超えては確定できない</strong>（S6 の <code>ship</code> の確認）。</li>
+    </ul>
+  </section>
+
+  <section id="returns">
+    <h2>S9. 返品</h2>
+    <ul class="rules">
+      <li><strong>1段階</strong>：返品の登録で、その場で在庫に入れる（検品してから登録する運用）。間違えたら返品の取り消し（逆向きの履歴を追記）で直し、登録し直す（D10）。</li>
+      <li><strong>1つの出荷に対して登録する</strong>（出荷詳細の「＋ 返品」から。返品ヘッダが出荷を指す）。対象は出荷済の出荷だけ。返品できる数は<strong>出荷明細の確定数 − すでに返品した数（取り消した返品を除く）</strong>まで。<strong>返品の明細は出荷明細ごとに1行</strong>（1つの出荷明細を2行に分けない）。</li>
+      <li><strong>明細ごとに良品・不良品を選ぶ</strong>。入れる倉庫を明細ごとに選ぶ：良品＝<strong>通常の倉庫</strong>（初期値：元の出荷倉庫）、不良品＝<strong>不良品の倉庫</strong>（初期値：元の出荷倉庫と同じ拠点の不良品の倉庫のうちコードの若いもの。無ければ空）。区分と倉庫の種類が合わなければ拒否する。不良品の倉庫の在庫は引当の対象にならない（004a D10）。</li>
+      <li><strong>ロットは出荷明細から決まる</strong>（元のロットへ戻す。不良品の倉庫へ入れるときも同じロット）。入れ先の在庫の行が無ければ、サービスが作る（004a S4）。別々の出荷明細の戻し先が同じ倉庫×商品×ロットになるときは、在庫を動かすサービスへは1行にまとめて渡す（返品の明細は出荷明細ごとのまま）。期限切れのロットでも戻せる（実物が戻ってきた事実を記録する。引当の対象外になるだけ）。</li>
+      <li><strong>返品の理由</strong>は決まった区分から必ず選ぶ（004a の在庫調整の理由と同じ形）：1 品違い・2 破損・不良・3 数量違い・4 得意先の都合・9 その他（その他は備考が必須）。</li>
+      <li><strong>元の受注は変えない</strong>（出荷済数は減らさず、完了のまま。D10）。受注詳細・出荷詳細から返品をたどれるようにする。代わりの品は新しい受注で送る。</li>
+      <li>棚卸中の倉庫へは返品を入れられない（サービスで止まる。004a S8）。返品日は今日以前・最後に確定した棚卸の日以降（004a <code>StocktakeCutoff</code>）。取り消しも棚卸の条件に従う。</li>
+      <li><strong>返品の1行の確かめ</strong>（数・良品／不良品・入れる倉庫）は、画面の入力チェックと登録の処理（出荷をロックしたあとの値で確かめ直す）が<strong>同じ判定・同じ文</strong>を使う（判定を1か所に置く）。登録の処理で拒否するときは、文の前に「行 n（{商品}）：」を付ける。文は design_return.html。</li>
+      <li><strong>返品の取り消し</strong>：取り消すと実在庫が減るため、<strong>減らしたあとの有効在庫がマイナスになる行があれば拒否</strong>（004a の <code>reverse</code> のまま）。</li>
+      <li>売上・請求のマイナス（赤伝）は 005（返品のデータを元にする。005 へ申し送る）。</li>
+    </ul>
+  </section>
+
+  <section id="bulk">
+    <h2>S10. まとめて行う処理</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">学習資料（バッチ処理）の形「対象を抜き出す → 1件ずつ処理 → 結果を記録」に合わせ、<strong>どれも1件（1受注・1出荷）ごとのトランザクション</strong>で処理し、途中の1件が失敗しても残りを続ける。</p>
+    <table>
+      <thead><tr><th>処理</th><th>対象</th><th>1件の単位</th><th>結果の残し方</th><th>仕様</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">一括引当</td><td>受注確定で未引当数のある受注（納期・倉庫の条件）</td><td>1受注</td><td><code>batch_execution_logs</code> に1行（条件・件数・エラー）</td><td><a target="_blank" href="design_allocation_batch.html">一括引当</a></td></tr>
+        <tr><td class="col-main">出荷指示の一括作成</td><td>画面でチェックした受注の、指示していない引当（倉庫の条件）</td><td>1受注×1倉庫（＝1出荷）</td><td>画面に結果（作った出荷の番号・作れなかった受注と理由）</td><td><a target="_blank" href="design_shipment.html#shipment-bulk">出荷 → 一括作成</a></td></tr>
+        <tr><td class="col-main">まとめて確定</td><td>出荷一覧でチェックした出荷指示済の出荷</td><td>1出荷（指示どおりの数で確定。出荷日は画面で1つ）</td><td>画面に結果（確定した番号・確定できなかった番号と理由）</td><td><a target="_blank" href="design_shipment.html#shipment-bulk-confirm">出荷 → まとめて確定</a></td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>1件の想定外のエラー</strong>（整合の崩れ・ロック待ちの打ち切り・デッドロックなど、業務エラー以外の例外）が出たら、<strong>その1件だけ巻き戻し、「想定外のエラーで処理できませんでした。」として飛ばして次へ進む</strong>（中身の文は画面に出さず、ログに残す）。<strong>DB の接続切れだけは</strong>、続けても失敗し続けるため<strong>そこで止める</strong>（一括引当は記録を異常終了にする。それまでに処理した件はコミット済みで残る）。3つの処理が同じ判定を使う。</li>
+      <li>一括引当は<strong>多重起動を防ぐ</strong>（同じ会社・同じバッチ名で実行中の記録があれば始めない。<strong>実行中とみなすのは開始から60分以内の記録だけ</strong>。D1・design_allocation_batch）。出荷指示の一括作成・まとめて確定は、1件ずつの操作と同じ排他（S11）で守り、多重起動の記録は持たない（同じ受注・出荷を2回処理しようとしても、2回目は数や状態の確認で止まる）。</li>
+      <li>画面のボタンで同期に実行する（1回の HTTP リクエストの中）。件数が多くなったときのキュー化・定時の自動実行は 005 でバッチの仕組みと合わせて検討する（処理の本体はサービス1つにまとめ、コマンドから呼べる形にしておく）。</li>
+    </ul>
+  </section>
+
+  <section id="locking">
+    <h2>S11. 排他制御・トランザクション</h2>
+    <ul class="rules">
+      <li><strong>受注を動かす 004b の操作は、まず受注の行を悲観ロック</strong>（<code>lockForUpdate</code>）してから状態・数を確かめる：引当・引当解除・打ち切り・作成中へ戻す・キャンセル（003 の操作も、引当を外す処理が入るため）・出荷指示の登録・修正・取り消し（引当の行の指示数が動くため）・出荷確定・その取り消し。<strong>返品は受注を動かさないので受注をロックしない</strong>（出荷の行をロックして、返品できる数を確かめる）。</li>
+      <li>画面から開いて行う操作（受注詳細のボタン・出荷指示の登録・修正・出荷確定・取り消し・打ち切り）は、画面を開いたときの <code>version</code> を送り、ロック後の <code>version</code> と違えば競合（<code>CONFLICT_MESSAGE</code>）にする。送る <code>version</code> は、受注詳細のボタン・打ち切り・出荷指示の登録は受注の、出荷指示の修正・取り消し・出荷確定・その取り消しは出荷の、返品の取り消しは返品のもの。まとめて行う処理は <code>version</code> を見ない（ロック後の状態と数で判断する）。</li>
+      <li><strong>受注の数・状況が変わる操作は <code>orders.version</code> を＋1する</strong>（受注詳細を開いたまま別の人が引き当てたら、古い画面からの操作を競合で止めるため）。受注の楽観ロックの更新で書ける列に、<strong>出荷倉庫・引当状況・出荷状況</strong>を足す。
+        <ul>
+          <li>進み具合の決め直しは、ロック済みの受注の今の <code>version</code> で引当状況・出荷状況を保存して <code>version</code> を＋1する。自動の遷移（2→5・5→2）があれば、ステータスの変更でさらに＋1する（<strong>1回の操作で <code>version</code> が2進むことがある</strong>。受注確定・作成中へ戻す・キャンセルも、状態の変更と決め直しで2進む）。</li>
+          <li>引当で1つも引き当てられなかったときは決め直さず、<code>version</code> を進めない（ほかの人の画面を無駄に競合にしない）。</li>
+          <li>出荷の操作は <code>shipments.version</code>、返品の取り消しは <code>returns.version</code> を＋1する。</li>
+        </ul>
+      </li>
+      <li><strong>ロックの順番</strong>（デッドロックを避ける）：受注 → 出荷 → 在庫（倉庫の共有ロック → 在庫の行をIDの昇順）。在庫は必ず S6 のサービスの中でロックする。受注どうしで在庫の行をロックする順をそろえるため、<strong>引当・引当解除・打ち切りは明細を「出荷倉庫 → 商品 → 行番号」の順に処理する</strong>（S4）。</li>
+      <li><strong>受注の進み具合の決め直し</strong>（引当状況・出荷状況・2→5・5→2）は1か所にまとめ、各操作の最後に同じトランザクションの中で呼ぶ（トランザクションの外で呼ばれたら不具合として止める）。状態の変更は <code>OrderStatusService</code> を通す（ロック済みの受注の今の <code>version</code> で呼ぶ）。決め方は S2（作成中・キャンセルは常に 未引当／未出荷、区分1の行が無い受注は完了にしない）。</li>
+      <li><strong>採番</strong>（004a S2・003 S2）：出荷（接頭辞 <code>SH</code>）・返品（接頭辞 <code>RT</code>）は <code>HasDocumentNumber</code>（接頭辞＋年月6桁＋連番4桁）。<strong>番号を付ける日は、出荷は出荷予定日、返品は返品日</strong>。新規登録は <code>saveWithDocumentNumber()</code> を一番外のトランザクションにし、受注のロック・引当の行の更新・在庫の更新は <code>$afterSave</code> の中で行う。出荷確定の取り消しで出荷を作り直すことはない（同じ出荷を出荷指示済に戻す）。</li>
+      <li><strong>業務エラーの戻り先</strong>（2026-11-25 の仕様書同期で直した。以前は競合も「入力を残したまま元の画面へ戻す」と書いていた）：
+        <ul>
+          <li><strong>競合</strong>（<code>CONFLICT_MESSAGE</code>。画面を開いたあとに別の人が更新した）は、<strong>入力を戻さず詳細画面へ戻し</strong>、赤い文字で出す（003 と同じ決まり。古い <code>version</code> のままの入力を送り直しても、何度でも競合になるため）。打ち切り・出荷指示の登録 → <strong>受注詳細</strong>、出荷指示の修正・出荷確定・返品の登録 → <strong>出荷詳細</strong>。</li>
+          <li><strong>競合以外の業務エラー</strong>（在庫不足・棚卸中・期限切れ・数の超過など）は、例外を捕らえて<strong>入力を残したまま元の画面へ戻し</strong>、赤い文字で出す（004a と同じ。「何も登録していません。」を添える）。</li>
+          <li>入力欄の無い操作（受注詳細の在庫引当・引当解除・作成中へ戻す・キャンセル、出荷指示の取り消し・出荷確定の取り消し、返品の取り消し）は、業務エラーをその詳細画面に赤い文字で出す（受注詳細の在庫引当・引当解除は「何も登録していません。」を添える）。</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section id="master-restriction">
+    <h2>S12. マスタの参照制限（002 Q1 の 004b 分）</h2>
+    <ul class="rules">
+      <li><code>Warehouse::documentReferences()</code> に<strong>出荷（<code>shipments.warehouse_id</code>）・返品の明細（<code>return_details.warehouse_id</code>）・受注明細の出荷倉庫（<code>order_details.warehouse_id</code>）・受注ヘッダの既定の出荷倉庫（<code>orders.warehouse_id</code>）</strong>を足す。削除は拒否して「無効にする」へ案内し、コードは参照があるときだけ変更禁止（003・004a と同じ形。<code>RejectsDeletionWhenReferenced</code> の文は件数が0の種類を並べない）。論理削除した出荷も数える（伝票は残るため。003 の数え方に合わせる）。</li>
+      <li><strong>得意先の既定の出荷倉庫</strong>（<code>customers.default_warehouse_id</code>）はマスタどうしの参照で伝票ではないため、削除の拒否には数えない。倉庫を削除したら得意先の既定の出荷倉庫を空にする（FK は <code>nullOnDelete</code>。倉庫は論理削除なので、論理削除のときに空にする処理を倉庫の削除に足す。倉庫の削除と同じトランザクションで、<strong>得意先を1件ずつ保存して変更の履歴 <code>h_customers</code> に残す</strong>）。</li>
+      <li>商品は出荷明細・返品明細から直接参照しない（受注明細経由。003 で制限済み）。ロットは削除しない（004a）。</li>
+    </ul>
+  </section>
+
+  <section id="handover-in">
+    <h2>S13. 先行グループからの申し送り</h2>
+    <table>
+      <thead><tr><th>申し送り</th><th>取り込み先</th><th>結論</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">002_Q1_master_reference_restriction</td><td>S12</td><td>出荷・返品・受注の出荷倉庫から参照される倉庫の削除・コード変更を制限する</td></tr>
+        <tr><td class="col-main">003_D13_non_product_lines</td><td>S2・S4</td><td>引当・出荷・返品・完了の判定は区分1の行だけ（<code>detail_type = 1</code> の1条件）。区分2・3 は画面に参考の行としても出さない（受注詳細の明細表には今までどおり出す）</td></tr>
+        <tr><td class="col-main">003_S1_order_delivery_info</td><td>S7</td><td>届け先は受注の納品先 → 得意先の既定の納品先を初期値にし、出荷側で変えられる。納期は目安として表示</td></tr>
+        <tr><td class="col-main">003_S4_order_status_transition</td><td>S2・S8</td><td>遷移表を 003 の <code>OrderStatus</code> で書き直す。引当後のキャンセル・作成中へ戻すは「出荷が始まる前」だけで、引当を自動で外す。出荷確定の取り消しで 5→2</td></tr>
+        <tr><td class="col-main">003_S6_order_detail_reference</td><td>S8</td><td>明細IDの差分更新は 003 のまま。作成中へ戻せるのは出荷前だけなので、確定後の数量変更・行削除は経路ごと無い。安全のための拒否（出荷済数・引当数が0でない明細）を残す</td></tr>
+        <tr><td class="col-main">003_coverage_shipping_planned_quantity</td><td>S2</td><td>受注明細に<strong>引当数</strong>を持つ（出荷予定数量の役。引当の行の合計と同じトランザクションで合わせる）。coverage_check.md に記録</td></tr>
+        <tr><td class="col-main">004a_S2_stock_service</td><td>S6</td><td>引当・引当解除・出荷確定・返品入庫の入口を足す。出荷確定は出庫＋引当解除の2行</td></tr>
+        <tr><td class="col-main">004a_S5_lot_allocation</td><td>S4・S7</td><td>期限の近い順・またがる。期限切れ・不良品の倉庫を除く。出荷・返品の明細にロット（在庫の行）を持つ</td></tr>
+        <tr><td class="col-main">004a_S5_lot_shipment_trace</td><td>design_order</td><td>ロット詳細に「出荷先」のカード（出荷日・出荷番号・得意先・届け先・数・返品された数）</td></tr>
+        <tr><td class="col-main">004a_S8_stocktake_below_allocation</td><td>S8</td><td>担当者が選んで外す。在庫一覧の「有効在庫：マイナス」・在庫詳細の「引当中の受注」</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--text-dim); font-size:13.5px;">取り込んだ申し送りは、design.html の完成時に状態を「取込済み（2026-11-23 / 004b design.html Sn）」へ更新する（削除しない）。</p>
+  </section>
+
+  <section id="permissions">
+    <h2>S14. 権限・サイドメニュー</h2>
+    <table>
+      <thead><tr><th>権限コード</th><th>説明</th><th>営業担当</th><th>営業マネージャー</th><th>倉庫担当</th><th>経理担当</th><th>システム管理者</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main"><code>allocation.execute</code></td><td>在庫引当・引当解除（受注詳細）</td><td>○</td><td>○</td><td>○</td><td>—</td><td>○</td></tr>
+        <tr><td class="col-main"><code>allocation.batch</code></td><td>一括引当の実行・実行履歴の参照</td><td>—</td><td>○</td><td>○</td><td>—</td><td>○</td></tr>
+        <tr><td class="col-main"><code>shipment.view</code></td><td>出荷の参照</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+        <tr><td class="col-main"><code>shipment.instruct</code></td><td>出荷指示の登録・修正・取り消し・一括作成</td><td>○</td><td>○</td><td>—</td><td>—</td><td>○</td></tr>
+        <tr><td class="col-main"><code>shipment.confirm</code></td><td>出荷確定・まとめて確定・確定の取り消し</td><td>—</td><td>—</td><td>○</td><td>—</td><td>○</td></tr>
+        <tr><td class="col-main"><code>return.view</code></td><td>返品の参照</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+        <tr><td class="col-main"><code>return.create</code></td><td>返品の登録・取り消し</td><td>—</td><td>—</td><td>○</td><td>—</td><td>○</td></tr>
+        <tr><td class="col-main"><code>order.update</code>（003）</td><td>受注の更新・ステータス変更に<strong>打ち切り</strong>を含める（説明文は「受注の更新・ステータス変更・打ち切り」）</td><td>○</td><td>○</td><td>—</td><td>—</td><td>○</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><code>PermissionCode</code> に7つを足し、説明文を付ける（説明文は上の表の「説明」のとおり）。<code>RoleSeeder</code> の各ロールに上の表どおり付ける（システム管理者は全件のまま）。部長は変えない。件数は、権限（<code>permissions</code>）が 42 → <strong>49件</strong>（＋7）、ロールの権限（<code>role_permissions</code>）が 79 → <strong>103件</strong>（＋24：システム管理者 ＋7・倉庫担当 ＋6・営業マネージャー ＋5・営業担当 ＋4・経理担当 ＋2）。</li>
+      <li><strong>倉庫担当は受注の参照（<code>order.view</code>）を持つ</strong>（003 から）。受注詳細で引当できる。<strong>倉庫担当は受注の更新を持たない</strong>ので、打ち切り・作成中へ戻す・キャンセルはできない。</li>
+      <li>画面の判定は Policy / Gate で行う（ロール名を比べない）。ボタンは権限が無ければ出さず、ルートでも同じ権限で守る。</li>
+      <li><strong>ロール編集画面</strong>（<code>PermissionCode::resourceGroups()</code>）：「在庫引当」（引当・引当解除／一括引当）・「出荷」（参照／出荷指示／出荷確定）・「返品」（参照／登録・取り消し）の3つのグループを足す。在庫引当は参照の権限を持たず、出荷は編集の権限が2つに分かれるため、<strong>グループに「参照」以外のチェックを複数置ける形</strong>に広げた：
+        <ul>
+          <li>グループの「参照」を空にできる（在庫引当）。「参照」「編集」とは別に、名前付きのチェック（<code>operations</code>：キー → 表示名・権限コード）を複数置ける。</li>
+          <li>チェックの送信名は <code>permissions[グループ][キー]</code>。在庫引当＝<code>execute</code>「引当・引当解除」・<code>batch</code>「一括引当」、出荷＝<code>view</code>「参照」・<code>instruct</code>「出荷指示（登録・修正・取り消し・一括作成）」・<code>confirm</code>「出荷確定（確定・まとめて確定・取り消し）」、返品＝<code>view</code>「参照」・<code>manage</code>「登録・取り消し」。</li>
+          <li>ロールの編集画面・詳細画面・保存は、グループのチェックを「参照 → 編集 → 全社管理 → 名前付きのチェック」の1つの並びとして扱う（権限コードの無いチェックは並びに入れない）。<strong>既存のグループの表示と送信名は変えない</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>サイドメニュー</strong>（<code>app/Support/SideMenu.php</code>）に<strong>「出荷」グループ</strong>を足す：出荷一覧（<code>shipment.view</code>）・出荷指示の一括作成（<code>shipment.instruct</code>）・返品一覧（<code>return.view</code>）・一括引当（<code>allocation.batch</code>）。並びは販売（見積・受注）のあと、在庫管理の前。</li>
+    </ul>
+  </section>
+
+  <section id="doc-updates">
+    <h2>S15. DB設計書・仕様書・開発データの更新</h2>
+    <h3>テーブルと列</h3>
+    <table>
+      <thead><tr><th>テーブル</th><th>変更</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">orders</td><td>＋<code>warehouse_id</code>（既定の出荷倉庫、空可、FK）・＋<code>allocation_status</code>（TINYINT、既定1）・＋<code>shipment_status</code>（TINYINT、既定1）。<code>status</code> の値の説明を「1:作成中 / 2:受注確定 / 5:完了 / 6:キャンセル（3・4 欠番）」に直す。索引 (company_id, allocation_status)・(company_id, shipment_status)</td></tr>
+        <tr><td class="col-main">order_details</td><td>＋<code>warehouse_id</code>（出荷倉庫、空可、FK）・＋<code>allocated_quantity</code>（DECIMAL(15,2)、既定0）・＋<code>closed_quantity</code>（DECIMAL(15,2)、既定0）</td></tr>
+        <tr><td class="col-main">order_detail_closings（新）</td><td>id・order_detail_id（FK）・quantity・reason（VARCHAR(200)、必須）・closed_by（users FK）・closed_at</td></tr>
+        <tr><td class="col-main">customers / h_customers</td><td>＋<code>default_warehouse_id</code>（空可。customers は FK・<code>nullOnDelete</code>、h_customers は FK を持たない列。得意先の変更の履歴を見る画面は今は無い）</td></tr>
+        <tr><td class="col-main">inventory_allocations</td><td>S5 の形に直す（<code>allocated_quantity</code>→<code>quantity</code>・＋<code>instructed_quantity</code>・<code>status</code> を持たない・UNIQUE(order_detail_id, inventory_id)）。業務ルールの「一部のみ引当済とする状態を避ける」を「足りる分だけ引き当てる」に書き換える</td></tr>
+        <tr><td class="col-main">shipments</td><td>＋<code>planned_shipment_date</code>（DATE、必須）・<code>shipment_date</code> を空可に（確定で入れる）・＋<code>note</code>（備考）・＋<code>created_by</code>（指示した人）・＋<code>confirmed_by</code>・＋<code>confirmed_at</code>・＋<code>deleted_by</code>（取り消した人）。<code>shipment_no</code> は UNIQUE(company_id, shipment_no)</td></tr>
+        <tr><td class="col-main">shipment_details</td><td>＋<code>inventory_id</code>（FK。倉庫×商品×ロット）・＋<code>instructed_quantity</code>（指示数）・<code>quantity</code> を「確定数（確定前は空）」に。＋<code>line_no</code>。UNIQUE(shipment_id, order_detail_id, inventory_id)・UNIQUE(shipment_id, line_no)（行番号は出荷指示の修正・確定の取り消しのあとに1から振り直す）</td></tr>
+        <tr><td class="col-main">returns（新）</td><td>id・company_id・return_no（UNIQUE(company_id, return_no)）・shipment_id（FK）・return_date・reason（TINYINT）・note・status（1:登録済 / 2:取消済）・created_by・cancelled_by・cancelled_at・version・timestamps</td></tr>
+        <tr><td class="col-main">return_details（新）</td><td>id・return_id・line_no・shipment_detail_id（FK）・condition（1:良品 / 2:不良品）・warehouse_id（入れた倉庫）・quantity・timestamps</td></tr>
+        <tr><td class="col-main">batch_execution_logs</td><td>＋<code>company_id</code>・＋<code>executed_by</code>（users）・＋<code>conditions</code>（JSON、空可）・＋<code>result_summary</code>（JSON、空可）・＋<code>error_message</code>（TEXT、空可）。<code>batch_name</code> の値は <code>allocation</code>（表示は「在庫引当」）、<code>status</code> は 1:実行中 / 2:正常終了 / 3:異常終了。多重起動の判定は「同じ会社・同じバッチ名で、開始から60分以内の実行中」。マイグレーション・モデルは 004b で初めて作る</td></tr>
+        <tr><td class="col-main">inventory_transactions</td><td>＋<code>created_by</code>（users、空可。S6）</td></tr>
+      </tbody>
+    </table>
+    <h3>仕様書・設計書</h3>
+    <ul class="rules">
+      <li><strong>003</strong>：design.html S4（遷移表・状態）・design_order.html（受注一覧・入力・詳細）・learning_guide.html・coverage_check.md・dusk_testcase（A-11・A-15・A-20 など旧ステータスに触れるケース）に「004b で作り直した」注記を入れる（仕様書同期フェーズ）。</li>
+      <li><strong>004a</strong>：design.html S2・S3（入口と出荷確定の2行・<code>created_by</code>）・design_inventory.html（在庫一覧の「マイナス」・在庫詳細の「引当中の受注」・ロット詳細の「出荷先」）に注記。</li>
+      <li><strong>000</strong>：design.html の受注の遷移の例。<strong>DB設計書</strong>：上の表の各ページ。returns・return_details・order_detail_closings はページを新しく作り、index.html に足す。</li>
+      <li><strong>ロードマップ</strong>：004b の成果物に返品・一括作成・まとめて確定を書き足す。</li>
+    </ul>
+    <h3>開発データ</h3>
+    <ul class="rules">
+      <li><strong>シーダー（新しく入れる場合）</strong>：得意先に既定の出荷倉庫（本社倉庫 WH0001。一部の得意先は WH0002）を入れる。受注の見本データの区分1の行に出荷倉庫を入れる。引当・出荷・返品の見本は<strong>サービスを通して</strong>作る（引当済の受注・一部出荷の受注・完了の受注・返品のある出荷を1件ずつ程度。名前は自然なもの。メモリ learning-sample-data）。</li>
+      <li><strong>今の開発DB</strong>：入れ直さずに直す。1回だけのスクリプト（スクラッチパッド）で、得意先の既定の出荷倉庫と、作成中・受注確定の受注のヘッダ・区分1の行の出荷倉庫を入れる。前後の件数を実装の報告に書く。引当残数は今すべて0なので、直す必要は無い（004a で確かめ済み）。</li>
+      <li>検証用のパターン（CheckPattern）とは分ける。</li>
+      <li><strong>実施の結果</strong>（実装のフェーズで実施。2026-11-25 の仕様書同期で記録）：シーダーに、引当済・一部出荷・完了の受注の見本と、返品2件（良品1件：理由「数量違い」・大阪倉庫へ／不良品1件：理由「破損・不良」・本社の不良品の倉庫へ）が入る。今の開発DBは、得意先の既定の出荷倉庫 8/8 件、作成中・受注確定の受注ヘッダ 23/23 件、その区分1の行 39/39 行に出荷倉庫を入れた。</li>
+    </ul>
+  </section>
+
+  <section id="cross-cutting">
+    <h2>横断注意</h2>
+    <ul class="rules">
+      <li><strong>数の列を直接更新しない</strong>：在庫の数は S6 のサービス、受注明細の引当数・出荷済数・打切数と引当の行は 004b の引当・出荷のサービスだけが更新する。コントローラー・FormRequest・Blade で計算して保存しない。</li>
+      <li><strong>区分1の判定は <code>detail_type = 1</code> の1条件</strong>（単価のマイナス・商品の有無で見分けない。003 D13）。</li>
+      <li><strong>状態の値は enum で持つ</strong>（受注のステータス・引当状況・出荷状況・出荷の状態・返品の状態・返品の理由・良品と不良品）。Blade・JS・SQL に数字を書かない。</li>
+      <li><strong>小数</strong>：量り売りの商品は小数2桁まで（004a と同じ）。数の比較・計算は <code>bcadd</code> 等の文字列の計算で行い、浮動小数で比べない。</li>
+      <li><strong>会社の範囲</strong>：新しいテーブルのうち会社を持つもの（returns・batch_execution_logs）は <code>BelongsToCompany</code>。持たないもの（明細・引当の行・打ち切りの記録）は親を経由して自社を確かめる。ルートのモデル結合で他社の伝票を開けない（404）。</li>
+      <li><strong>003 の受注のテスト</strong>：受注のテストは Dusk だけ（7件）。004b で受注を作り直すため、003 の受注のテストケースのうち状態・ボタンに関わるもの（A-11・A-15・A-20 ほか）を Dusk にするかをテストケースの作成で決める（レビュータブ）。Dusk の後始末（<code>QuotationOrderVerificationData</code>）に引当・出荷・返品のテーブルを足す（実施済み：返品・出荷・引当の行・打ち切りの記録を足し、検証用の受注を入れるときに出荷倉庫を渡せるようにした）。</li>
+      <li><strong>Dusk の検証データ</strong>：受注確定に出荷倉庫が必須になったため、検証用の倉庫 ZZW301 を作り、検証用の得意先 ZZC301 の既定の出荷倉庫にした。マスタの Dusk テスト A-1 で確かめるロールの権限の件数は、経理担当 3 → 5・倉庫担当 5 → 11 に変わる（S14）。</li>
+    </ul>
+  </section>
+
+  <section id="handover">
+    <h2>実装計画への引き継ぎメモ</h2>
+    <ul class="rules">
+      <li><strong>フェーズの分け方の案</strong>：①DBと権限・受注の状態の作り直し（OrderStatus・引当状況・出荷状況・出荷倉庫・得意先）→ ②在庫を動かすサービスの入口と引当・引当解除（受注詳細）→ ③出荷指示・出荷確定・取り消し（1件）→ ④まとめて行う処理（一括引当・一括作成・まとめて確定）→ ⑤打ち切り・作成中へ戻す・キャンセルの引当の解除 → ⑥返品 → ⑦在庫の画面の追加（マイナス・引当中の受注・出荷先）・開発データ → ⑧仕様書同期（レビュータブ）。</li>
+      <li><strong>後続への申し送り</strong>（2026-11-23 作成済み。<code>docs/spec/handover/</code>）：
+        <ul>
+          <li>005：<code>004b_S7_shipment_date_and_invoiced_guard.md</code>（売上計上日は出荷日・請求済みの出荷は確定を取り消せない判定）・<code>004b_S9_return_credit.md</code>（返品の赤伝）・<code>004b_S10_batch_logs_and_scheduler.md</code>（実行履歴の形・定時実行とキュー）。</li>
+          <li>006：<code>004b_S7_picking_list_and_delivery_note.md</code>（出荷指示書はロット・期限を印字、納品書は確定数から）。</li>
+          <li>返品の理由別・打ち切りの集計は必須ではないため申し送らない（010 で要るときに返品・打ち切りのテーブルを読めばよい）。</li>
+        </ul>
+      </li>
+      <li><strong>Feature テスト</strong>：引当の順番（納期・ロットの期限）・一部引当・出荷確定の2行の履歴・取り消しの足し上げ・同時の引当（2つの受注が同じ在庫を取り合う）を Feature テストで確かめる（004a の Feature テストと同じ形）。</li>
+    </ul>
+  </section>
+
+  <section id="decisions">
+    <h2>付録：決定の記録</h2>
+    <p style="color:var(--text-dim); font-size:13.5px;">選択肢の比較の詳細は <code>decisions_draft.md</code>。ここには結論・理由・却下した案を残す。</p>
+
+    <h3 id="d1">D1. 引当の方法・順番・一括引当の条件</h3>
+    <ul class="rules">
+      <li>結論：受注詳細のボタン＋一括引当（画面のボタンで手動・納期と倉庫で絞れる）。順番は納期 → 受注日 → 受注番号、納期が空は最後（受注の納期は必須のため、空の受注は実際には無い。念のための並び順）。</li>
+      <li>理由：学習資料（バッチ処理 Pattern 03）は受注時の引当と未引当の受注をまとめて引き当てるバッチの両方を挙げる。納期の順は納期遅れを減らす一般的な作り。条件で絞るのは、遠い先の納期の受注が近い納期の在庫を取らないようにするため。</li>
+      <li>却下した案：一括引当だけ／受注確定で自動引当だけ／絞り込みなし（常に全件）。定時の自動実行は 005。</li>
+    </ul>
+    <h3 id="d2">D2. 足りる分だけ引き当てる</h3>
+    <ul class="rules">
+      <li>結論：足りる分だけ引き当て、残りは未引当で残す。受注明細に引当数を持つ。</li>
+      <li>理由：一般的な作り（ユーザーの指摘で選び直した。2026-11-15）。DB設計書の「一部のみ引当済とする状態を避ける」は書き換える。</li>
+      <li>却下した案：全部か無しか（足りなければ1つも引き当てない）。</li>
+    </ul>
+    <h3 id="d3">D3. 受注の状態を3つに分ける</h3>
+    <ul class="rules">
+      <li>結論：ステータス／引当状況／出荷状況。完了は全部出荷したとき（出荷済数＋打切数＝受注数）。完了の受注は内容を変えられない。</li>
+      <li>理由：「一部引当のまま一部出荷」と「全部引当のうえ一部出荷」を区別できる。請求は締めで出荷をまとめるため、受注の完了を請求まで待たない。</li>
+      <li>却下した案：003 の1本のステータス（引当済・一部出荷・出荷完了）のまま。</li>
+    </ul>
+    <h3 id="d4">D4. 出荷倉庫</h3>
+    <ul class="rules">
+      <li>結論：受注明細ごとに出荷倉庫。ヘッダと得意先に既定の出荷倉庫。受注確定までに必須。</li>
+      <li>理由：届け先の地域で倉庫が決まり、商品によって倉庫が分かれることもある一般的な作り。</li>
+      <li>却下した案：受注ヘッダに1つだけ。</li>
+    </ul>
+    <h3 id="d5">D5. ロットの引当の順番</h3>
+    <ul class="rules">
+      <li>結論：賞味期限の近い順（期限が空は最初の入庫日の古い順）に自動で取り、ロットをまたいでよい。</li>
+      <li>理由：一般的な作り（FEFO・FIFO）。期限の近い品が残らない。</li>
+      <li>却下した案：入庫日の古い順だけ／担当者がロットを選ぶ（2026-11-23）。</li>
+    </ul>
+    <h3 id="d6">D6. 出荷の2段階</h3>
+    <ul class="rules">
+      <li>結論：出荷指示 → 出荷確定。1出荷＝1受注×1倉庫。指示より少なく確定したら残りは引当のまま受注に戻る。</li>
+      <li>理由：DB設計書・学習資料どおりの一般的な作り。指示と実績を分けて持つと、欠品・数の違いを追える。</li>
+      <li>却下した案：1段階（登録で在庫が減る）／同梱（WMS の作り）。</li>
+    </ul>
+    <h3 id="d7">D7. 1件ずつ＋まとめて</h3>
+    <ul class="rules">
+      <li>結論：出荷指示は受注詳細から1件＋一括作成。出荷確定は出荷詳細から1件＋一覧からまとめて（指示どおりの数）。</li>
+      <li>理由：中〜大規模の一般的な作り（毎日の仕事はまとめて作る・まとめて確定する方が中心。数が違うものだけ1件ずつ直す）。</li>
+      <li>却下した案：1件ずつだけ／一括作成だけ（2026-11-23）。</li>
+    </ul>
+    <h3 id="d8">D8. 出荷のロットと期限切れ</h3>
+    <ul class="rules">
+      <li>結論：出荷は引当のロットのまま。引当後に期限が切れたら、出荷指示・出荷確定で止める。自動で付け替えない。</li>
+      <li>理由：出荷指示書に引当のロットを載せ、そのロットを出すのが一般的な販売管理の作り。期限切れの品は出荷しない。担当者が気づかないうちに引当を動かさない。</li>
+      <li>却下した案：確定のときにロットを差し替えられる／警告だけで出荷できる／一括引当で自動で付け替える（2026-11-23）。</li>
+    </ul>
+    <h3 id="d9">D9. 戻し方</h3>
+    <ul class="rules">
+      <li>結論：S8 の表のとおり。作成中へ戻す・キャンセルは出荷が始まる前だけ（引当は自動で外す）。出荷が始まったら打ち切り。</li>
+      <li>理由：一般的な作りは「確定のまま直す」形だが、003 D12（直すときは作成中へ戻す）を保つため、ユーザーが選んだ（2026-11-15）。</li>
+      <li>却下した案：確定のまま数を直せる／引当の保留（解除した受注を一括引当が再び引き当てない）。</li>
+    </ul>
+    <h3 id="d10">D10. 返品</h3>
+    <ul class="rules">
+      <li>結論：004b で作る。1段階・出荷に対して登録・良品／不良品で入れる倉庫を分ける・元の受注は変えない・理由の区分。</li>
+      <li>理由：返品は一般的な販売管理にほぼ必ずあり、出荷・在庫に強くつながる。不良品も在庫として数を持ち、引当から外す（中〜大規模の作り）。「出荷した」「戻ってきた」の両方の事実が残る。</li>
+      <li>却下した案：2段階（返品の予定 → 入庫）／受注の出荷済数を減らす。</li>
+    </ul>
+    <h3 id="d11">D11. 権限を操作ごとに分ける</h3>
+    <ul class="rules">
+      <li>結論：S14 の7つの権限。打ち切りは <code>order.update</code>。</li>
+      <li>理由：営業（引当・出荷指示・打ち切り）と倉庫（出荷確定・返品）で仕事が分かれる一般的な作り。004a の <code>inventory.update</code> のようにまとめると、営業が出荷確定できる・倉庫が受注を打ち切れる形になる（2026-11-23）。</li>
+      <li>却下した案：3つにまとめる（引当・出荷・返品）／既存の <code>order.update</code>・<code>inventory.update</code> に寄せる。</li>
+    </ul>
+    <h3 id="d12">D12. 出荷確定の履歴は2行</h3>
+    <ul class="rules">
+      <li>結論：区分2 出庫（実在庫 −）＋区分4 引当解除（引当残数 −）。関連元はどちらも出荷。サービスに専用の入口 <code>ship</code> を作る。</li>
+      <li>理由：004a D13 の足し上げを崩さない。1回の呼び出しで2行を書くのは、引当解除と出庫を別の呼び出しに分けると途中の状態で有効在庫の確認が働く（または確認を外す必要が出る）ため。</li>
+      <li>却下した案：両方の列を動かす新しい区分を作る（足し上げが崩れる）。</li>
+    </ul>
+    <h3 id="d13">D13. 棚卸で引当を下回った在庫</h3>
+    <ul class="rules">
+      <li>結論：担当者が外す受注を選ぶ。在庫一覧に「有効在庫：マイナス」、在庫詳細に「引当中の受注」。</li>
+      <li>理由：中〜大規模の一般的な作り。どの得意先を優先するかは営業の判断（2026-11-23）。</li>
+      <li>却下した案：納期の遅い受注から自動で外す／両方。</li>
+    </ul>
+    <h3 id="d14">D14. ステータスの番号を振り直さない</h3>
+    <ul class="rules">
+      <li>結論：1 作成中・2 受注確定・5 完了・6 キャンセル。3・4 は欠番。</li>
+      <li>理由：保存済みの値（受注・ステータスの履歴・テスト・検証用のデータ）は 1・2・6 だけで、番号を変えなければ移行が要らない。コードの値の意味を後から変えないのは保守の一般的な決まり。5 は「出荷完了」とほぼ同じ意味の「完了」として使い続ける。</li>
+      <li>却下した案：1〜4 に詰める（キャンセルを6→4。既存の行と履歴の移行・テストの書き換えが要る）。</li>
+    </ul>
+    <h3 id="d15">D15. 引当の行は今押さえている数</h3>
+    <ul class="rules">
+      <li>結論：「受注明細×在庫の行」ごとに数と指示数を持ち、0になったら消す。経過は在庫の履歴。</li>
+      <li>理由：分割出荷・一部解除で1回の引当の行の数が分かれるため、引当1回ごとの行＋状態では「この行のうち何個が出荷済か」を持てない。</li>
+      <li>却下した案：DB設計書の形（引当1回ごとの行・状態 引当中／引当解除／出荷済消込）。</li>
+    </ul>
+    <h3 id="d16">D16. 予定と実績を分けて持つ</h3>
+    <ul class="rules">
+      <li>結論：出荷予定日と出荷日、指示数と確定数を別の列にする。</li>
+      <li>理由：確定で予定を上書きすると、予定どおりに出たかを追えない。005 の売上計上日は実績の出荷日を使う。</li>
+      <li>却下した案：出荷日1つを指示で入れ、確定で上書きする。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p>&gt;_ 販売管理アプリ 004b 出荷・在庫引当 仕様書（総覧） ／ 作成日: 2026-11-23 ／ 仕様書同期: 2026-11-25</p>
+</footer>
+
+</body>
+</html>

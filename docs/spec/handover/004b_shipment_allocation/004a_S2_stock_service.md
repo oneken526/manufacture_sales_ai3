@@ -2,7 +2,7 @@
 
 - 出元: 004a 在庫管理 / design.html S2・S3（002 S5 の申し送りのうち 004b の担当分）
 - 受け取り: 004b 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S6）
 - 詳細: [004a design.html S2 在庫を動かす共通のサービス](../../004a_inventory_management/design.html#stock-service) ／ [S3 在庫の履歴](../../004a_inventory_management/design.html#transactions) ／ [S8 棚卸中の停止](../../004a_inventory_management/design.html#stocktake-freeze)
 
 ## 背景

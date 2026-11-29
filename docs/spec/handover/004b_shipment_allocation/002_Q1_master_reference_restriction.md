@@ -2,7 +2,7 @@
 
 - 出元: 002 マスタ管理 / issues_active Q1
 - 受け取り: 004b 出荷・在庫引当（004 を 004a・004b に分けたため、2026-11-16 に担当分へ分解した。004a 分は `../004a_inventory_management/002_Q1_master_reference_restriction.md`）
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S12）
 - 詳細: [002 issues_active Q1](../../002_master_data/changes/001_20260913/001_3_issues_002_master_data_active.md)
 
 ## 背景

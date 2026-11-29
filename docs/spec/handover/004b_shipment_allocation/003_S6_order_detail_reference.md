@@ -2,7 +2,7 @@
 
 - 出元: 003 見積・受注管理 / design.html S1・S6
 - 受け取り: 004 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S8）
 - 詳細: [003 design.html S6（排他制御・明細の更新）](../../003_quotation_order/design.html#locking) ／ [受注の画面仕様](../../003_quotation_order/design_order.html#order-form)
 
 ## 003で実施すること（前提の共有）

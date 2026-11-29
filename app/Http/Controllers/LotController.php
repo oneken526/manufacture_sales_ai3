@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\LotExpiryStatus;
 use App\Enums\PermissionCode;
+use App\Enums\ShipmentStatus;
 use App\Http\Controllers\Concerns\ReadsSearchConditions;
 use App\Http\Requests\Lot\UpdateLotRequest;
 use App\Models\InventoryTransaction;
 use App\Models\Lot;
 use App\Models\Product;
+use App\Models\ShipmentDetail;
 use App\Services\Inventory\InTransitStock;
 use App\Support\InventoryReferenceLinks;
 use App\Support\ListPage;
@@ -114,8 +116,19 @@ class LotController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
+        // 出荷先（このロットの在庫の行を指す出荷明細のうち、出荷済の出荷のもの。出荷日の新しい順。004b design_order.html「ロット詳細」）。
+        // 出荷明細は company_id を持たないため、このロットの在庫の行（自社のもの）の ID で絞る。
+        $shipmentDetails = ShipmentDetail::query()
+            ->whereIn('inventory_id', $inventories->pluck('id')->all())
+            ->whereHas('shipment', fn ($shipment) => $shipment->where('status', ShipmentStatus::Shipped->value))
+            ->with(['shipment.order.customer', 'shipment.deliveryAddress', 'orderDetail', 'returnDetails.returnSlip'])
+            ->get()
+            ->sortByDesc(fn (ShipmentDetail $detail) => [$detail->shipment?->shipment_date?->format('Y-m-d'), $detail->shipment_id])
+            ->values();
+
         return view('lots.show', [
             'lot' => $lot,
+            'shipmentDetails' => $shipmentDetails,
             'inventories' => $inventories,
             'inTransit' => InTransitStock::quantitiesFor($inventories),
             'transactions' => $transactions,

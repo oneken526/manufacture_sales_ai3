@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004b 受注・マスタ・在庫の画面の変更 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004b shipment_allocation ／ 受注・マスタ・在庫</p>
+  <h1>受注・マスタ・在庫の画面の変更 画面仕様</h1>
+  <p class="desc">
+    003 の受注の画面（<a target="_blank" href="../003_quotation_order/design_order.html">003 design_order.html</a>）・002 の得意先マスタ・004a の在庫の画面に、004b で足す・変える項目と操作を定める。
+    <strong>ここに書いていない項目と操作は、元の仕様のまま</strong>。在庫引当・引当解除・打ち切りは受注詳細の中の操作として、ここで定める。
+    画面をまたぐ規則は<a target="_blank" href="design.html">総覧（design.html）</a>に置き、ここでは参照する。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#order-index">受注一覧</a> — 引当状況・出荷状況の検索と列</li>
+      <li><a href="#order-form">受注の入力</a> — 出荷倉庫（ヘッダ・行）</li>
+      <li><a href="#order-show">受注詳細</a> — 状況の表示・段階ごとの数・引当の内訳・在庫引当・引当解除・出荷指示へ・出荷と返品の一覧</li>
+      <li><a href="#order-closing">打ち切り</a> — 受注残を行ごとに打ち切る</li>
+      <li><a href="#order-status-ops">作成中へ戻す・キャンセル（003 の操作の変更）</a></li>
+      <li><a href="#customer-master">得意先マスタ</a> — 既定の出荷倉庫</li>
+      <li><a href="#inventory-screens">在庫一覧・在庫詳細・ロット詳細</a> — 有効在庫マイナス・引当中の受注・出荷先</li>
+    </ul>
+  </section>
+
+  <section id="order-index">
+    <h2>受注一覧（変更）</h2>
+    <h3>検索条件（足す・変える）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ステータス（変更）</td><td><code>status[]</code></td><td><code>orders.status</code></td><td>チェックボックス（作成中・受注確定・完了・キャンセル）</td><td><strong>作成中・受注確定・完了</strong>（キャンセルを除く）</td><td>003 のまま。<strong>今の enum に無い値（3・4、旧セッションの保存値）は無視する</strong>。<strong>送られた値がすべて無い値なら、既定（作成中・受注確定・完了）に戻す</strong>（絞り込みなしにしてキャンセルまで出さない）</td></tr>
+        <tr><td class="col-main">引当状況（新）</td><td><code>allocation_status[]</code></td><td><code>orders.allocation_status</code></td><td>チェックボックス（未引当・一部引当・引当済）</td><td>空（絞り込まない）</td><td>選んだ値のどれかに一致（今の値に無いものは無視する）</td></tr>
+        <tr><td class="col-main">出荷状況（新）</td><td><code>shipment_status[]</code></td><td><code>orders.shipment_status</code></td><td>チェックボックス（未出荷・一部出荷・出荷済）</td><td>空</td><td>選んだ値のどれかに一致</td></tr>
+        <tr><td class="col-main">出荷倉庫（新）</td><td><code>warehouse_id</code></td><td><code>order_details.warehouse_id</code></td><td>選択（無効・不良品を除かない全倉庫）</td><td>未選択</td><td>その倉庫を出荷倉庫に持つ区分1の行が1行以上ある受注</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列（足す）</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ステータス</td><td><code>status</code></td><td>003 のバッジ。完了は teal</td></tr>
+        <tr><td class="col-main">引当（新）</td><td><code>allocation_status</code></td><td>受注確定のときだけバッジ（未引当＝muted・一部引当＝amber・引当済＝blue）。作成中・完了・キャンセルは「—」</td></tr>
+        <tr><td class="col-main">出荷（新）</td><td><code>shipment_status</code></td><td>受注確定・完了のときバッジ（未出荷＝muted・一部出荷＝amber・出荷済＝teal）。作成中・キャンセルは「—」</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>バッジの部品：<code>order-status-badge</code> を新しい case に合わせて直し、引当状況・出荷状況のバッジ <code>order-progress-badge</code>（引当状況・出荷状況のどちらを出すかを渡す）を1つ足す（受注一覧・受注詳細で共用）。色は <code>.claude/design-standards.md</code> のバッジの色から選び、無い用途は先に一覧へ書き足す。</li>
+    </ul>
+  </section>
+
+  <section id="order-form">
+    <h2>受注の入力（変更）</h2>
+    <h3>ヘッダ（足す）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>保存先</th><th>入力</th><th>検証（保存のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷倉庫（既定）</td><td><code>warehouse_id</code></td><td><code>orders.warehouse_id</code></td><td>選択（有効な通常の倉庫。保存済みの倉庫が無効ならそれも残す）。得意先を選ぶと得意先の既定の出荷倉庫が入る</td><td>空可。入れたら自社・通常の倉庫であること（無効は、保存済みの値と同じときだけ可）</td></tr>
+      </tbody>
+    </table>
+    <h3>明細（足す）</h3>
+    <table>
+      <thead><tr><th>列</th><th>送信名</th><th>保存先</th><th>入力</th><th>検証</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷倉庫</td><td><code>details[n][warehouse_id]</code></td><td><code>order_details.warehouse_id</code></td><td>区分1の行だけ選択（ヘッダと同じ選択肢）。区分2・3 の行は欄を出さない</td><td>空可（作成中）。区分2・3 は保存のときに空にする。入れたらヘッダと同じ条件</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>初期値の入り方</strong>（総覧 S3）：行を足したとき・ヘッダの出荷倉庫を変えたとき、<strong>出荷倉庫が空の区分1の行</strong>にヘッダの値を入れる（入っている行は変えない）。区分を1以外から1へ変えた行も空なら入れる。</li>
+      <li>明細の部品（<code>document-detail-rows</code>・<code>documentForm</code>）は見積と共用のため、<strong>出荷倉庫の列は受注のときだけ出す設定</strong>を足す（見積の画面は変えない）。列の幅は 003 の明細の表に収める（品名の欄を詰める）。保存も、<strong>受注のときだけ行の出荷倉庫を書く</strong>（区分2・3 の行は空にする。見積の保存は変えない。総覧 S3）。</li>
+      <li><strong>得意先を選んだときに入れる既定の出荷倉庫</strong>：画面を開くときに、全得意先分の「得意先 → 既定の出荷倉庫」を渡す（得意先を変えたら入れ直すため）。既定の倉庫が今は使えない（無効・不良品・削除した）なら空を渡す。使える倉庫かどうかは、使える倉庫のIDを1回読んで判定する（得意先ごとに問い合わせない）。</li>
+      <li>出荷倉庫の選択肢と保存のときの検証は同じ範囲：有効な通常の倉庫と、編集する受注がすでに持っている倉庫（ヘッダ・明細。無効にしたあとでも残す）。</li>
+      <li>見積→受注の変換（<code>QuotationConverter</code>）：ヘッダと区分1の行に得意先の既定の出荷倉庫を入れる（空なら空。既定の倉庫が今は使えないなら空）。変換の画面の項目は変えない（変換のあとに受注を編集して直す）。</li>
+      <li>受注確定のときの検証（総覧 S3）：区分1の全行に出荷倉庫が無ければ確定を拒否する。文は「出荷倉庫が入っていない行があります（行 2・行 5）。受注を編集して出荷倉庫を選んでください。」</li>
+    </ul>
+  </section>
+
+  <section id="order-show">
+    <h2>受注詳細（変更）</h2>
+    <h3>表示項目（足す・変える）</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>003 の項目に、<strong>出荷倉庫（既定）</strong>と<strong>引当状況・出荷状況のバッジ</strong>（受注一覧と同じ出し方）を足す</td></tr>
+        <tr><td class="col-main">明細（変更）</td><td>
+          区分1の行に列を足す：<strong>出荷倉庫・受注数・引当数・指示中・出荷済数・打切数・未引当</strong>（未引当＝受注残 − 引当数。0より大きければ amber の文字）。請求済数は 003 のまま。区分2・3 の行は数の列を「—」。<br>
+          003 の説明文「004 の出荷で値が入る」を消す。
+        </td></tr>
+        <tr><td class="col-main">引当の内訳（新）</td><td>
+          区分1の行ごとに、引当の行（<code>inventory_allocations</code>）を並べる：行番号・商品・倉庫・ロット番号（ロット詳細へのリンク）・賞味期限（<strong>期限切れなら赤のバッジ「期限切れ」</strong>、期限間近なら amber）・引当数・指示中・在庫詳細へのリンク。引当が無ければカードを出さない。
+        </td></tr>
+        <tr><td class="col-main">出荷（新）</td><td>この受注の出荷を新しい順に：出荷番号（出荷詳細へのリンク）・状態・倉庫・出荷予定日・出荷日・明細の件数。取り消した出荷指示（論理削除）は出さない</td></tr>
+        <tr><td class="col-main">返品（新）</td><td>この受注の出荷に対する返品：返品番号（返品詳細へのリンク）・返品日・元の出荷番号・状態・理由。無ければカードを出さない</td></tr>
+        <tr><td class="col-main">打ち切りの履歴（新）</td><td>打ち切った日時・行番号・商品・数・理由・打ち切った人。無ければカードを出さない</td></tr>
+        <tr><td class="col-main">ステータス履歴</td><td>003 のまま（完了・受注確定への自動の遷移も並ぶ）</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理（足す・変える）</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">在庫引当（青）</td>
+          <td>受注確定・区分1の行に未引当数がある・<code>allocation.execute</code></td>
+          <td><code>POST /orders/{order}/allocation</code> → <code>orders.allocation.store</code>（<code>version</code> を送る）。確認「この受注の未引当の分を、出荷倉庫の在庫から引き当てます。よろしいですか？」のあと、<strong>1つのトランザクションで</strong>：受注をロックして <code>version</code> と状態を確かめる → 区分1の行を<strong>出荷倉庫 → 商品 → 行番号の順</strong>に（総覧 S4）、行の出荷倉庫×商品の引き当てられる在庫をロックして読み（総覧 S6）、ロットの期限の近い順に有効在庫から取り、<code>allocate</code> で在庫の引当残数を足し、引当の行を足し・作り、受注明細の引当数を足す → 引当状況を決め直し、受注の <code>version</code> を＋1（<strong>1つも引き当てられなければ何も変えず、<code>version</code> も進めない</strong>）。受注確定でない・未引当の行が無いときは何も変えずに理由を返す（「「{状態}」の受注は引き当てられません。」「引き当てる分がありません（未引当の行がありません）。」）</td>
+          <td>受注詳細。総覧 S4 の結果の知らせ（全部は通常の知らせ。一部・引き当てられないは注意の色）</td>
+        </tr>
+        <tr>
+          <td class="col-main">引当解除（グレー塗り。ヘッダ）</td>
+          <td>受注確定・指示していない引当がある・<code>allocation.execute</code></td>
+          <td><code>POST /orders/{order}/allocation-release</code> → <code>orders.allocation.release</code>（<code>version</code> を送る。受注まとめては <code>order_detail_id</code> を送らない）。確認「この受注の引当（出荷指示を出していない分 n 行・合計 m）を外して在庫に戻します。よろしいですか？」のあと、1つのトランザクションで：受注をロックして <code>version</code>・状態（受注確定）を確かめる → 区分1の行を<strong>出荷倉庫 → 商品 → 行番号の順</strong>に、各引当の行の指示していない分を <code>release</code> で外し（行ごとに呼ぶ。行の中は在庫の行のIDの順）、引当の行を減らし・消し、受注明細の引当数を減らす → 引当状況を決め直す（受注の <code>version</code> を＋1）。外せる引当が無ければ「外せる引当がありません。」（出荷指示中の分だけが残っていれば「外せる引当がありません。出荷指示を出している分は、出荷指示を取り消してから外してください。」）</td>
+          <td>受注詳細。「引当を外しました（n 行）。」。出荷指示中の分が残れば「出荷指示を出している分（n）は外していません。」を添える</td>
+        </tr>
+        <tr>
+          <td class="col-main">行の「解除」（グレー塗り。引当の内訳の行ごと）</td>
+          <td>その受注明細に指示していない引当がある・<code>allocation.execute</code></td>
+          <td>確認「行 n（{商品}）の引当を外します。よろしいですか？」。ヘッダの引当解除と同じルートに <code>order_detail_id</code> を足して送る。その受注明細の、指示していない引当をすべて外す（ロットの行すべて）。処理はヘッダの引当解除と同じ（この受注の明細でなければ「指定した明細はこの受注のものではありません。」）</td>
+          <td>受注詳細</td>
+        </tr>
+        <tr>
+          <td class="col-main">＋ 出荷指示（オレンジ）</td>
+          <td>受注確定・指示していない引当がある・<code>shipment.instruct</code></td>
+          <td>画面遷移のみ。倉庫が2つ以上あれば倉庫ごとにボタン（「＋ 出荷指示（本社倉庫）」）</td>
+          <td><a target="_blank" href="design_shipment.html#shipment-form">出荷指示の登録</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">打ち切り（グレー塗り）</td>
+          <td>受注確定・受注残のある区分1の行がある・<strong>出荷が始まっている</strong>・<code>order.update</code></td>
+          <td>画面遷移のみ（出荷が始まる前はキャンセルを使う）</td>
+          <td><a href="#order-closing">打ち切り</a></td>
+        </tr>
+        <tr>
+          <td class="col-main">受注確定（003）</td>
+          <td>003 のまま</td>
+          <td>003 の処理の前に、区分1の全行に出荷倉庫があるかを確かめる（総覧 S3）。<strong>状態の変更と同じトランザクションで受注の進み具合を決め直す</strong>（引当状況・出荷状況を総覧 S2 の決め方に合わせる。受注の <code>version</code> は状態の変更と決め直しで2進む）</td>
+          <td>003 のまま</td>
+        </tr>
+        <tr><td class="col-main">作成中へ戻す・キャンセル（003）</td><td colspan="3"><a href="#order-status-ops">下の節</a>で変える</td></tr>
+        <tr><td class="col-main">編集・削除（003）</td><td colspan="3">003 のまま（作成中だけ）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>ボタンの並び（左から）：003 の操作 → 在庫引当 → 引当解除 → ＋ 出荷指示 → 打ち切り。<strong>完了・キャンセルの受注は、004b の操作を出さない</strong>。</li>
+      <li>ボタンが出ない理由の案内（003 の案内文と同じ場所）：受注確定で未引当があるのに引当の権限が無い、などは出さない（権限の無い操作は案内しない）。<strong>「出荷指示を出している分があるため、作成中へ戻せません・キャンセルできません」</strong>は出す（下の節）。</li>
+      <li>競合（画面を開いたあとに別の人が引当・出荷した）：<code>CONFLICT_MESSAGE</code> で受注詳細へ戻る（総覧 S11）。在庫引当・引当解除の業務エラー（競合を含む）は、受注詳細に赤い文字で出し、「何も登録していません。」を添える。</li>
+    </ul>
+  </section>
+
+  <section id="order-closing">
+    <h2>打ち切り</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /orders/{order}/closing</code> → <code>orders.closing.create</code>／<code>POST /orders/{order}/closing</code> → <code>orders.closing.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/orders/closing.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>order.update</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>受注確定・出荷が始まっている・受注残のある区分1の行がある。外れたら受注詳細へ戻し、理由を赤で出す</td></tr>
+      </tbody>
+    </table>
+    <h3>入力項目</h3>
+    <table>
+      <thead><tr><th>列・項目</th><th>送信名</th><th>入力</th><th>検証（保存のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">行（表示）</td><td>—</td><td>受注残のある区分1の行だけ：行番号・商品・受注数・出荷済数・打切数・指示中・引当数・<strong>打ち切れる数</strong>（受注残 − 指示中）</td><td>—</td></tr>
+        <tr><td class="col-main">打ち切る数</td><td><code>lines[受注明細ID][quantity]</code></td><td>数値（空＝打ち切らない）。「残りすべて」ボタンで打ち切れる数を入れる</td><td>0より大きい数（小数2桁まで）。0・マイナスは「打ち切る数は0より大きい数で入力してください。」、「.5」のような形は「打ち切る数は0より大きい数（小数2桁まで）で入力してください。」、小数3桁は「打ち切る数は小数2桁までで入力してください。」（空は打ち切らない行。「0」は空ではなくエラー）。打ち切れる数以下（超えたら「打ち切れる数より多くは入力できません。」）。小数は商品の決まりどおり（量り売りは2桁、それ以外は整数。外れたら「量り売りでない商品は整数で入力してください。」）。1行も入っていなければ「打ち切る数を入れてください。」</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td>テキスト（200文字）</td><td>必須（ラベルに赤の「 *」）</td></tr>
+        <tr><td class="col-main">版</td><td><code>version</code></td><td>隠し項目</td><td>受注の <code>version</code> と一致</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">打ち切る（赤）</td>
+          <td>確認「入れた数を打ち切ります。打ち切った数は出荷しません（取り消せません）。引当がある場合は外して在庫に戻します。よろしいですか？」のあと、1つのトランザクションで：受注をロックして <code>version</code>・状態・打ち切れる数をロック後の値で確かめる → <strong>出荷済数が0のまま全行の受注残を打ち切る形なら拒否</strong>（総覧 S8。「まだ何も出荷していない受注は、打ち切りではなくキャンセルしてください。」） → 打ち切る行を<strong>出荷倉庫 → 商品 → 行番号の順</strong>に（引当解除と同じ順。総覧 S11）、行ごとに打切数を足し、<code>order_detail_closings</code> に1行 → 打ち切ったあとの受注残を引当数が超える分を、指示していない引当から外す（<code>release</code>。<strong>外す順は引当の順のちょうど逆</strong>：期限が空のロット → 期限の遠い順 → 同じ期限なら最初の入庫日の遅い順 → ロットIDの大きい順。期限の近いロットを残す） → 進み具合を決め直す（全行の受注残が0なら完了）</td>
+          <td>受注詳細。「n 行を打ち切りました。」。完了になれば「受注が完了しました。」を添える</td>
+        </tr>
+        <tr><td class="col-main">戻る（白）</td><td>画面遷移のみ</td><td>受注詳細</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>業務エラーの戻り先（総覧 S11）：<strong>競合は入力を戻さず受注詳細へ</strong>戻して赤で出す。それ以外（打ち切れる数の超過 など）は、入力を残したまま打ち切りの画面へ戻し、「何も登録していません。」を添える。ただし<strong>開ける条件から外れた</strong>とき（送るまでの間に別の操作で受注が完了した など）は、打ち切りの画面を開く処理がもう一度条件を確かめて受注詳細へ戻すため、利用者に見えるのは受注詳細の赤い文（開けない理由だけ。「何も登録していません。」は付かない）になる。</li>
+    </ul>
+  </section>
+
+  <section id="order-status-ops">
+    <h2>作成中へ戻す・キャンセル（003 の操作の変更）</h2>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件（変更）</th><th>処理（足す）</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">作成中へ戻す</td>
+          <td>受注確定・<strong>出荷が始まっていない</strong>・<code>order.update</code></td>
+          <td>引当があれば、確認の文に「引当 n 行（合計 m）を外して在庫に戻します。」を足す（「この受注を作成中へ戻します。引当 n 行（合計 m）を外して在庫に戻します。よろしいですか？」）。<strong>状態の変更と同じトランザクションで</strong>、受注をロックして <code>version</code> を確かめる → 遷移できる状態か・出荷が始まっていないことをロック後に確かめる → 引当をすべて <code>release</code> で外す（出荷倉庫 → 商品 → 行番号の順。総覧 S4）→ 2→1 → 進み具合を決め直す（未引当／未出荷）。完了後は受注詳細に「作成中へ戻しました。」、引当を外したときは「引当 n 行（合計 m）を外して在庫に戻しました。」を足す</td>
+        </tr>
+        <tr>
+          <td class="col-main">キャンセル</td>
+          <td>作成中・受注確定・<strong>出荷が始まっていない</strong>・<code>order.update</code></td>
+          <td>作成中へ戻すと同じく、引当を外してから → 6。確認は「この受注をキャンセルします。{引当 n 行（合計 m）を外して在庫に戻します。}キャンセルは元に戻せません。よろしいですか？」。完了後は「受注をキャンセルしました。」、引当を外したときは「引当 n 行（合計 m）を外して在庫に戻しました。」を足す</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>出荷が始まっている受注では2つのボタンを出さず、「出荷が始まっているため、作成中へ戻す・キャンセルはできません。残りを出さない場合は打ち切りを使ってください。」を案内する。</li>
+      <li>ステータスを変える入口（<code>PATCH /orders/{order}/status</code> → <code>orders.status.update</code>）は 003 のまま。受け付ける値は 作成中・受注確定・キャンセルで、<strong>完了は画面から送らせない</strong>。画面から動かせるのは 1→2・1→6・2→1・2→6 だけで、受注確定の値を受け付けるため、<strong>完了の受注から受注確定への変更（5→2）が送られたら拒否する</strong>（「この受注は「完了」から「受注確定」へ変更できません。画面を開き直して最新の状態を確認してください。」。総覧 S2）。</li>
+      <li>引当の解除はコントローラーに書かず、状態の変更と引当の解除をまとめたサービスに置く（総覧 S11）。業務エラー（出荷が始まっている・競合 など）は受注詳細に赤い文字で出す。</li>
+    </ul>
+  </section>
+
+  <section id="customer-master">
+    <h2>得意先マスタ（変更）</h2>
+    <table>
+      <thead><tr><th>画面</th><th>変更</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">得意先の入力</td><td>「既定の出荷倉庫」（<code>default_warehouse_id</code>）の選択を足す。選択肢は有効な通常の倉庫（保存済みの倉庫が無効ならそれも残す）。空可。検証は受注のヘッダと同じ</td></tr>
+        <tr><td class="col-main">得意先詳細</td><td>既定の出荷倉庫（倉庫名。空なら「—」）を足す</td></tr>
+        <tr><td class="col-main">得意先一覧</td><td>変えない</td></tr>
+        <tr><td class="col-main">変更の履歴</td><td><code>h_customers</code> に列を足して記録する（002 の作りのまま。得意先の変更の履歴を見る画面は今は無い）</td></tr>
+        <tr><td class="col-main">倉庫の削除（002 の倉庫マスタ）</td><td>その倉庫を既定の出荷倉庫にしている得意先の既定を空にする（倉庫の削除と同じトランザクションで、得意先を1件ずつ保存して <code>h_customers</code> に残す）。得意先の既定は削除の拒否に数えない（総覧 S12）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="inventory-screens">
+    <h2>在庫一覧・在庫詳細・ロット詳細（変更）</h2>
+    <table>
+      <thead><tr><th>画面</th><th>変更</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">在庫一覧</td><td>検索条件「有効在庫」（<code>stock</code>）の選択肢に<strong>「マイナス」</strong>（<code>negative</code>：<code>actual − allocated &lt; 0</code>）を足す（あり・なし・マイナス）。表示列の有効在庫がマイナスなら赤の文字</td></tr>
+        <tr><td class="col-main">在庫詳細</td><td>
+          <ul>
+            <li>有効在庫がマイナスなら、上に帯「引当が実在庫を n 超えています。引当中の受注から、外す受注を選んで引当を解除してください。」（amber）</li>
+            <li><strong>引当中の受注（新しいカード）</strong>：この在庫の行を指す引当の行を、受注の納期の早い順に：受注番号（受注詳細へのリンク）・得意先・納期・行番号・引当数・指示中。無ければカードを出さない</li>
+            <li>入出庫履歴：関連元が出荷の区分4の行は「出荷による引当の消し込み」と表示（総覧 S6）。関連元の受注・出荷・返品の番号がリンクになる</li>
+          </ul>
+        </td></tr>
+        <tr><td class="col-main">ロット詳細</td><td>
+          <strong>出荷先（新しいカード。申し送り 004a_S5_lot_shipment_trace）</strong>：このロットの在庫の行を指す出荷明細のうち、出荷済の出荷のものを出荷日の新しい順に：出荷日・出荷番号（出荷詳細へのリンク）・得意先・届け先・確定数・返品された数（取り消した返品を除く）。無ければ「まだ出荷していません」
+        </td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  <p>&gt;_ 販売管理アプリ 004b 出荷・在庫引当 ／ 受注・マスタ・在庫の画面の変更 ／ 作成日: 2026-11-23 ／ 仕様書同期: 2026-11-25</p>
+</footer>
+
+</body>
+</html>

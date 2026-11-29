@@ -83,6 +83,16 @@ class SideMenu
                 ],
             ],
             [
+                // 004b。並びは販売（見積・受注）のあと、在庫管理の前（004b design.html S14）。
+                'label' => '出荷',
+                'items' => [
+                    self::item('出荷一覧', 'shipments.index', 'shipments.*', PermissionCode::ShipmentView),
+                    self::item('出荷指示の一括作成', 'shipment-instructions.bulk.create', 'shipment-instructions.*', PermissionCode::ShipmentInstruct),
+                    self::item('返品一覧', 'returns.index', 'returns.*', PermissionCode::ReturnView),
+                    self::item('一括引当', 'allocation-batches.index', 'allocation-batches.*', PermissionCode::AllocationBatch),
+                ],
+            ],
+            [
                 // 004a。「マスタ管理」の「在庫」をここへ移した。並びは 在庫一覧・ロット・入庫・在庫調整・倉庫間移動・棚卸
                 // （004a design.html S11）。
                 'label' => '在庫管理',

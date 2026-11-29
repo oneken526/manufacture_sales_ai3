@@ -125,9 +125,10 @@ class RoleController extends Controller
     }
 
     /**
-     * 「参照」「編集（作成・更新・削除をまとめる）」チェックボックスの入力を、対応する権限コード群へ展開して同期する。
+     * 「参照」「編集（作成・更新・削除をまとめる）」などのチェックボックスの入力を、対応する権限コード群へ展開して同期する。
      * リソースキー・権限コードは PermissionCode::resourceGroups() の定義（信頼できる固定値）のみを見るため、
      * 送信された permissions 配列に未知のキーが混ざっていても無視される。
+     * グループのチェックの並び（参照・編集・全社管理・004b の operations）は PermissionCode::checkboxes() が決める。
      */
     private function syncPermissions(Role $role, Request $request): void
     {
@@ -136,22 +137,12 @@ class RoleController extends Controller
         $desiredNames = [];
 
         foreach (PermissionCode::resourceGroups() as $key => $group) {
-            if ($request->boolean("permissions.{$key}.view")) {
-                $desiredNames[] = $group['view']->value;
-            }
-
-            if ($group['manage'] !== [] && $request->boolean("permissions.{$key}.manage")) {
-                foreach ($group['manage'] as $code) {
-                    $desiredNames[] = $code->value;
+            foreach (PermissionCode::checkboxes($group) as $checkboxKey => $checkbox) {
+                if (! $request->boolean("permissions.{$key}.{$checkboxKey}")) {
+                    continue;
                 }
-            }
 
-            // 「全社管理」は自社の範囲を超える権限のため、「編集」とは独立したチェックボックスで扱う
-            // （会社マスタのcompany.manage_allが該当）。
-            $manageAll = $group['manage_all'] ?? [];
-
-            if ($manageAll !== [] && $request->boolean("permissions.{$key}.manage_all")) {
-                foreach ($manageAll as $code) {
+                foreach ($checkbox['codes'] as $code) {
                     $desiredNames[] = $code->value;
                 }
             }

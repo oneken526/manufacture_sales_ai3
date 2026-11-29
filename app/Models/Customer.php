@@ -24,6 +24,7 @@ class Customer extends Model
     use BelongsToCompany, HasActiveFlag, HasHistoryLog, HasMasterCode, ReferencedByDocuments, SoftDeletes;
 
     // company_id・closing_day・rounding_method・各フラグは意図的にfillableへ含めない。
+    // 既定の出荷倉庫（default_warehouse_id。004b）も、選択肢を検証してからコントローラーが明示代入する。
     protected $fillable = [
         'code',
         'name',
@@ -51,6 +52,31 @@ class Customer extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * 既定の出荷倉庫（004b design.html S3）。受注の出荷倉庫の初期値。無効・削除した倉庫も表示できるよう withTrashed。
+     */
+    public function defaultWarehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'default_warehouse_id')->withTrashed();
+    }
+
+    /**
+     * 受注の出荷倉庫の初期値に使う既定の出荷倉庫のID（004b design.html S3）。
+     *
+     * 得意先に保存したあとで倉庫を無効にした・削除した場合は、新しい受注の初期値に入れない（null）。
+     * 受注の入力（画面の初期値）と見積→受注の変換が同じ判定を使う。
+     */
+    public function defaultShippingWarehouseId(): ?int
+    {
+        if ($this->default_warehouse_id === null) {
+            return null;
+        }
+
+        $usable = Warehouse::query()->shippable()->where('is_active', true)->whereKey($this->default_warehouse_id)->exists();
+
+        return $usable ? (int) $this->default_warehouse_id : null;
     }
 
     /**
@@ -126,6 +152,7 @@ class Customer extends Model
             'closing_day' => $this->closing_day,
             'payment_terms' => $this->payment_terms,
             'rounding_method' => $this->rounding_method?->value,
+            'default_warehouse_id' => $this->default_warehouse_id,
             'is_group_company' => $this->is_group_company,
             'is_active' => $this->is_active,
         ];

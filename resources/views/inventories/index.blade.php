@@ -21,7 +21,7 @@
             :options="$warehouses->mapWithKeys(fn ($warehouse) => [$warehouse->id => \App\Support\OptionLabel::of($warehouse)])->all()" />
         <x-search-select name="warehouse_type" label="倉庫の区分" :options="\App\Enums\WarehouseType::options()" />
         <x-search-text name="lot_no" label="ロット番号" placeholder="前方一致" />
-        <x-search-select name="stock" label="有効在庫" :options="['in_stock' => 'あり', 'out_of_stock' => 'なし']" />
+        <x-search-select name="stock" label="有効在庫" :options="['in_stock' => 'あり', 'out_of_stock' => 'なし', 'negative' => 'マイナス']" />
         <x-search-checkbox-group name="expiry[]" label="期限" :options="\App\Enums\LotExpiryStatus::filterOptions()" />
         <x-search-checkbox-group name="hide_zero" label="表示" :options="['1' => '在庫0を表示しない']" :default="['1']" class="col-span-2" />
     </x-search-panel>

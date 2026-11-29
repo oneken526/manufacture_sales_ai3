@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004b 返品 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004b shipment_allocation ／ 返品</p>
+  <h1>返品 画面仕様</h1>
+  <p class="desc">
+    得意先から戻ってきた品を受け入れる<strong>返品の伝票</strong>について定める。返品は<strong>登録した時点で在庫に入る1段階</strong>の伝票で（総覧 D10）、
+    <strong>1つの出荷に対して</strong>登録する。明細ごとに良品（通常の倉庫へ）・不良品（不良品の倉庫へ）を選び、ロットは元の出荷のロットに戻す。
+    <strong>元の受注は変えない</strong>（出荷済数は減らない）。売上・請求のマイナス（赤伝）は 005。共通の決まりは総覧 S9。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#return-index">返品一覧</a> — 条件で絞り込んで返品を探す</li>
+      <li><a href="#return-show">返品詳細</a> — 内容の確認と、取り消し</li>
+      <li><a href="#return-form">返品の登録</a> — 出荷から、戻ってきた品を在庫に入れる</li>
+      <li><a href="#return-enums">値の一覧</a> — 返品の理由・良品と不良品・状態</li>
+    </ul>
+  </section>
+
+  <section id="return-index">
+    <h2>返品一覧</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /returns</code> → <code>returns.index</code>（<code>RememberListQuery</code> 付き）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/returns/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>return.view</code></td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社の返品</td></tr>
+      </tbody>
+    </table>
+    <h3>検索条件</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>対象カラム</th><th>種類</th><th>初期値</th><th>絞り込み条件</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">返品番号</td><td><code>return_no</code></td><td><code>returns.return_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">出荷番号</td><td><code>shipment_no</code></td><td><code>shipments.shipment_no</code></td><td>テキスト</td><td>空</td><td>前方一致</td></tr>
+        <tr><td class="col-main">得意先</td><td><code>customer_id</code></td><td><code>orders.customer_id</code>（出荷経由）</td><td>入力して絞り込んで選ぶ</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">返品日</td><td><code>return_date_from</code> / <code>_to</code></td><td><code>returns.return_date</code></td><td>日付範囲</td><td>空</td><td>片側だけでも成立</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td><code>returns.reason</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status[]</code></td><td><code>returns.status</code></td><td>チェックボックス（登録済・取消済）</td><td><strong>登録済にチェック</strong></td><td>選んだ値のどれかに一致</td></tr>
+      </tbody>
+    </table>
+    <h3>表示列</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">返品番号・返品日</td><td><code>return_no</code>・<code>return_date</code></td><td>そのまま</td></tr>
+        <tr><td class="col-main">出荷番号・得意先</td><td><code>shipments.shipment_no</code>・<code>customers.name</code></td><td>出荷番号は出荷詳細へのリンク（<code>shipment.view</code> を持つとき）</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td>名前</td></tr>
+        <tr><td class="col-main">明細</td><td><code>return_details</code></td><td>1行目の商品名と「ほか n 件」。不良品の行があれば「不良品あり」の amber のバッジ</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status</code></td><td>バッジ（登録済＝teal・取消済＝muted）</td></tr>
+        <tr><td class="col-main">登録者</td><td><code>users.name</code>（<code>created_by</code>）</td><td>氏名</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：返品日の降順 → ID の降順。1ページ20件。</li>
+      <li>一覧から返品を登録する入口は置かない（返品は出荷詳細の「＋ 返品」から）。画面の上に「返品は、出荷詳細の『＋ 返品』から登録します。」の案内を出す。</li>
+    </ul>
+  </section>
+
+  <section id="return-show">
+    <h2>返品詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /returns/{return}</code> → <code>returns.show</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/returns/show.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>return.view</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ヘッダ</td><td>返品番号・返品日・状態のバッジ・元の出荷（出荷番号・出荷日。リンク）・受注番号（リンク）・得意先・理由・備考・登録者と登録日時。取消済なら取り消した人と日時</td></tr>
+        <tr><td class="col-main">明細</td><td>行番号・商品（コード・名称）・ロット番号（ロット詳細へのリンク）・賞味期限・良品／不良品（不良品は amber のバッジ）・入れた倉庫（在庫詳細へのリンク）・数（単位付き）</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">取り消す（グレー塗り）</td>
+          <td>登録済・<code>return.create</code></td>
+          <td><code>PATCH /returns/{return}/cancel</code> → <code>returns.cancel</code>（返品の <code>version</code> を送る）。確認「この返品を取り消します。入れた在庫は返品前の数に戻ります。よろしいですか？」のあと、1つのトランザクションで：出荷をロック → 最後に確定した棚卸の開始より前に登録した返品なら拒否（<code>StocktakeCutoff::cancelError</code>。入れた倉庫ごと）→ <code>version</code> 付きの更新で取消済にし、<code>cancelled_by</code>・<code>cancelled_at</code> を入れる（返品の <code>version</code> を＋1。合わなければ競合）→ 在庫を動かすサービスの <code>reverse</code>（関連元：返品）で返品入庫の逆向きの行を追記する（<strong>減らしたあとの有効在庫がマイナスになる行があれば全体を巻き戻す</strong>。棚卸中の倉庫なら止まる）</td>
+          <td>返品詳細。「返品 {番号} を取り消しました。」。取り消せないとき（すでに取り消されている・棚卸の条件・棚卸中・競合）は、返品詳細に赤い文字で理由を出す</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="return-form">
+    <h2>返品の登録</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /shipments/{shipment}/returns/create</code> → <code>shipments.returns.create</code>／<code>POST /shipments/{shipment}/returns</code> → <code>shipments.returns.store</code></td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/returns/form.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>return.create</code></td></tr>
+        <tr><td class="col-main">開ける条件</td><td>出荷が出荷済で、返品できる数が残っている明細がある。外れたら出荷詳細へ戻し、理由を赤で出す</td></tr>
+      </tbody>
+    </table>
+    <h3>入力項目（ヘッダ）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>保存先</th><th>入力・初期値</th><th>検証（保存のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">元の出荷（表示）</td><td>—</td><td><code>returns.shipment_id</code></td><td>出荷番号・出荷日・受注番号・得意先・届け先。変えられない</td><td>—</td></tr>
+        <tr><td class="col-main">返品日</td><td><code>return_date</code></td><td><code>returns.return_date</code></td><td>日付。初期値は今日</td><td>必須・今日以前・元の出荷日以降・入れる倉庫の最後に確定した棚卸の日以降（<code>StocktakeCutoff::dateError</code>）</td></tr>
+        <tr><td class="col-main">理由</td><td><code>reason</code></td><td><code>returns.reason</code></td><td>選択（<a href="#return-enums">値の一覧</a>）</td><td>必須・一覧の値</td></tr>
+        <tr><td class="col-main">備考</td><td><code>note</code></td><td><code>returns.note</code></td><td>テキスト（500文字）</td><td>理由が「その他」のときは必須（ラベルの「 *」を理由に合わせて出し分ける）</td></tr>
+      </tbody>
+    </table>
+    <h3>入力項目（明細）</h3>
+    <table>
+      <thead><tr><th>列</th><th>送信名</th><th>保存先</th><th>入力・初期値</th><th>検証（保存のとき）</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">出荷明細（表示）</td><td>—</td><td><code>return_details.shipment_detail_id</code></td><td>確定数が0より大きい出荷明細ごと（<strong>1つの出荷明細が返品の1行</strong>）：商品・ロット番号・賞味期限・確定数・返品済み（取り消した返品を除く）・<strong>返品できる数</strong></td><td>—</td></tr>
+        <tr><td class="col-main">返品する数</td><td><code>lines[出荷明細ID][quantity]</code></td><td><code>return_details.quantity</code></td><td>数値。初期値は空（空・0＝返品しない）</td><td>数を入れた行は<strong>0より大きい数（小数2桁まで。マイナス・指数表記は受け付けない）</strong>。画面に出る文は、マイナスなら「返品する数は0以上で入力してください。」、「.5」「+1」のような形なら「返品する数は0以上の数（小数2桁まで）で入力してください。」、小数3桁・指数表記なら「返品する数は小数2桁までで入力してください。」、数でなければ「返品する数には数値を指定してください。」（0 は返品しない行として飛ばすため「0以上」の文になる。登録の処理の中の確かめは「返品する数は0より大きい数（小数2桁まで）で入力してください。」だが、画面の入力チェックが先に止めるので通常は出ない）。<strong>返品できる数以下</strong>（超えたら「返品できる数（n）より多くは返品できません。」。ロック後の値でも確かめる）・小数は商品の決まりどおり（量り売りでない商品に小数を入れたら「量り売りでない商品は整数で入力してください。」）。1行も無ければ「返品する数を入れてください。」</td></tr>
+        <tr><td class="col-main">良品／不良品</td><td><code>lines[出荷明細ID][condition]</code></td><td><code>return_details.condition</code></td><td>ラジオ（横並び）。初期値は良品。変えると入れる倉庫の初期値が入れ替わる</td><td>数を入れた行は必須（「良品か不良品かを選んでください。」）</td></tr>
+        <tr><td class="col-main">入れる倉庫</td><td><code>lines[出荷明細ID][warehouse_id]</code></td><td><code>return_details.warehouse_id</code></td><td>選択。良品＝有効な<strong>通常の倉庫</strong>（初期値：元の出荷倉庫）／不良品＝有効な<strong>不良品の倉庫</strong>（初期値：元の出荷倉庫と同じ拠点の不良品の倉庫のうちコードの若いもの。無ければ空）</td><td>数を入れた行は必須（「入れる倉庫を選んでください。」）・自社の有効な倉庫・<strong>良品なら通常、不良品なら不良品の倉庫</strong>（合わなければ「良品は通常の倉庫、不良品は不良品の倉庫を選んでください」）</td></tr>
+      </tbody>
+    </table>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">登録（赤）</td>
+          <td>
+            <code>saveWithDocumentNumber()</code> を一番外のトランザクションにし、<code>$afterSave</code> の中で：
+            <ol>
+              <li>出荷をロックし、出荷済であること・送られた出荷明細がこの出荷のものであることを確かめる</li>
+              <li>返品日（今日以前・元の出荷日以降）と、行ごとの確かめ（数・返品できる数＝確定数 − 取り消していない返品の合計・良品／不良品・入れる倉庫）をロック後の値でもう一度行う。<strong>1行の確かめは画面の入力チェックと同じ判定・同じ文を1か所で持つ</strong>（総覧 S9）。ここで拒否するときは文の前に「行 n（{商品}）：」を付ける。入れる倉庫ごとの棚卸の日の確かめもここで行う</li>
+              <li>ヘッダ（状態1・<code>created_by</code>。返品番号は返品日の年月で付ける）と明細（出荷明細ごとに1行。行番号は1から）を保存する</li>
+              <li>在庫を動かすサービスの <code>returnReceive</code> に、行ごとに「入れる倉庫×商品×元のロット」の数を渡す（区分9 返品入庫・関連元：返品。在庫の行が無ければ作る。棚卸中の倉庫なら止まる）。同じ倉庫×商品×ロットの行が2つになるときは、1行にまとめて渡す（004a の重複の確認に合わせる）</li>
+            </ol>
+          </td>
+          <td>返品詳細。「返品 {番号} を登録しました。」</td>
+        </tr>
+        <tr><td class="col-main">戻る（白）</td><td>画面遷移のみ</td><td>出荷詳細</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>受注・受注明細の数は変えない（出荷済数を減らさない。受注は完了のまま。総覧 S9）。</li>
+      <li>期限切れのロットでも返品できる（実物が戻った事実を記録する）。</li>
+      <li>入力の表は各セルの1行目をそろえる。ラジオは label で包んで横に並べる（<code>.claude/design-standards.md</code>）。</li>
+      <li>業務エラーの戻り先（総覧 S11）：<strong>競合は入力を戻さず出荷詳細へ</strong>。それ以外（返品できる数の超過・棚卸中・棚卸の日・出荷済でない など）は、入力を残したまま返品の登録の画面へ戻し、「何も登録していません。」を添える。</li>
+    </ul>
+  </section>
+
+  <section id="return-enums">
+    <h2>値の一覧</h2>
+    <table>
+      <thead><tr><th>値の一覧</th><th>値</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">返品の理由（<code>returns.reason</code>）</td><td>1 品違い・2 破損・不良・3 数量違い・4 得意先の都合・9 その他（その他は備考が必須）</td></tr>
+        <tr><td class="col-main">良品／不良品（<code>return_details.condition</code>）</td><td>1 良品（通常の倉庫へ）・2 不良品（不良品の倉庫へ）</td></tr>
+        <tr><td class="col-main">返品の状態（<code>returns.status</code>）</td><td>1 登録済・2 取消済（004a の在庫の伝票の状態と同じ値・表示のため、それをそのまま使う。返品用の値の一覧は作らない）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  <p>&gt;_ 販売管理アプリ 004b 出荷・在庫引当 ／ 返品 ／ 作成日: 2026-11-23 ／ 仕様書同期: 2026-11-25</p>
+</footer>
+
+</body>
+</html>

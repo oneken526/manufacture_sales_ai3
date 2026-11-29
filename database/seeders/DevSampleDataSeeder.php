@@ -105,6 +105,8 @@ class DevSampleDataSeeder extends Seeder
         ];
 
         $customers = [];
+        // 004b：既定の出荷倉庫は本社倉庫。大阪の得意先（C0002）だけ大阪倉庫（004b design.html S15「開発データ」）。
+        $warehouseIds = Warehouse::whereIn('code', ['WH0001', 'WH0002'])->pluck('id', 'code');
 
         foreach ($definitions as [$code, $name, $address, $creditLimit, $closingDay, $paymentTerms, $rounding, $isGroup, $isActive]) {
             $customer = Customer::where('code', $code)->first() ?? new Customer();
@@ -119,6 +121,7 @@ class DevSampleDataSeeder extends Seeder
             $customer->rounding_method = $rounding;
             $customer->is_group_company = $isGroup;
             $customer->is_active = $isActive;
+            $customer->default_warehouse_id = $warehouseIds[$code === 'C0002' ? 'WH0002' : 'WH0001'] ?? null;
             $customer->save();
 
             $customers[$code] = $customer;

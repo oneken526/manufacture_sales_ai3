@@ -69,7 +69,7 @@
         <tr><td class="col-main">納期（開始）</td><td><code>delivery_date_from</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>空</td><td>その日以降。「今週納期の受注」を探す用途</td></tr>
         <tr><td class="col-main">納期（終了）</td><td><code>delivery_date_to</code></td><td><code>orders.delivery_date</code></td><td>日付</td><td>空</td><td>その日以前。同上</td></tr>
         <tr>
-          <td class="col-main">ステータス</td><td><code>status[]</code></td><td><code>orders.status</code></td><td>チェックボックス（複数）</td><td><strong>1（作成中）・2（受注確定）・3（引当済）・4（一部出荷）・5（出荷完了）にチェック</strong>（キャンセルを除く）</td>
+          <td class="col-main">ステータス</td><td><code>status[]</code></td><td><code>orders.status</code></td><td>チェックボックス（複数）</td><td><strong>1（作成中）・2（受注確定）・3（引当済）・4（一部出荷）・5（出荷完了）にチェック</strong>（キャンセルを除く）<br><strong>【004b で作り直した・004b が上位】</strong>選べるのは作成中・受注確定・完了・キャンセルの4つで、初期値は<strong>作成中・受注確定・完了</strong>。3・4 は廃止（覚えた条件に残っていても無視する）。引当状況・出荷状況・出荷倉庫の条件を足した（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-index">004b design_order.html 受注一覧</a>）</td>
           <td>選択した値のいずれかに一致。未選択なら絞り込まない</td>
         </tr>
         <tr><td class="col-main">担当者</td><td><code>staff_id</code></td><td><code>orders.staff_id</code></td><td>選択</td><td>未選択</td><td>一致</td></tr>
@@ -98,7 +98,7 @@
         <tr><td class="col-main">納期</td><td><code>orders.delivery_date</code></td><td>そのまま表示</td></tr>
         <tr><td class="col-main">得意先名</td><td><code>customers.name</code></td><td>得意先を同時に読み込んで表示する</td></tr>
         <tr><td class="col-main">税込合計金額</td><td><code>orders.total_amount</code></td><td><strong>保存された値をそのまま表示</strong>（明細を集計し直さない）</td></tr>
-        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>作成中／受注確定／引当済／一部出荷／出荷完了／キャンセル。バッジ表示</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>作成中／受注確定／引当済／一部出荷／出荷完了／キャンセル。バッジ表示<br><strong>【004b で作り直した・004b が上位】</strong>作成中／受注確定／完了／キャンセルの4つ（完了は teal）。引当・出荷の進み具合は、足した「引当」「出荷」の列のバッジで出す（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-index">004b design_order.html 受注一覧</a>）</td></tr>
         <tr><td class="col-main">担当者</td><td><code>users.name</code></td><td>担当者を同時に読み込んで表示する</td></tr>
         <tr><td class="col-main">与信超過</td><td><code>orders.credit_exceeded_amount</code></td><td>値が入っている行に<strong>警告バッジ</strong>を表示する</td></tr>
       </tbody>
@@ -141,7 +141,7 @@
       <thead><tr><th>項目</th><th>対象カラム</th><th>表示内容</th><th>表示条件</th></tr></thead>
       <tbody>
         <tr><td class="col-main">受注番号</td><td><code>orders.order_no</code></td><td>そのまま</td><td>常時</td></tr>
-        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>6状態のいずれか</td><td>常時</td></tr>
+        <tr><td class="col-main">ステータス</td><td><code>orders.status</code></td><td>6状態のいずれか（<strong>【004b で作り直した・004b が上位】</strong>作成中・受注確定・完了・キャンセルの4つ。あわせて出荷倉庫（既定）と引当状況・出荷状況のバッジを足した。<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-show">004b design_order.html 受注詳細</a>）</td><td>常時</td></tr>
         <tr><td class="col-main">受注日</td><td><code>orders.order_date</code></td><td>そのまま</td><td>常時</td></tr>
         <tr><td class="col-main">納期</td><td><code>orders.delivery_date</code></td><td>そのまま</td><td>常時</td></tr>
         <tr><td class="col-main">得意先</td><td><code>orders.customer_id</code></td><td>得意先名。得意先詳細へのリンク</td><td>常時</td></tr>
@@ -173,7 +173,8 @@
     <div class="note-box">
       <strong>出荷済数・請求済数の列は003の時点から表示する。</strong>
       003では常に0だが、004・005で値が入ったときに画面を作り替えずに済むようにするため。
-      「受注は契約上の約束、出荷は実際に動いた事実」を分けて追跡するための列である。
+      「受注は契約上の約束、出荷は実際に動いた事実」を分けて追跡するための列である。<br>
+      <strong>【004b で作り直した・004b が上位】</strong>出荷済数は 004b の出荷確定で入るようになった。区分1の行に<strong>出荷倉庫・引当数・指示中・打切数・未引当</strong>の列を足し、引当の内訳・出荷・返品・打ち切りの履歴のカードを足した（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-show">004b design_order.html 受注詳細</a>）。
     </div>
 
     <h3>表示項目（金額サマリ）</h3>
@@ -206,7 +207,7 @@
     <h3>関連伝票</h3>
     <ul class="rules">
       <li>変換元の見積がある場合、<strong>見積番号のリンク</strong>を表示する。</li>
-      <li>出荷・請求へのリンクは004・005で追加する（003では表示しない）。</li>
+      <li>出荷・請求へのリンクは004・005で追加する（003では表示しない）。<strong>【004b で追加・004b が上位】</strong>出荷と返品のカード（番号から出荷詳細・返品詳細へのリンク）を足した（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-show">004b design_order.html 受注詳細</a>）。</li>
     </ul>
 
     <h3>操作と処理</h3>
@@ -218,7 +219,8 @@
           <td>
             遷移表で「1（作成中）→2（受注確定）」が許可されていることを確認したうえで、<strong>与信チェック</strong>を行う（共通ルール S7）。
             超過していても<strong>登録は止めず、警告を表示する</strong>。警告文には与信限度額・現在の使用額・今回の受注額・超過額を示す。
-            更新内容は下の<a href="#status-columns">ステータス変更で更新するカラム</a>のとおり
+            更新内容は下の<a href="#status-columns">ステータス変更で更新するカラム</a>のとおり<br>
+            <strong>【004b で追加・004b が上位】</strong>与信チェックの前に、区分1の全行に<strong>出荷倉庫</strong>が入っているかを確かめ、無ければ確定を拒否する（「出荷倉庫が入っていない行があります（行 n）。受注を編集して出荷倉庫を選んでください。」。<a target="_blank" href="../004b_shipment_allocation/design.html#order-warehouse">004b design.html S3</a>）
           </td>
           <td>受注詳細へ戻り「受注確定しました。」（超過時は警告も表示）</td>
         </tr>
@@ -226,13 +228,14 @@
           <td class="col-main">作成中へ戻す</td><td>ステータスが2（受注確定） かつ <code>order.update</code></td>
           <td>
             「2（受注確定）→1（作成中）」を確認して更新する。<strong>確定済みの受注を編集したい場合は必ずこの操作を経由する</strong>（共通ルール S4）。
-            引当済以降は在庫の引当解除を伴うため、<strong>この操作は引当前までしか行えない</strong>
+            引当済以降は在庫の引当解除を伴うため、<strong>この操作は引当前までしか行えない</strong><br>
+            <strong>【004b で作り直した・004b が上位】</strong>表示条件は「受注確定・<strong>出荷が始まっていない</strong>」。引当があれば同じ操作の中で外して在庫に戻す（確認の文に「引当 n 行（合計 m）を外して在庫に戻します。」を足す）。出荷が始まっていればボタンを出さず、打ち切りへ案内する（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-status-ops">004b design_order.html 作成中へ戻す・キャンセル</a>）
           </td>
           <td>受注詳細へ戻り「作成中へ戻しました。」</td>
         </tr>
         <tr>
           <td class="col-main">キャンセル</td><td>ステータスが1（作成中）または2（受注確定） かつ <code>order.update</code></td>
-          <td>確認のうえ「1（作成中）→6（キャンセル）」または「2（受注確定）→6（キャンセル）」を確認して更新する。<strong>キャンセルは終端で元に戻せない</strong>。引当済以降はキャンセルできない（004以降の判断）</td>
+          <td>確認のうえ「1（作成中）→6（キャンセル）」または「2（受注確定）→6（キャンセル）」を確認して更新する。<strong>キャンセルは終端で元に戻せない</strong>。引当済以降はキャンセルできない（004以降の判断）<br><strong>【004b で作り直した・004b が上位】</strong>引当のあとでも<strong>出荷が始まる前なら</strong>キャンセルでき、引当は外して在庫に戻す。出荷が始まったらキャンセルできない（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-status-ops">004b design_order.html 作成中へ戻す・キャンセル</a>）</td>
           <td>受注詳細へ戻り「受注をキャンセルしました。」</td>
         </tr>
         <tr>
@@ -249,7 +252,8 @@
     </table>
     <div class="note-box">
       <strong>004以降で追加される操作。</strong> 「在庫引当」「出荷登録」は004、「請求」は005が追加する。
-      これらのステータス変更も<strong>003が用意する同じ入口を経由</strong>させ、履歴の記録漏れが起きないようにする（共通ルール S4）。
+      これらのステータス変更も<strong>003が用意する同じ入口を経由</strong>させ、履歴の記録漏れが起きないようにする（共通ルール S4）。<br>
+      <strong>【004b で作り直した・004b が上位】</strong>004b は「在庫引当」「引当解除」「＋ 出荷指示」「打ち切り」を足した。出荷の登録は受注詳細ではなく出荷の画面（出荷指示 → 出荷確定）で行う。ステータスが変わるのは完了への自動の遷移（2→5）と受注確定へ戻る自動の遷移（5→2）だけで、どちらも同じ入口を通る（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-show">004b design_order.html 受注詳細</a>）。
     </div>
 
     <h3 id="status-columns">ステータス変更で更新するカラム</h3>
@@ -275,7 +279,7 @@
       <li><strong>どの遷移でも <code>orders.version</code> を 現在値 ＋ 1 にする</strong>。</li>
       <li><strong>追記する履歴の内容</strong>：<code>order_id</code>＝対象の受注／<code>from_status</code>＝変更前の値／<code>to_status</code>＝変更後の値／<code>changed_by</code>＝操作したユーザー／<code>changed_at</code>＝操作日時。</li>
       <li>遷移表で許可されていない組み合わせを受け取った場合は<strong>何も更新せず</strong>（履歴も残さず）、受注詳細へ戻してエラーを表示する。</li>
-      <li><strong>3（引当済）以降への遷移は004が行う</strong>。003では遷移表に定義するが、動かす手段を持たない（共通ルール S4）。</li>
+      <li><strong>3（引当済）以降への遷移は004が行う</strong>。003では遷移表に定義するが、動かす手段を持たない（共通ルール S4）。<strong>【004b で作り直した・004b が上位】</strong>3・4 は廃止した。2→5（完了）は出荷確定・打ち切り、5→2 は出荷確定の取り消しで自動に行い、この画面の送信（<code>orders.status.update</code>）からは送らせない（受け付ける値は作成中・受注確定・キャンセル）。キャンセル・作成中へ戻すと同じトランザクションで引当を外す（<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>・<a target="_blank" href="../004b_shipment_allocation/design.html#undo">S8</a>）。</li>
     </ul>
   </section>
 
@@ -329,6 +333,7 @@
     </table>
     <ul class="rules">
       <li><strong>得意先を選ぶと、与信限度額と現在の使用額を画面に表示する</strong>（確定操作まで気づけない状態にしない。共通ルール S7）。あわせて、入力中の明細の<strong>税込合計</strong>（サーバーの試算）を加えた<strong>残り／超過</strong>を表示する。受注確定時に記録される超過額と同じ計算になる（2026-10-15 ユーザー判断）。</li>
+      <li><strong>【004b で追加・004b が上位】</strong>ヘッダに<strong>出荷倉庫（既定）</strong>（<code>orders.warehouse_id</code>、空可）を足した。得意先を選ぶと得意先の既定の出荷倉庫が入る。明細の区分1の行にも<strong>出荷倉庫</strong>（<code>order_details.warehouse_id</code>）を足し、空の行にはヘッダの値が入る。作成中は空のまま保存でき、受注確定のときに必須（<a target="_blank" href="../004b_shipment_allocation/design_order.html#order-form">004b design_order.html 受注の入力</a>）。</li>
     </ul>
 
     <h3>画面項目（明細行）</h3>
@@ -339,7 +344,7 @@
     </p>
     <ul class="rules">
       <li><strong>出荷済数・請求済数は入力項目ではない</strong>。004・005の処理で更新される値のため、フォームには置かない。</li>
-      <li><strong><code>order_details.shipped_quantity</code> が0でない明細行は、削除も数量の減少もできない</strong>。003では常に0のため実際に制限が効くのは004以降だが、判定は003で実装する。</li>
+      <li><strong><code>order_details.shipped_quantity</code> が0でない明細行は、削除も数量の減少もできない</strong>。003では常に0のため実際に制限が効くのは004以降だが、判定は003で実装する。<strong>【004b で追加・004b が上位】</strong>引当数（<code>order_details.allocated_quantity</code>）が0でない明細行にも同じ拒否を足した（<a target="_blank" href="../004b_shipment_allocation/design.html#undo">004b design.html S8</a>）。</li>
       <li><strong>受注数の入力の規則は見積の数量と同じ</strong>：0より大きく、<strong>量り売りでない商品は整数</strong>（2026-11-01 ユーザー判断。共通ルール S3。<a target="_blank" href="design_quotation.html#form-columns">見積の画面項目表</a>）。</li>
       <li><strong>明細の区分（商品／値引き／備考）は見積と同じ</strong>（共通ルール S3・D13）。<strong>区分2（値引き）・区分3（備考）の行は在庫引当・出荷の対象にならない</strong>ため、出荷済数は常に0のままになる。004はこの区分で対象外を判定する（004へ申し送り済み）。</li>
     </ul>
@@ -458,7 +463,7 @@
       <li><strong>明細は差分更新する</strong>（全削除して作り直さない）。既存行を指す識別子は更新、送信されてこなかった既存行は削除、識別子が空の行は追加。<code>line_no</code> は残った行と追加行をまとめて画面の並び順で1から振り直す。
         <ul>
           <li><strong>出荷済数・請求済数は更新しない</strong>（004・005が管理する値のため、編集保存では触らない）。</li>
-          <li><strong>削除しようとした行の出荷済数が0でない場合は、何も更新せず拒否する</strong>（003では常に0のため実際に効くのは004以降）。</li>
+          <li><strong>削除しようとした行の出荷済数が0でない場合は、何も更新せず拒否する</strong>（003では常に0のため実際に効くのは004以降）。<strong>【004b で追加・004b が上位】</strong>引当数が0でない行も同じく拒否する。</li>
         </ul>
       </li>
     </ul>

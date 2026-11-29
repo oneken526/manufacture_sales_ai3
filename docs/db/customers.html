@@ -15,6 +15,7 @@
   <p class="desc">
     自社と取引のある得意先を管理するマスタ。与信限度額・締め日・支払条件など、
     見積・受注・請求の各処理で参照される取引条件を保持する。
+    004b 出荷・在庫引当で既定の出荷倉庫の列を足した（004b design.html S3）。
   </p>
 </header>
 
@@ -36,6 +37,7 @@
         <tr><td class="col-name">closing_day</td><td>締め日</td><td class="col-type">TINYINT</td><td></td><td>締め日（1〜28の日付指定、または<strong>99＝月末</strong>。29〜31は月によって存在しない日が発生するため許容しない）</td></tr>
         <tr><td class="col-name">payment_terms</td><td>支払条件</td><td class="col-type">VARCHAR(100)</td><td></td><td>支払条件（例：翌月末現金）</td></tr>
         <tr><td class="col-name">rounding_method</td><td>端数処理方式</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td>消費税の端数処理方式（1:四捨五入 / 2:切り捨て / 3:切り上げ）。税率ごとの合計に対して1回だけ適用する（金額計算ルールが得意先マスタの設定に従うため002で追加）</td></tr>
+        <tr><td class="col-name">default_warehouse_id</td><td>既定の出荷倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span> ON DELETE SET NULL</td><td>既定の出荷倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。NULL可。受注の入力・見積からの変換で、受注ヘッダと区分1の行の出荷倉庫の初期値になる。選べるのは自社の有効な<strong>通常の倉庫</strong>（不良品の倉庫は出さない）。保存したあとで倉庫が無効・削除になったら、受注の初期値には入れない。004b で追加（004b design.html S3）</td></tr>
         <tr><td class="col-name">is_group_company</td><td>グループ会社識別フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT false</td><td>グループ会社識別フラグ（マルチ会社の内部取引判定に使用）</td></tr>
         <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT true</td><td>有効/無効フラグ（論理削除。物理削除は行わない）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
@@ -50,6 +52,7 @@
       <li><a target="_blank" href="companies.html">companies</a>：得意先の所属会社（多対1）</li>
       <li><a target="_blank" href="customer_delivery_addresses.html">customer_delivery_addresses</a>：得意先の納品先（1対多）</li>
       <li><a target="_blank" href="prices.html">prices</a>：得意先別価格マスタ（1対多、NULL可＝全得意先共通価格）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：既定の出荷倉庫（多対1、NULL可。004b で追加）</li>
       <li><a target="_blank" href="orders.html">orders</a> / <a target="_blank" href="quotations.html">quotations</a> / <a target="_blank" href="invoices.html">invoices</a> / <a target="_blank" href="payments.html">payments</a>：各伝票から参照される（1対多）</li>
     </ul>
   </section>
@@ -69,6 +72,10 @@
       <div class="policy-card">
         <div class="label">内部取引判定</div>
         <p><code>is_group_company</code>が true の得意先との取引は、マルチ会社応用機能（008）の内部取引・連結消去ロジックの対象になる。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">既定の出荷倉庫と倉庫の削除</div>
+        <p><code>default_warehouse_id</code>はマスタどうしの参照で伝票ではないため、倉庫の削除の拒否には数えない。倉庫を削除したら、その倉庫を既定にしている得意先の<code>default_warehouse_id</code>を空にする。倉庫は論理削除のため FK の<code>ON DELETE SET NULL</code>は働かず、倉庫の削除の処理で1件ずつ保存して空にする（<code>h_customers</code>に更新の記録が残る。004b design.html S12）。</p>
       </div>
       <div class="policy-card">
         <div class="label">論理削除（SoftDeletes）</div>
@@ -99,6 +106,7 @@
         <tr><td class="col-name">closing_day</td><td>締め日</td><td class="col-type">TINYINT</td><td></td><td>変更時点の締め日</td></tr>
         <tr><td class="col-name">payment_terms</td><td>支払条件</td><td class="col-type">VARCHAR(100)</td><td></td><td>変更時点の支払条件</td></tr>
         <tr><td class="col-name">rounding_method</td><td>端数処理方式</td><td class="col-type">TINYINT UNSIGNED</td><td></td><td>変更時点の端数処理方式（本体と同じ番号体系。1:四捨五入 / 2:切り捨て / 3:切り上げ）</td></tr>
+        <tr><td class="col-name">default_warehouse_id</td><td>既定の出荷倉庫ID</td><td class="col-type">BIGINT</td><td></td><td>変更時点の既定の出荷倉庫ID（外部キーは張らない）。004b で追加。追加前の履歴行は NULL</td></tr>
         <tr><td class="col-name">is_group_company</td><td>グループ会社識別フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点のグループ会社識別フラグ</td></tr>
         <tr><td class="col-name">is_active</td><td>有効/無効フラグ</td><td class="col-type">BOOLEAN</td><td></td><td>変更時点の有効/無効フラグ</td></tr>
       </tbody>

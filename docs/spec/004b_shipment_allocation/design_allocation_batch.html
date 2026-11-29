@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>004b 一括引当 画面仕様</title>
+<link href="../../common.css" rel="stylesheet">
+<style>
+  /* 画面項目・操作の表が横に広いため、共通CSSの max-width 980px を広げて左右の余白を詰める。 */
+  header, main { max-width: 1400px; padding-left: 16px; padding-right: 16px; }
+  table { font-size: 15px; }
+  thead th, tbody td { padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">&gt;_ Spec ／ 004b shipment_allocation ／ 一括引当</p>
+  <h1>一括引当 画面仕様</h1>
+  <p class="desc">
+    入荷を待っていた受注など、<strong>未引当の分が残っている受注をまとめて引き当てる</strong>処理（学習資料 バッチ処理 Pattern 03 の在庫引当バッチ）。
+    画面のボタンで手動で動かし（総覧 D1）、<strong>納期（この日まで）・倉庫</strong>で対象を絞れる。1受注ずつのトランザクションで処理し、結果は実行履歴（<code>batch_execution_logs</code>）に残す。
+    1受注の引当の中身は、受注詳細の「在庫引当」と同じ（<a target="_blank" href="design_order.html#order-show">design_order.html</a>・総覧 S4）。
+  </p>
+</header>
+
+<main>
+
+  <section id="screen-list">
+    <h2>この文書に含まれる画面</h2>
+    <ul class="rules">
+      <li><a href="#batch-index">一括引当（実行と実行履歴）</a> — 条件を入れて実行する・過去の実行の結果を見る</li>
+      <li><a href="#batch-show">実行結果の詳細</a> — 1回の実行で引き当てた受注・足りなかった受注・エラー</li>
+      <li><a href="#batch-processing">処理の流れ</a> — 多重起動の防止・対象の抜き出し・1件ずつの処理・記録</li>
+    </ul>
+  </section>
+
+  <section id="batch-index">
+    <h2>一括引当（実行と実行履歴）</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /allocation-batches</code> → <code>allocation-batches.index</code>（<code>RememberListQuery</code> 付き）／<code>POST /allocation-batches</code> → <code>allocation-batches.store</code>（実行）</td></tr>
+        <tr><td class="col-main">画面ファイル</td><td><code>resources/views/allocation-batches/index.blade.php</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>allocation.batch</code></td></tr>
+        <tr><td class="col-main">表示範囲</td><td>自社の実行履歴（<code>batch_execution_logs.company_id</code>・バッチ名 <code>allocation</code>（表示は「在庫引当」））</td></tr>
+      </tbody>
+    </table>
+    <h3>実行の条件（上のカード）</h3>
+    <table>
+      <thead><tr><th>項目</th><th>送信名</th><th>入力</th><th>検証（実行のとき）</th><th>絞り込み</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">納期（この日まで）</td><td><code>delivery_date_to</code></td><td>日付。空可</td><td>日付であること</td><td>入れたら <code>orders.delivery_date ≦ 指定日</code>（<strong>納期が空の受注は対象外</strong>）。空なら納期で絞らない（納期が空の受注も最後に入る）。受注の納期は必須（003）のため、空の受注は実際には無い（念のための決まり）</td></tr>
+        <tr><td class="col-main">倉庫</td><td><code>warehouse_id</code></td><td>選択（自社の通常の倉庫。無効も含む）。空＝すべて</td><td>自社の通常の倉庫であること</td><td>入れたら、その倉庫を出荷倉庫に持つ<strong>行だけ</strong>を引き当てる（同じ受注の他の倉庫の行は引き当てない）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>カードの上に、今の条件での<strong>対象の件数</strong>（受注 n 件・行 m 行）を出す（画面を開いたとき・条件を変えて「件数を見る」を押したとき。白枠のボタン）。0件なら実行のボタンを押せない形にせず、押したら「対象の受注がありません。」と赤で知らせる（何も記録しない。条件を残して同じ画面）。</li>
+      <li><strong>開始から60分以内の実行中の記録があるとき</strong>は、カードに注意の色の帯「{実行者} が {開始日時} から実行中です。」を出し、実行のボタンを出さない（多重起動の防止。押されても処理の中で止まる）。</li>
+      <li><strong>実行中のまま60分を過ぎた記録</strong>は止まったものとみなし、帯を出さず、実行のボタンも出す。押すと、始める処理がその記録を異常終了にしてから始める（<a href="#batch-processing">処理の流れ</a> 1）。</li>
+    </ul>
+    <h3>操作と処理</h3>
+    <table>
+      <thead><tr><th>操作</th><th>表示条件</th><th>処理</th><th>完了後</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="col-main">一括引当を実行（青）</td>
+          <td>開始から60分以内の実行中の記録が無い</td>
+          <td>確認「条件に合う受注を、納期の早い順に引き当てます（受注 n 件）。よろしいですか？」のあと、<a href="#batch-processing">処理の流れ</a>のとおり</td>
+          <td>
+            正常終了：実行結果の詳細。「一括引当が終わりました：全部引当 a 件・一部引当 b 件・引き当てられなかった c 件・エラー d 件。」。エラーが1件以上なら赤の帯「エラーになった受注が d 件あります。下の「受注ごとの結果」で理由を確かめてください（ほかの受注の引当は行われています）。」を添える。<br>
+            <strong>異常終了</strong>：実行結果の詳細に赤の文「一括引当が途中で止まりました（{<code>error_message</code>}）。それまでに引き当てた受注はそのまま残っています。結果は実行履歴で確かめてください。」。<br>
+            始められなかった（対象0件・実行中）：一括引当の画面（条件を残す）に赤で理由
+          </td>
+        </tr>
+        <tr><td class="col-main">件数を見る（白）</td><td>常時</td><td>データの更新は無い</td><td>同じ画面（条件を残す）</td></tr>
+      </tbody>
+    </table>
+    <h3>実行履歴（下の表）</h3>
+    <table>
+      <thead><tr><th>列</th><th>対象カラム</th><th>表示内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">操作</td><td>—</td><td>「詳細」</td></tr>
+        <tr><td class="col-main">開始日時・終了日時</td><td><code>started_at</code>・<code>finished_at</code></td><td>そのまま（実行中は終了を「—」）</td></tr>
+        <tr><td class="col-main">実行者</td><td><code>users.name</code>（<code>executed_by</code>）</td><td>氏名</td></tr>
+        <tr><td class="col-main">条件</td><td><code>conditions</code></td><td>「納期〜2026-11-30・本社倉庫」／条件なしは「すべて」</td></tr>
+        <tr><td class="col-main">対象・正常・エラー</td><td><code>total_count</code>・<code>success_count</code>・<code>error_count</code></td><td>件数（受注の数）。<strong>正常＝全部引当＋一部引当＋引き当てられなかった</strong>の件数（途中で対象外になった受注は数えない）。エラーが1以上なら赤</td></tr>
+        <tr><td class="col-main">内訳</td><td><code>result_summary</code></td><td>全部引当 a・一部引当 b・引き当てられなかった c</td></tr>
+        <tr><td class="col-main">状態</td><td><code>status</code></td><td>バッジ（実行中＝blue・正常終了＝teal・異常終了＝red）</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li><strong>並び順</strong>：開始日時の降順。1ページ20件。検索条件は持たない。</li>
+    </ul>
+  </section>
+
+  <section id="batch-show">
+    <h2>実行結果の詳細</h2>
+    <h3>基本情報</h3>
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">ルート</td><td><code>GET /allocation-batches/{log}</code> → <code>allocation-batches.show</code></td></tr>
+        <tr><td class="col-main">必要な権限</td><td><code>allocation.batch</code></td></tr>
+      </tbody>
+    </table>
+    <h3>表示項目</h3>
+    <table>
+      <thead><tr><th>カード</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="col-main">実行</td><td>一覧の列と同じ項目。<code>error_message</code> があれば「エラーの内容」として赤で出す（異常終了のとき）</td></tr>
+        <tr><td class="col-main">受注ごとの結果</td><td><code>result_summary</code> に持つ受注ごとの結果：受注番号（受注詳細へのリンク。<code>order.view</code> を持つとき）・得意先・納期・結果（全部引当＝teal／一部引当＝amber／引き当てられなかった＝muted／エラー＝red）・引き当てた行数と数・メッセージ（一部・なしは受注詳細と同じ結果の知らせ、エラーは理由。エラーの文は赤）。結果の順は処理した順（納期の早い順）。途中で対象外になった受注（作成中へ戻された・引き当て済みになった）は出さない</td></tr>
+      </tbody>
+    </table>
+    <ul class="rules">
+      <li>画面の上の帯：一覧から実行したときの完了の文（正常終了・異常終了）と、エラーの受注が1件以上あるときの赤の帯（上の「操作と処理」の文）を出す。</li>
+      <li><code>result_summary</code>（JSON）の形：<code>{"allocated": a, "partial": b, "none": c, "orders": [{"order_id", "order_no", "customer_name", "delivery_date", "result", "lines", "quantity", "message"}]}</code>。<code>result</code> は <code>allocated</code>・<code>partial</code>・<code>none</code>・<code>error</code>。全部引当の <code>message</code> は空。<strong>受注番号・得意先名・納期は処理のときの値を写して持つ</strong>（受注が論理削除されても・得意先を直しても読める）。</li>
+      <li>受注ごとの結果は、件数が多くても全件を残す（1回の実行で数百件の想定。件数がそれを大きく超える運用になったら、別のテーブルに分けることを 005 で検討する）。</li>
+    </ul>
+  </section>
+
+  <section id="batch-processing">
+    <h2>処理の流れ</h2>
+    <ol>
+      <li><strong>始める（多重起動の防止）</strong>：対象が0件なら始めない（「対象の受注がありません。」。何も記録しない）→ 短いトランザクションで、会社の行（<code>companies</code>）を悲観ロック → 同じ会社・バッチ名 <code>allocation</code> で<strong>開始から60分以内の実行中</strong>の記録があれば止める（「{実行者} が {開始日時} から実行中です。終わってから実行してください。」）→ 無ければ実行中の記録を1行作る（<code>started_at</code>・<code>executed_by</code>・<code>conditions</code>＝<code>{"delivery_date_to", "warehouse_id"}</code>）→ コミット。
+        <ul><li>実行中のまま <strong>60分</strong>を過ぎた記録は止まったものとみなし、このとき<strong>異常終了</strong>（<code>error_message</code>「終わらないまま60分を過ぎたため、異常終了にしました」・<code>finished_at</code>）へ変えてから始める。</li></ul>
+      </li>
+      <li><strong>対象を抜き出す</strong>：受注確定（2）で、区分1の行で、出荷倉庫が入っていて、未引当数（受注数 − 出荷済数 − 打切数 − 引当数）が0より大きい行を持つ受注（倉庫を指定したらその倉庫の行）。納期の条件。並びは納期の昇順（空は最後。受注の納期は必須のため空の受注は実際には無い＝念のための並び順）→ 受注日の昇順 → 受注番号の昇順。対象の受注を先に読む（受注ごとの結果に写す受注番号・得意先名・納期も、ここで読む）。<code>total_count</code> に件数を入れる。</li>
+      <li><strong>1受注ずつ処理する</strong>（受注ごとに1つのトランザクション）：受注をロック → ロック後に状態と未引当数を確かめ直す（途中で別の人が作成中へ戻した・引き当てた受注は飛ばし、結果「対象外になった」として数えない）→ 受注詳細の在庫引当と同じ処理（倉庫の条件があればその倉庫の行だけ）→ 結果を全部・一部・なしで数える。
+        <ul>
+          <li>その受注で業務エラー（在庫を動かすサービスの拒否など）が起きたら、その受注だけ巻き戻し、結果「エラー」とその文を残して<strong>次の受注へ進む</strong>（学習資料：途中の異常で全体を止めない）。</li>
+          <li>その受注で<strong>想定外のエラー</strong>が起きたときも、その受注だけ巻き戻し、結果「エラー」・文「想定外のエラーで処理できませんでした。」を残して次の受注へ進む（中身の文は画面に出さずログに残す。総覧 S10）。<strong>DB の接続切れだけは</strong>次へ進まず、5 の異常終了にする。</li>
+        </ul>
+      </li>
+      <li><strong>終える</strong>：実行中の記録を更新する（<code>finished_at</code>・<code>success_count</code>＝<strong>全部引当＋一部引当＋引き当てられなかった</strong>の件数（対象外になった受注は記録しない・数えない）・<code>error_count</code>・<code>result_summary</code>・状態＝正常終了。エラーの受注があっても、処理を最後まで行えば正常終了）。</li>
+      <li>2〜3 の途中で処理そのものが止まる例外（DB の接続切れなど）が起きたら、記録を<strong>異常終了</strong>にし（<code>error_message</code> に例外の文。<code>finished_at</code>・その時点までの件数・受注ごとの結果も残す）、そこまでに処理した受注の引当はそのまま残す（受注ごとにコミット済みのため）。画面の文は「操作と処理」の異常終了の文。</li>
+    </ol>
+    <ul class="rules">
+      <li>処理の本体は1つのサービス（<code>AllocationBatchRunner</code>）にまとめ、コントローラーからは条件と実行者を渡して呼ぶだけにする（005 でコマンド・スケジューラから同じものを呼べるように）。</li>
+      <li>1受注の引当の処理は、受注詳細の在庫引当と<strong>同じサービスのメソッド</strong>を使う（倉庫の条件を引数で渡せる形）。2つ目の引当の処理を書かない。</li>
+      <li>棚卸中の倉庫でも止めない（総覧 S4）。</li>
+      <li>batch_execution_logs のモデルは <code>BelongsToCompany</code>。バッチ名は値の一覧で持つ（今は <code>allocation</code>＝「在庫引当」だけ。005 の締め請求・入金消込も同じテーブルを使い、値を足す）。状態は 1 実行中・2 正常終了・3 異常終了。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p>&gt;_ 販売管理アプリ 004b 出荷・在庫引当 ／ 一括引当 ／ 作成日: 2026-11-23 ／ 仕様書同期: 2026-11-25</p>
+</footer>
+
+</body>
+</html>

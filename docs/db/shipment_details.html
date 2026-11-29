@@ -13,8 +13,8 @@
   <p class="eyebrow">&gt;_ DB Design ／ 004b 出荷・在庫引当</p>
   <h1>shipment_details（出荷明細）</h1>
   <p class="desc">
-    出荷ヘッダに紐づき、どの受注明細行を実際に何個出荷したかを管理する明細テーブル。
-    1受注明細に対して複数回の出荷明細が発生しうる。
+    出荷ヘッダに紐づき、どの受注明細行を、どの在庫の行（倉庫×商品×ロット）から、いくつ出すよう指示し（指示数）、実際にいくつ出したか（確定数）を管理する明細テーブル。
+    引当の行（ロットごと）から作るため、1つの受注明細がロットをまたいで引き当ててあれば出荷明細も2行になる。1受注明細に対して複数回の出荷明細が発生しうる（004b design.html S7）。
   </p>
 </header>
 
@@ -29,11 +29,15 @@
       <tbody>
         <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>出荷明細ID</td></tr>
         <tr><td class="col-name">shipment_id</td><td>出荷ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出荷ヘッダ（<a target="_blank" href="shipments.html">shipments</a>）</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td>受注明細ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>元の受注明細行（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">quantity</td><td>実出荷数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>実出荷数量</td></tr>
+        <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>shipment_id</code>内で1から）。出荷指示の修正と出荷確定の取り消しのあとに振り直す。004b で追加</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td>受注明細ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>元の受注明細行（<a target="_blank" href="order_details.html">order_details</a>）。区分1（商品）の行だけ</td></tr>
+        <tr><td class="col-name">inventory_id</td><td>在庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>出す在庫の行（<a target="_blank" href="inventories.html">inventories</a>）。倉庫×商品×ロットが決まる。引当のロットのまま（確定で変えられるのは数だけ）。004b で追加（004b D8）</td></tr>
+        <tr><td class="col-name">instructed_quantity</td><td>指示数</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>出荷指示の数。引当の行の「指示していない分」まで。004b で追加（004b D16）</td></tr>
+        <tr><td class="col-name">quantity</td><td>確定数</td><td class="col-type">DECIMAL(15,2)</td><td></td><td>実際に出した数。<strong>NULL可</strong>（出荷確定のときに入れ、確定前は NULL。004b で「実出荷数量・NOT NULL」から変更）。0以上・指示数以下。確定数0の行も「出せなかった」記録として残す</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
+    <div class="note-box">複合UNIQUE制約：<code>(shipment_id, order_detail_id, inventory_id)</code>（同じ出荷の中で同じ「受注明細×在庫の行」は1行）、<code>(shipment_id, line_no)</code>。</div>
   </section>
 
   <section>
@@ -41,6 +45,8 @@
     <ul class="rules">
       <li><a target="_blank" href="shipments.html">shipments</a>：出荷ヘッダ（多対1）</li>
       <li><a target="_blank" href="order_details.html">order_details</a>：元の受注明細行（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：出す在庫の行（多対1。004b で追加）</li>
+      <li><a target="_blank" href="return_details.html">return_details</a>：この明細に対する返品明細（1対多。004b で追加）</li>
     </ul>
   </section>
 
@@ -49,15 +55,23 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">分割出荷への対応</div>
-        <p>1件の<a target="_blank" href="order_details.html">order_details</a>に対して、複数回の出荷明細（本テーブルの複数行）が発生しうる。1受注明細:出荷明細は1対多の関係となる。</p>
+        <p>1件の<a target="_blank" href="order_details.html">order_details</a>に対して、複数回の出荷明細（本テーブルの複数行）が発生しうる。1受注明細:出荷明細は1対多の関係となる。ロットをまたいで引き当てた明細は、同じ出荷の中でもロットごとに行が分かれる。</p>
       </div>
       <div class="policy-card">
         <div class="label">出荷確定時の連動更新</div>
-        <p>出荷確定時に、対応する<a target="_blank" href="order_details.html">order_details</a>.<code>shipped_quantity</code>へ<code>quantity</code>を加算する。加算後の値が受注数量を超過しないことをトランザクション内で検証する。</p>
+        <p>出荷確定時に、在庫を動かすサービスで在庫の行の実在庫・引当残数を確定数だけ減らし（履歴は 2:出庫 と 4:引当解除 の2行）、対応する<a target="_blank" href="order_details.html">order_details</a>の<code>shipped_quantity</code>へ確定数を加算して<code>allocated_quantity</code>から引く。全行が0の確定は拒否する（出荷指示を取り消すよう案内）。指示数 − 確定数は引当のまま受注に残る（004b design.html S5・S7）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">在庫消込との関係</div>
-        <p>出荷確定時、対応する<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>のステータスを「出荷済消込」に更新し、引当在庫を実際の在庫減算につなげる。</p>
+        <div class="label">引当の行との関係</div>
+        <p>出荷明細は<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>の行から作るが、引当の行を参照せず在庫の行を直接指す（引当の行は数が0になると消えるため）。出荷指示・修正・取り消し・確定で、同じ「受注明細×在庫の行」の引当の行の<code>quantity</code>・<code>instructed_quantity</code>を同じトランザクションで動かす。当初の設計の「引当のステータスを出荷済消込にする」は廃止した。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">確定の取り消し</div>
+        <p>出荷確定を取り消すと、確定数0の行は消し、それ以外の行は確定数を指示数にして確定数を NULL に戻す（出荷は出荷指示済に戻る）。そのあと行番号を振り直す（004b design.html S8）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">company_id を持たない</div>
+        <p>会社による自動の絞り込みが効かないため、必ず親の出荷（<a target="_blank" href="shipments.html">shipments</a>）を経由して取得する。</p>
       </div>
     </div>
   </section>

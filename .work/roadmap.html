@@ -269,7 +269,7 @@
           <td class="num">004b<span class="slug">shipment_allocation</span></td>
           <td class="group-name">出荷・在庫引当</td>
           <td class="topics">basic_business_flow（出荷）, batch_processing（在庫引当バッチ）</td>
-          <td class="topics">在庫引当（受注詳細のボタン・一括引当バッチ・引当解除）、受注の引当状況・出荷状況・残数の打ち切り、出荷登録（出荷指示→出荷確定・分割出荷）、返品</td>
+          <td class="topics">在庫引当（受注詳細のボタン・一括引当バッチ・引当解除）、受注の引当状況・出荷状況・残数の打ち切り、出荷登録（出荷指示→出荷確定・分割出荷・出荷指示の一括作成・まとめて確定）、返品（良品・不良品）</td>
           <td class="dep">003, 004a</td>
         </tr>
         <tr>
@@ -380,13 +380,13 @@
   <section>
     <h2>次のアクション</h2>
     <ul class="rules">
-      <li><strong>現在地</strong>：000〜003 は完了（003 は実装・コミット済み）。<strong>004 は 004a 在庫管理 → 004b 出荷・在庫引当 の2グループに分けた</strong>（2026-11-15。理由は下）。<strong>004a の design.html 一式が完成</strong>し、業務の決まりはすべてユーザー確認済み。</li>
+      <li><strong>現在地</strong>：000〜004a は完了（004a は実装・コミット済み。2026-11-23）。<strong>004 は 004a 在庫管理 → 004b 出荷・在庫引当 の2グループに分けた</strong>（2026-11-15。理由は下）。<strong>004b は実装まで完了</strong>（coding_plan フェーズ1〜8 を 2026-11-24〜25 に実装し、レビューの指摘 R1〜R14 も直した。フェーズ9 の仕様書同期を 2026-11-25 に実施。未コミット）。<code>php artisan test</code> 106件・<code>php artisan dusk</code> 89件がすべて通過。</li>
       <li><strong>004 を分けた理由</strong>：004 の相談で、推奨の基準を「一般的な販売管理（中〜大規模）の作り」にして範囲を広げた結果（足りる分だけの引当・一括引当バッチ・出荷の2段階・返品・不良品倉庫・ロット・入庫・在庫調整・移動・棚卸）、1グループとしては 003 より大きくなった。引当・出荷は在庫管理の上に乗るため、先に在庫管理を1サイクル回して確かめる。番号は枝番にし、005 以降は変えない（「004」「005」を書いた多数のファイルの書き換えを避けるため）。今ある「004」の記述は、ほとんど出荷・引当のことなので 004b と読み替える。</li>
       <li>004a の仕様書は<strong>機能別に6ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール S0〜S12・決定の記録 D1〜D14）／<code>design_inventory.html</code>（在庫・ロット・マスタの変更）／<code>design_receipt.html</code>（入庫）／<code>design_adjustment.html</code>（在庫調整）／<code>design_transfer.html</code>（倉庫間移動）／<code>design_stocktake.html</code>（実地棚卸）。学習資料との照合結果は <code>coverage_check.md</code>。</li>
       <li>申し送り：フォルダを <code>004a_inventory_management/</code>（3件。取込済み）と <code>004b_shipment_allocation/</code>（003 からの5件＋002 Q1 の 004b 分＋004a からの4件）に分けた。004a から後続へ8件を出した（004b へ5件・006 へ2件・007 へ1件）。</li>
-      <li>004b の相談で決まった内容は <code>docs/spec/004b_shipment_allocation/decisions_draft.md</code> に記録してある。004a の実装が終わったら、これを元に 004b の design.html を作る。</li>
-      <li><strong>次の作業</strong>：<code>create-spec-package-55</code> に 004a の design.html を渡して橋渡しspecを生成する（<strong>総覧の構成ファイル一覧にある6ファイルすべてを正本として読む</strong>）。その後 <code>create-coding-plan-55</code> でフェーズ実装計画を作成する。</li>
-      <li>004a の実装で<strong>002 の既存コードに手を入れる</strong>（在庫レコードの作成・削除画面の廃止、商品・倉庫マスタの列と参照制限、在庫の権限の作り直し）。002 の Dusk テストのうち在庫を前提にしたものを直し、<strong>デグレ確認（B群）</strong>を計画に含める。</li>
+      <li>004b の仕様書は<strong>機能別に5ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール S0〜S15・決定の記録 D1〜D16）／<code>design_order.html</code>（受注・マスタ・在庫の画面の変更と引当・打ち切り）／<code>design_allocation_batch.html</code>（一括引当）／<code>design_shipment.html</code>（出荷）／<code>design_return.html</code>（返品）。相談の経緯は <code>decisions_draft.md</code>、学習資料との照合結果は <code>coverage_check.md</code>。004b の申し送り10件は取込済み。004b から後続へ4件を出した（005 へ3件・006 へ1件）。</li>
+      <li>004b の spec・coding_plan は <code>docs/spec/004b_shipment_allocation/changes/001_20261124/</code>。実装で足したクラス名・レビューで直した不具合は coding_plan の「実装の結果」にまとめた。004b の実装で<strong>003 の受注を作り直した</strong>（受注のステータスは 1 作成中・2 受注確定・5 完了・6 キャンセル。引当状況・出荷状況は別の列）。002 の得意先マスタ・004a の在庫を動かすサービスと在庫の画面にも手を入れ、003・004a・000 の設計書に注記した。</li>
+      <li><strong>次の作業</strong>：004b のテストケース（<code>_7_dusk_testcase_</code>）を作る。003 の受注のテストケースのうち状態・ボタンに関わるものを Dusk にするかを決め、<strong>デグレ確認（B群）</strong>を含める。あわせて学習ガイドを作る。そのあとコミット（ユーザーの指示を待つ）。</li>
     </ul>
   </section>
 

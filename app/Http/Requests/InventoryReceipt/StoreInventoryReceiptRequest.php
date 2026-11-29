@@ -4,7 +4,6 @@ namespace App\Http\Requests\InventoryReceipt;
 
 use App\Enums\PermissionCode;
 use App\Enums\ReceiptType;
-use App\Enums\WarehouseType;
 use App\Http\Requests\Concerns\ValidatesNewLotInput;
 use App\Http\Requests\Concerns\ValidatesStockDetails;
 use App\Models\Product;
@@ -61,7 +60,7 @@ class StoreInventoryReceiptRequest extends FormRequest
      */
     public static function selectableWarehouses()
     {
-        return Warehouse::query()->where('is_active', true)->where('warehouse_type', WarehouseType::Normal->value)->orderBy('code')->get();
+        return Warehouse::query()->shippable()->where('is_active', true)->orderBy('code')->get();
     }
 
     /**

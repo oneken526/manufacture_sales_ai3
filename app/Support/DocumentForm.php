@@ -113,6 +113,8 @@ class DocumentForm
                 'quantity' => (string) ($row['quantity'] ?? ''),
                 'unit_price' => (string) ($row['unit_price'] ?? ''),
                 'discount_amount' => (string) ($row['discount_amount'] ?? ''),
+                // 受注だけが送る出荷倉庫（004b）。見積では送られないため空になる。
+                'warehouse_id' => (string) ($row['warehouse_id'] ?? ''),
             ];
         }
 
@@ -147,6 +149,8 @@ class DocumentForm
                 'discount_amount' => $type === DetailType::Product && bccomp((string) $detail->discount_amount, '0', 2) !== 0
                     ? Decimal::trimTrailingZeros((string) $detail->discount_amount)
                     : '',
+                // 受注明細の出荷倉庫（004b）。見積明細は列を持たないため空になる。
+                'warehouse_id' => (string) ($detail->warehouse_id ?? ''),
             ];
 
             $index++;
@@ -171,6 +175,7 @@ class DocumentForm
             'quantity' => '1',
             'unit_price' => '',
             'discount_amount' => '',
+            'warehouse_id' => '',
         ];
     }
 

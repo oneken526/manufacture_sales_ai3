@@ -4,6 +4,7 @@ namespace App\Http\Requests\Order;
 
 use App\Enums\PermissionCode;
 use App\Http\Requests\Concerns\ValidatesDocumentDetails;
+use App\Http\Requests\Concerns\ValidatesOrderWarehouses;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class UpdateOrderRequest extends FormRequest
 {
-    use ValidatesDocumentDetails;
+    use ValidatesDocumentDetails, ValidatesOrderWarehouses;
 
     public function authorize(): bool
     {
@@ -40,7 +41,7 @@ class UpdateOrderRequest extends FormRequest
             'staff_id' => '担当者',
             'details' => '明細',
             'version' => 'バージョン',
-        ], $this->detailAttributes());
+        ], $this->detailAttributes(), $this->warehouseAttributes());
     }
 
     /**
@@ -66,22 +67,23 @@ class UpdateOrderRequest extends FormRequest
                 Rule::in(User::selectableStaff($order?->staff_id)->pluck('id')->all()),
             ],
             'version' => ['required', 'integer'],
-        ], $this->detailRules($this->currentDetailIds()));
+        ], $this->detailRules($this->currentDetailIds()), $this->warehouseRules($order));
     }
 
     public function after(): array
     {
         return [
             fn (Validator $validator) => $this->validateDetailBusinessRules($validator),
-            // 出荷が始まっている明細行の削除・数量減少は拒否する（003では常に0のため実際に効くのは004以降）。
+            // 出荷済・請求済・引当のある明細行の削除・数量減少は拒否する（安全のための確認。004b design.html S8）。
             fn (Validator $validator) => $this->validateShippedDetails($validator),
         ];
     }
 
     /**
-     * 出荷済数・請求済数が0でない明細行を守る（design.html S6「削除の制限」）。
+     * 出荷済数・請求済数・引当数が0でない明細行を守る（003 design.html S6「削除の制限」・004b design.html S8）。
      *
-     * 003の時点では常に0のため制限が効くのは004以降だが、判定は003で実装しておく。
+     * 作成中へ戻せるのは出荷が始まる前だけで、戻すときに引当も外れるため通常は働かない。安全のための確認として残す
+     * （004b で引当数の条件を足した。申し送り 003_S6）。
      */
     private function validateShippedDetails(Validator $validator): void
     {
@@ -96,7 +98,7 @@ class UpdateOrderRequest extends FormRequest
             ->keyBy(fn ($row) => (int) $row['id']);
 
         foreach ($order->details as $detail) {
-            if (! $detail->hasShipped() && ! $detail->hasInvoiced()) {
+            if (! $detail->hasShipped() && ! $detail->hasInvoiced() && ! $detail->hasAllocated()) {
                 continue;
             }
 
@@ -105,7 +107,7 @@ class UpdateOrderRequest extends FormRequest
             if ($row === null) {
                 $validator->errors()->add(
                     'details',
-                    sprintf('%d行目（%s）は出荷済または請求済のため削除できません。', $detail->line_no, $detail->product_name)
+                    sprintf('%d行目（%s）は出荷済・請求済または引当済のため削除できません。', $detail->line_no, $detail->product_name)
                 );
 
                 continue;
@@ -114,7 +116,7 @@ class UpdateOrderRequest extends FormRequest
             if (bccomp((string) ($row['quantity'] ?? '0'), (string) $detail->quantity, 2) < 0) {
                 $validator->errors()->add(
                     'details',
-                    sprintf('%d行目（%s）は出荷済または請求済のため数量を減らせません。', $detail->line_no, $detail->product_name)
+                    sprintf('%d行目（%s）は出荷済・請求済または引当済のため数量を減らせません。', $detail->line_no, $detail->product_name)
                 );
             }
         }

@@ -2,7 +2,7 @@
 
 - 出元: 004a 在庫管理 / design.html S5・S6・D2・D4・D10
 - 受け取り: 004b 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S4・S7）
 - 詳細: [004a design.html S5 ロット](../../004a_inventory_management/design.html#lots) ／ [S6 倉庫の区分](../../004a_inventory_management/design.html#warehouse-type)
 
 ## 背景

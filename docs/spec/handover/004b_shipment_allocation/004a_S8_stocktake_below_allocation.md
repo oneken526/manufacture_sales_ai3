@@ -2,7 +2,7 @@
 
 - 出元: 004a 在庫管理 / design.html S8
 - 受け取り: 004b 出荷・在庫引当
-- 状態: 未取込
+- 状態: 取込済み（2026-11-23 / 004b design.html S8）
 - 詳細: [004a design.html S8 棚卸中の停止](../../004a_inventory_management/design.html#stocktake-freeze) ／ [実地棚卸の差の確認・確定](../../004a_inventory_management/design_stocktake.html#stocktake-review)
 
 ## 背景

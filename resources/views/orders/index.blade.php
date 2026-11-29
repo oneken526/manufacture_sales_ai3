@@ -28,8 +28,14 @@
         <x-search-checkbox-group name="credit_exceeded" :options="['1' => '与信超過のみ']" label="抽出" />
         {{-- 納期で「今週納期の受注」を探す用途。 --}}
         <x-search-date-range name="delivery_date" label="納期" class="col-span-2" />
+        {{-- 004b：出荷倉庫（その倉庫を出荷倉庫に持つ区分1の行がある受注）・引当状況・出荷状況。どれも未選択なら絞り込まない。 --}}
+        <x-search-select name="warehouse_id" label="出荷倉庫" :options="$warehouseOptions" />
         <x-search-checkbox-group name="status[]" label="ステータス"
             :options="\App\Enums\OrderStatus::options()" :default="$defaultStatuses" class="col-span-3" />
+        <x-search-checkbox-group name="allocation_status[]" label="引当状況"
+            :options="\App\Enums\OrderAllocationStatus::options()" />
+        <x-search-checkbox-group name="shipment_status[]" label="出荷状況"
+            :options="\App\Enums\OrderShipmentStatus::options()" class="col-span-2" />
     </x-search-panel>
 
     <div class="overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">
@@ -52,6 +58,8 @@
                         <th class="px-5 py-3 font-semibold">得意先名</th>
                         <th class="px-5 py-3 text-right font-semibold">税込合計金額</th>
                         <th class="px-5 py-3 font-semibold">ステータス</th>
+                        <th class="px-5 py-3 font-semibold">引当</th>
+                        <th class="px-5 py-3 font-semibold">出荷</th>
                         <th class="px-5 py-3 font-semibold">担当者</th>
                         <th class="px-5 py-3 font-semibold">与信超過</th>
                     </tr>
@@ -71,6 +79,9 @@
                             <td class="px-5 py-3">
                                 <x-order-status-badge :status="$order->status" />
                             </td>
+                            {{-- 引当状況は受注確定のとき、出荷状況は受注確定・完了のときだけバッジ。それ以外は「—」（004b design_order.html）。 --}}
+                            <td class="px-5 py-3"><x-order-progress-badge :order="$order" kind="allocation" /></td>
+                            <td class="px-5 py-3"><x-order-progress-badge :order="$order" kind="shipment" /></td>
                             <td class="px-5 py-3">{{ $order->staff?->name ?? '—' }}</td>
                             {{-- 与信超過額が記録されている行に警告バッジを出す（D8）。 --}}
                             <td class="px-5 py-3">
@@ -81,7 +92,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する受注がありません。</td>
+                            <td colspan="11" class="px-5 py-6 text-center text-sm text-[#8a90a0]">該当する受注がありません。</td>
                         </tr>
                     @endforelse
                 </tbody>

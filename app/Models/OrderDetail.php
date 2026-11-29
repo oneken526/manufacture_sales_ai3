@@ -7,6 +7,7 @@ use App\Enums\TaxCategory;
 use App\Models\Concerns\IsDocumentDetail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * 受注明細。見積明細と同じ構成で、段階別数量（出荷済数・請求済数）を加えたもの。
@@ -21,16 +22,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class OrderDetail extends Model
 {
-    use IsDocumentDetail;
+    use IsDocumentDetail {
+        writableDetailAttributes as documentDetailAttributes;
+    }
 
     /*
      * order_id・line_no・product_name・unit・amount・tax_category・tax_rateは意図的に
      * fillableへ含めない。区分に応じてサーバーが決めて書き込む値のため。
      * shipped_quantity・invoiced_quantityも004・005の処理が更新する値のため含めない。
+     * 004b の allocated_quantity（引当数）・closed_quantity（打切数）も 004b の引当・出荷のサービスだけが更新する
+     * ため含めない（004b design.html S2）。出荷倉庫（warehouse_id）は受注の入力で保存するため含める。
      */
     protected $fillable = [
         'detail_type',
         'product_id',
+        'warehouse_id',
         'quantity',
         'unit_price',
         'discount_amount',
@@ -43,7 +49,9 @@ class OrderDetail extends Model
             'tax_category' => TaxCategory::class,
             // decimalキャストは文字列を返す。BCMathへそのまま渡すためfloatへ変換しない（S3）。
             'quantity' => 'decimal:2',
+            'allocated_quantity' => 'decimal:2',
             'shipped_quantity' => 'decimal:2',
+            'closed_quantity' => 'decimal:2',
             'invoiced_quantity' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'discount_amount' => 'decimal:2',
@@ -63,6 +71,14 @@ class OrderDetail extends Model
     }
 
     /**
+     * 引き当てているか（004b）。引当数が0でない明細は、編集で削除・数量減少しない（安全のための確認。004b design.html S8）。
+     */
+    public function hasAllocated(): bool
+    {
+        return bccomp((string) $this->allocated_quantity, '0', 2) > 0;
+    }
+
+    /**
      * 請求が始まっているか。005以降で値が入る。
      */
     public function hasInvoiced(): bool
@@ -70,9 +86,84 @@ class OrderDetail extends Model
         return bccomp((string) $this->invoiced_quantity, '0', 2) > 0;
     }
 
+    /**
+     * 差分更新で書き込みを許可するカラム。見積明細と同じ列に、受注明細だけが持つ出荷倉庫を足す（004b design.html S3）。
+     * 引当数・打切数・出荷済数・請求済数は含めない（004b の引当・出荷のサービス、005 の請求だけが更新する）。
+     *
+     * @return array<int, string>
+     */
+    public static function writableDetailAttributes(): array
+    {
+        return [...self::documentDetailAttributes(), 'warehouse_id'];
+    }
+
+    /**
+     * 受注残（出荷を待つ数）＝ 受注数 − 出荷済数 − 打切数（004b design.html S2）。区分2・3 は常に0。
+     */
+    public function remainingQuantity(): string
+    {
+        return bcsub(bcsub((string) $this->quantity, (string) $this->shipped_quantity, 2), (string) $this->closed_quantity, 2);
+    }
+
+    /**
+     * 未引当数 ＝ 受注残 − 引当数（004b design.html S2）。
+     */
+    public function unallocatedQuantity(): string
+    {
+        return bcsub($this->remainingQuantity(), (string) $this->allocated_quantity, 2);
+    }
+
+    /**
+     * 出荷指示中の数 ＝ 引当の行の instructed_quantity の合計（受注明細には列を持たない。004b design.html S2）。
+     * 画面で使うときは allocations を先に読み込んでおく（with('details.allocations')）。
+     */
+    public function instructedQuantity(): string
+    {
+        return $this->allocations->reduce(
+            fn (string $sum, InventoryAllocation $allocation) => bcadd($sum, (string) $allocation->instructed_quantity, 2),
+            '0.00'
+        );
+    }
+
+    /**
+     * 外せる引当（指示していない分）の合計 ＝ 引当の行の quantity − instructed_quantity の合計（004b design.html S5）。
+     * 画面で使うときは allocations を先に読み込んでおく。
+     */
+    public function releasableQuantity(): string
+    {
+        return $this->allocations->reduce(
+            fn (string $sum, InventoryAllocation $allocation) => bcadd($sum, $allocation->uninstructed_quantity, 2),
+            '0.00'
+        );
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * 出荷倉庫（004b design.html S3）。区分2・3 の行は NULL。無効・削除した倉庫も表示できるよう withTrashed。
+     */
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class)->withTrashed();
+    }
+
+    /**
+     * 引当の行（ロットごと。004b design.html S5）。
+     */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(InventoryAllocation::class)->orderBy('id');
+    }
+
+    /**
+     * 打ち切りの記録（004b design.html S8）。
+     */
+    public function closings(): HasMany
+    {
+        return $this->hasMany(OrderDetailClosing::class)->orderBy('closed_at')->orderBy('id');
     }
 
     /**

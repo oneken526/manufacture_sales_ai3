@@ -6,6 +6,7 @@ use App\Enums\LotExpiryStatus;
 use App\Enums\PermissionCode;
 use App\Http\Controllers\Concerns\ReadsSearchConditions;
 use App\Models\Inventory;
+use App\Models\InventoryAllocation;
 use App\Models\Product;
 use App\Models\Warehouse;
 use App\Services\Inventory\InTransitStock;
@@ -62,6 +63,9 @@ class InventoryController extends Controller
             $query->whereRaw('inventories.actual_quantity - inventories.allocated_quantity > 0');
         } elseif ($request->query('stock') === 'out_of_stock') {
             $query->whereRaw('inventories.actual_quantity - inventories.allocated_quantity <= 0');
+        } elseif ($request->query('stock') === 'negative') {
+            // 棚卸の確定で実在庫が引当残数を下回った在庫を探す（004b design.html S8 / D13。担当者が外す受注を選ぶ）。
+            $query->whereRaw('inventories.actual_quantity - inventories.allocated_quantity < 0');
         }
 
         // 期限（期限切れ／期限間近）。判定はロットのモデルの1か所（Lot::scopeExpiryStatus）。
@@ -119,8 +123,21 @@ class InventoryController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
+        // 引当中の受注（この在庫の行を指す引当の行。受注の納期の早い順。004b design_order.html「在庫詳細」）。
+        // 引当の行は company_id を持たないため、この在庫の行（自社のもの）の ID で絞る。
+        $allocations = InventoryAllocation::query()
+            ->where('inventory_id', $inventory->getKey())
+            ->with('orderDetail.order.customer')
+            ->get()
+            ->sortBy(fn (InventoryAllocation $allocation) => [
+                $allocation->orderDetail?->order?->delivery_date?->format('Y-m-d') ?? '9999-12-31',
+                $allocation->orderDetail?->order?->order_no,
+            ])
+            ->values();
+
         return view('inventories.show', [
             'inventory' => $inventory,
+            'allocations' => $allocations,
             // この倉庫に実施中の棚卸があれば帯を出す（design_inventory.html「在庫詳細」）。
             'stocktake' => $inventory->warehouse?->inProgressStocktake(),
             'inTransit' => InTransitStock::quantitiesFor([$inventory])[$inventory->getKey()],

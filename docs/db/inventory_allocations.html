@@ -13,8 +13,10 @@
   <p class="eyebrow">&gt;_ DB Design ／ 004b 出荷・在庫引当</p>
   <h1>inventory_allocations（在庫引当）</h1>
   <p class="desc">
-    受注明細と在庫の紐付けを管理し、出荷前の在庫を確保（引当）する状態を保持する。
-    受注確定・出荷確定・引当解除に伴うステータス遷移を追跡する。
+    受注明細が在庫の行（倉庫×商品×ロット）から今押さえている数（引当）を、「受注明細×在庫の行」ごとに1行で持つテーブル。
+    そのうち出荷指示を出した数も持つ。引当・解除・出荷の経過は在庫の履歴（inventory_transactions）に残る。
+    当初の設計（引当1回ごとの行＋状態：引当中・引当解除・出荷済消込）を、分割出荷・一部解除で1行の中の数が分かれても持てる形に
+    004b で作り直した（004b design.html S5 / D15）。
   </p>
 </header>
 
@@ -27,22 +29,25 @@
         <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
       </thead>
       <tbody>
-        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>在庫引当ID</td></tr>
-        <tr><td class="col-name">order_detail_id</td><td>引当対象の受注明細</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当対象の受注明細（<a target="_blank" href="order_details.html">order_details</a>）</td></tr>
-        <tr><td class="col-name">inventory_id</td><td>引当元の在庫</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当元の在庫（<a target="_blank" href="inventories.html">inventories</a>）</td></tr>
-        <tr><td class="col-name">allocated_quantity</td><td>引当数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>引当数量</td></tr>
-        <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:引当中 / 2:引当解除 / 3:出荷済消込）</td></tr>
-        <tr><td class="col-name">allocated_at</td><td>引当日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>引当日時</td></tr>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>引当の行のID</td></tr>
+        <tr><td class="col-name">order_detail_id</td><td>受注明細ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当対象の受注明細（<a target="_blank" href="order_details.html">order_details</a>）。区分1（商品）の行だけ</td></tr>
+        <tr><td class="col-name">inventory_id</td><td>在庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>引当元の在庫の行（<a target="_blank" href="inventories.html">inventories</a>）。倉庫×商品×ロットが決まる。倉庫は受注明細の出荷倉庫</td></tr>
+        <tr><td class="col-name">quantity</td><td>引当数</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>今押さえている数（0より大きい）。出荷指示中の分を含む。<strong>0になったら行を消す</strong>（下記）。当初の設計の<code>allocated_quantity</code>から名前を変えた（004b D15）</td></tr>
+        <tr><td class="col-name">instructed_quantity</td><td>出荷指示中の数</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>そのうち出荷指示を出した数（≦ <code>quantity</code>）。引当解除できるのは <code>quantity − instructed_quantity</code>（指示していない分）だけ。004b で追加</td></tr>
+        <tr><td class="col-name">allocated_at</td><td>引当日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>この組み合わせに最初に引き当てた日時（行を作ったときに入れ、引き当て足しても変えない。出荷確定の取り消しで行を作り直したときは、その取り消しの日時）</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
+    <div class="note-box">複合UNIQUE制約：<code>(order_detail_id, inventory_id)</code>。同じ組み合わせに引き当て足すときは行を増やさず数を足す。当初の設計の<code>status</code>列（1:引当中 / 2:引当解除 / 3:出荷済消込）は<strong>持たない</strong>（004b で廃止。経過は在庫の履歴で追う）。<code>company_id</code>・<code>deleted_at</code>は持たない。</div>
   </section>
 
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
       <li><a target="_blank" href="order_details.html">order_details</a>：引当対象の受注明細（多対1）</li>
-      <li><a target="_blank" href="inventories.html">inventories</a>：引当元の在庫（多対1）</li>
+      <li><a target="_blank" href="inventories.html">inventories</a>：引当元の在庫の行（多対1）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：引当・引当解除の経過（区分3:引当／4:引当解除、関連元1:受注）。外部キーではない</li>
+      <li><a target="_blank" href="shipment_details.html">shipment_details</a>：この行からは参照されない（出荷明細は在庫の行を直接指す）</li>
     </ul>
   </section>
 
@@ -50,20 +55,32 @@
     <h2>業務ルール・注意点</h2>
     <div class="policy-grid">
       <div class="policy-card">
-        <div class="label">受注確定と引当の同時実行</div>
-        <p>受注確定時の在庫引当と受注ヘッダの更新は同一トランザクションで行う。在庫不足が発生する場合は明細単位で整合性を確認し、一部のみ引当済とする状態を避ける。</p>
+        <div class="label">足りる分だけ引き当てる</div>
+        <p>在庫が足りなければ、足りる分だけ引き当てて残りは未引当で残す（004b D2）。1つのロットで足りなければ次のロットから取り、行はロット（在庫の行）ごとに分かれる。<strong>1つの受注の引当は1つのトランザクション</strong>で、途中で例外が起きたらその受注の引当をすべて巻き戻す（在庫が足りないことは例外ではなく、正常に終わる）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">引当順序</div>
-        <p>複数の受注が同一商品の在庫を取り合う場合、引当順序は受注日順などの業務ルールに従う（引当バッチの処理順を参照）。</p>
+        <div class="label">引当の対象と順序</div>
+        <p>対象は受注確定（2）の受注の区分1の行で、未引当数が0より大きい行。行の出荷倉庫の、その商品の在庫だけから取る（不良品の倉庫は対象外。無効にした倉庫からは取る）。期限切れのロットは除き、有効在庫（実在庫 − 引当残数）が0以下の行は飛ばす。ロットの順は賞味期限の昇順 → 期限が空のロットは最初の入庫日の古い順 → ロットIDの昇順。一括引当の受注の順は納期の早い順（空は最後）→ 受注日 → 受注番号（004b design.html S4 / D1・D5）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">3つの数を一緒に更新する</div>
+        <p>受注明細の<code>allocated_quantity</code>＝その明細の行の<code>quantity</code>の合計、在庫の行の<code>allocated_quantity</code>（引当残数）＝その在庫の行を指す行の<code>quantity</code>の合計。この3つは同じトランザクションで合わせて更新し、どれか1つだけを動かす経路を作らない。行を書くのは 004b の引当・出荷のサービスだけ（004b design.html S5）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">各操作での数の動き</div>
+        <p>引当 n：<code>quantity</code> ＋n（無ければ行を作る）。引当解除 n：<code>quantity</code> −n（n ≦ 指示していない分）。出荷指示 i：<code>instructed_quantity</code> ＋i（≦ 指示していない分）、指示の修正で減らす・取り消し：−i。出荷確定（指示 i・確定 c ≦ i）：<code>quantity</code> −c・<code>instructed_quantity</code> −i（i − c は指示していない引当に戻る）。出荷確定の取り消し（確定 c）：<code>quantity</code> ＋c・<code>instructed_quantity</code> ＋c（無ければ行を作り直す）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">0になったら行を消す</div>
+        <p><code>quantity</code>が0になった行は物理削除する。経過は在庫の履歴にあり、出荷明細は在庫の行を直接指してこの行を参照しないため、行を消しても追跡は途切れない。当初の設計のステータス遷移（引当中 → 引当解除／出荷済消込）は、この削除と在庫の履歴で置き換えた。</p>
       </div>
       <div class="policy-card">
         <div class="label">排他制御</div>
-        <p>在庫更新箇所（引当・引当解除・消込）では、悲観ロック（<code>SELECT ... FOR UPDATE</code>）を基本の排他制御方式とし、同時実行時の在庫数不整合を防ぐ。</p>
+        <p>受注の行を悲観ロックしてから、在庫の行を在庫を動かすサービスの中でロックする（倉庫の共有ロック → 在庫の行をIDの昇順で<code>SELECT ... FOR UPDATE</code>）。受注どうしのロックの順をそろえるため、引当・引当解除・打ち切りは明細を「出荷倉庫・商品・行番号」の順に、明細の中では在庫の行のIDの順に処理する（004b design.html S11）。棚卸中の倉庫でも引当・引当解除は止めない（実物を動かさないため）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">ステータス遷移</div>
-        <p>「引当中」から、キャンセル等で在庫を戻す場合は「引当解除」、出荷確定した場合は「出荷済消込」へ遷移する。いずれも<a target="_blank" href="inventories.html">inventories</a>側の数量更新と連動する。</p>
+        <div class="label">company_id を持たない</div>
+        <p>会社による自動の絞り込みが効かないため、必ず受注明細（＝受注）を経由して取得する。</p>
       </div>
     </div>
   </section>

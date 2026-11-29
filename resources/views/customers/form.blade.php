@@ -101,6 +101,22 @@
                     @error('rounding_method')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>
             </div>
+
+            {{-- 既定の出荷倉庫（004b design.html S3）。受注の入力で得意先を選ぶと、受注の出荷倉庫の初期値に入る。
+                 選択肢は有効な通常の倉庫（不良品の倉庫は出さない）。保存済みの倉庫を無効にした場合はそれも残す。 --}}
+            <div class="mt-4 grid grid-cols-2 gap-4">
+                <div>
+                    <label for="default-warehouse-id" class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">既定の出荷倉庫</label>
+                    <select id="default-warehouse-id" name="default_warehouse_id" class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
+                        <option value="">（指定しない）</option>
+                        @foreach ($warehouseOptions as $warehouse)
+                            <option value="{{ $warehouse->id }}" @selected((string) old('default_warehouse_id', $customer->default_warehouse_id) === (string) $warehouse->id)>{{ \App\Support\OptionLabel::of($warehouse) }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">受注の入力で、出荷倉庫の初期値として入ります。</p>
+                    @error('default_warehouse_id')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+                </div>
+            </div>
         </div>
 
         <div class="mb-6 rounded-[10px] border border-[#c0c4cc] bg-white px-[26px] py-6">

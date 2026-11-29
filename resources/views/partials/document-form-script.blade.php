@@ -9,9 +9,11 @@
     消費税額・税込合計は、入力中の明細をサーバーへ送り、保存と同じ計算で試算した結果を表示する
     （DocumentTotalsController。2026-10-15 ユーザー判断）。
 
-    見積と受注で違うのは次の2点だけで、どちらも設定で切り替える。
+    見積と受注で違うのは次の点で、どれも設定で切り替える。
       validUntilDays        … 見積のみ。日付を変えたとき有効期限の初期値を再計算する日数
       deliveryAddresses     … 受注のみ。得意先ごとの納品先。得意先を変えたら選択肢を入れ替える
+      withWarehouse         … 受注のみ（004b）。ヘッダと商品行の出荷倉庫。得意先を選ぶとヘッダに得意先の既定の出荷倉庫が入り、
+                              行を足したとき・ヘッダを変えたとき・区分を商品へ変えたとき、出荷倉庫が空の商品行にヘッダの値を入れる
 
     このファイルは @include で読み込む。モジュール（@vite）より先に実行されるため、
     Alpineの起動前にグローバル関数として定義される。
@@ -44,6 +46,11 @@
             deliveryAddressId: config.deliveryAddressId ?? '',
             // 受注のみ。得意先ID => {limit, used}。得意先を選んだ時点に与信の状況を出すため（S7）。
             credits: config.credits ?? {},
+            // 受注のみ（004b design.html S3）。出荷倉庫の選択肢（{ value, label }）・得意先ID => 既定の出荷倉庫のID・ヘッダの値。
+            withWarehouse: config.withWarehouse ?? false,
+            warehouses: config.warehouses ?? [],
+            customerWarehouses: config.customerWarehouses ?? {},
+            warehouseId: config.warehouseId ?? '',
             nextKey: config.rows.length,
             // 金額の試算（入力中の明細を、保存と同じ計算でサーバーが計算する。2026-10-15 ユーザー判断）。
             // context は受注のとき 'order'（与信の「残り／超過」も税込合計で返してもらう）。
@@ -161,6 +168,8 @@
                     quantity: '1',
                     unit_price: '',
                     discount_amount: '',
+                    // 受注のみ。足した行にはヘッダの出荷倉庫を入れる（S3）。
+                    warehouse_id: this.withWarehouse ? this.warehouseId : '',
                 });
             },
 
@@ -182,10 +191,17 @@
                         row.quantity = '1';
                     }
 
+                    // 区分を商品へ変えた行も、出荷倉庫が空ならヘッダの値を入れる（受注のみ。design_order.html）。
+                    if (this.withWarehouse && ! row.warehouse_id) {
+                        row.warehouse_id = this.warehouseId;
+                    }
+
                     return;
                 }
 
                 row.product_id = '';
+                // 値引き・備考の行は出荷倉庫を持たない（保存のときにも空にする）。
+                row.warehouse_id = '';
                 row.quantity = '';
                 row.discount_amount = '';
 
@@ -320,8 +336,28 @@
                     this.deliveryAddressId = preset ? String(preset.id) : '';
                 }
 
+                // 受注のみ：ヘッダの出荷倉庫に、得意先の既定の出荷倉庫を入れ直す（納品先の初期値と同じ動き。004b design.html S3）。
+                if (this.withWarehouse) {
+                    const preset = this.customerWarehouses[this.customerId];
+                    this.warehouseId = preset ? String(preset) : '';
+                    this.onWarehouseChange();
+                }
+
                 // 手で調整した単価を無断で上書きしない（design_quotation.html「操作と処理」）。
                 this.confirmRefreshUnitPrices('得意先を変えました。明細の単価を新しい得意先の価格で取り直しますか？');
+            },
+
+            /** ヘッダの出荷倉庫を変えたら、出荷倉庫が空の商品行にヘッダの値を入れる（入っている行は変えない。004b design.html S3）。 */
+            onWarehouseChange() {
+                if (! this.withWarehouse || ! this.warehouseId) {
+                    return;
+                }
+
+                for (const row of this.rows) {
+                    if (row.detail_type === this.typeProduct && ! row.warehouse_id) {
+                        row.warehouse_id = this.warehouseId;
+                    }
+                }
             },
 
             onDocumentDateChange() {

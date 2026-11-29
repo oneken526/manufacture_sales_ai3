@@ -12,7 +12,7 @@
   <p class="eyebrow">&gt;_ DB Design</p>
   <h1>DB設計書 テーブル一覧</h1>
   <p class="desc">
-    販売管理アプリの全45テーブルを機能グループ別に一覧化したもの。
+    販売管理アプリの全48テーブルを機能グループ別に一覧化したもの。
     各テーブル名をクリックするとカラム定義・関連テーブル・業務ルールを記載した詳細ページに遷移する。
     company_id（会社ID）は原則として全テーブルに付与し、office_id（拠点ID）は該当するテーブルにのみ付与する。
     機能グループごとの仕様書は <a target="_blank" href="../spec/index.html">docs/spec/index.html</a> を参照。
@@ -80,22 +80,25 @@
         <tr><td><a class="row-link" target="_blank" href="stocktake_details.html">stocktake_details</a></td><td class="topics">棚卸表の行</td></tr>
 
         <tr>
-          <td class="num" rowspan="3">004b<span class="slug">出荷・在庫引当</span></td>
+          <td class="num" rowspan="7">004b<span class="slug">出荷・在庫引当</span></td>
           <td><a class="row-link" target="_blank" href="shipments.html">shipments</a></td>
-          <td class="topics">出荷ヘッダ</td>
+          <td class="topics">出荷ヘッダ（出荷指示 → 出荷確定の2段階。1受注×1倉庫）</td>
         </tr>
-        <tr><td><a class="row-link" target="_blank" href="shipment_details.html">shipment_details</a></td><td class="topics">出荷明細</td></tr>
-        <tr><td><a class="row-link" target="_blank" href="inventory_allocations.html">inventory_allocations</a></td><td class="topics">在庫引当</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="shipment_details.html">shipment_details</a></td><td class="topics">出荷明細（受注明細×在庫の行。指示数・確定数）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="inventory_allocations.html">inventory_allocations</a></td><td class="topics">在庫引当（受注明細×在庫の行ごとに今押さえている数。004b で作り直し）</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="returns.html">returns</a></td><td class="topics">返品ヘッダ</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="return_details.html">return_details</a></td><td class="topics">返品明細</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="order_detail_closings.html">order_detail_closings</a></td><td class="topics">打ち切りの記録</td></tr>
+        <tr><td><a class="row-link" target="_blank" href="batch_execution_logs.html">batch_execution_logs</a></td><td class="topics">バッチ実行ログ。004b の一括引当で作成し、005 も使う</td></tr>
 
         <tr>
-          <td class="num" rowspan="5">005<span class="slug">請求・入金</span></td>
+          <td class="num" rowspan="4">005<span class="slug">請求・入金</span></td>
           <td><a class="row-link" target="_blank" href="invoices.html">invoices</a></td>
           <td class="topics">請求ヘッダ</td>
         </tr>
         <tr><td><a class="row-link" target="_blank" href="invoice_details.html">invoice_details</a></td><td class="topics">請求明細</td></tr>
         <tr><td><a class="row-link" target="_blank" href="payments.html">payments</a></td><td class="topics">入金ヘッダ</td></tr>
         <tr><td><a class="row-link" target="_blank" href="payment_allocations.html">payment_allocations</a></td><td class="topics">入金消込</td></tr>
-        <tr><td><a class="row-link" target="_blank" href="batch_execution_logs.html">batch_execution_logs</a></td><td class="topics">バッチ実行ログ</td></tr>
 
         <tr>
           <td class="num">006<span class="slug">帳票出力</span></td>
@@ -134,7 +137,7 @@
     </table>
 
     <div class="note-box">
-      全45テーブル（変更履歴テーブル h_xxx は各ページ内に定義するため数に含めない）。詳細な機能グループの定義は <code>.work/roadmap.html</code> の機能グループ一覧と対応する。
+      全48テーブル（変更履歴テーブル h_xxx は各ページ内に定義するため数に含めない）。詳細な機能グループの定義は <code>.work/roadmap.html</code> の機能グループ一覧と対応する。
     </div>
   </section>
 

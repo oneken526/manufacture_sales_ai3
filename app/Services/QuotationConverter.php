@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DetailType;
 use App\Enums\OrderStatus;
 use App\Enums\QuotationStatus;
 use App\Models\Order;
@@ -159,6 +160,8 @@ class QuotationConverter
         $order->order_date = $input['order_date'];
         $order->delivery_date = $input['delivery_date'];
         $order->delivery_address_id = $input['delivery_address_id'] ?? null;
+        // 出荷倉庫は得意先の既定の出荷倉庫（空なら空）。変換の画面では入れず、変換のあとに受注を編集して直す（004b design.html S3）。
+        $order->warehouse_id = $quotation->customer?->defaultShippingWarehouseId();
         $order->status = OrderStatus::Draft;
         // 明細をそのままコピーするため、計算し直しても同じ値になる。同一であることを明示的に保証する。
         $order->subtotal_amount = $quotation->subtotal_amount;
@@ -175,6 +178,7 @@ class QuotationConverter
      *
      * 単価も税率も取り直さない。区分もそのまま引き継ぐため、値引き行・備考行は受注でも同じ形で残る
      * （D13）。出荷済数・請求済数は0のまま（列の既定値）。
+     * 区分1の行の出荷倉庫は受注ヘッダの出荷倉庫（＝得意先の既定の出荷倉庫）を入れ、区分2・3 は空（004b design.html S3）。
      */
     private function copyDetails(Quotation $quotation, Order $order): void
     {
@@ -192,6 +196,7 @@ class QuotationConverter
                 'amount' => $detail->amount,
                 'tax_category' => $detail->tax_category,
                 'tax_rate' => $detail->tax_rate,
+                'warehouse_id' => $detail->detail_type === DetailType::Product ? $order->warehouse_id : null,
             ]);
             $orderDetail->save();
         }

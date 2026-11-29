@@ -33,7 +33,13 @@ trait QuotationOrderVerificationData
         $this->adminId = (int) DB::table('users')->where('email', 'admin@example.com')->value('id');
         $this->staffId = $this->insertUser('staff', 'ZZ検証担当', true);
 
-        $this->ids['ZZC301'] = $this->insertCustomer('ZZC301', 'ZZ検証得意先_四捨五入');
+        // 004b：受注確定には区分1の全行に出荷倉庫が要る（004b design.html S3）。見積から変換した受注を確定する A-1 のため、
+        // 検証用の倉庫を得意先の既定の出荷倉庫にする（変換で受注のヘッダ・区分1の行に入る）。
+        $this->ids['ZZW301'] = DB::table('warehouses')->insertGetId([
+            'company_id' => 1, 'office_id' => null, 'code' => 'ZZW301', 'name' => 'ZZ検証出荷倉庫', 'warehouse_type' => 1,
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->ids['ZZC301'] = $this->insertCustomer('ZZC301', 'ZZ検証得意先_四捨五入', null, $this->ids['ZZW301']);
         $this->ids['ZZC304'] = $this->insertCustomer('ZZC304', 'ZZ検証得意先_与信A', '1000.00');
         $this->ids['ZZC306'] = $this->insertCustomer('ZZC306', 'ZZ検証得意先_参照なし');
         $this->ids['ZZC307'] = $this->insertCustomer('ZZC307', 'ZZ検証得意先_参照あり');
@@ -68,6 +74,17 @@ trait QuotationOrderVerificationData
             ->where(fn ($q) => $q->whereIn('customer_id', $customerIds)->orWhereIn('quotation_id', $quotationIds))
             ->pluck('id')->all() ?: $none;
 
+        // 004b：受注にぶら下がる返品 → 出荷 → 引当の行・打ち切りの記録を、外部キーの向きに合わせて先に消す。
+        $orderDetailIds = DB::table('order_details')->whereIn('order_id', $orderIds)->pluck('id')->all() ?: $none;
+        $shipmentIds = DB::table('shipments')->whereIn('order_id', $orderIds)->pluck('id')->all() ?: $none;
+        $returnIds = DB::table('returns')->whereIn('shipment_id', $shipmentIds)->pluck('id')->all() ?: $none;
+
+        DB::table('return_details')->whereIn('return_id', $returnIds)->delete();
+        DB::table('returns')->whereIn('id', $returnIds)->delete();
+        DB::table('shipment_details')->whereIn('shipment_id', $shipmentIds)->delete();
+        DB::table('shipments')->whereIn('id', $shipmentIds)->delete();
+        DB::table('inventory_allocations')->whereIn('order_detail_id', $orderDetailIds)->delete();
+        DB::table('order_detail_closings')->whereIn('order_detail_id', $orderDetailIds)->delete();
         DB::table('order_status_histories')->whereIn('order_id', $orderIds)->delete();
         DB::table('order_details')->whereIn('order_id', $orderIds)->delete();
         DB::table('orders')->whereIn('id', $orderIds)->delete();
@@ -116,11 +133,11 @@ trait QuotationOrderVerificationData
         ]);
     }
 
-    protected function insertCustomer(string $code, string $name, ?string $creditLimit = null): int
+    protected function insertCustomer(string $code, string $name, ?string $creditLimit = null, ?int $defaultWarehouseId = null): int
     {
         return DB::table('customers')->insertGetId([
             'company_id' => 1, 'code' => $code, 'name' => $name, 'rounding_method' => RoundingMethod::Round->value,
-            'credit_limit' => $creditLimit, 'is_group_company' => false, 'is_active' => true,
+            'credit_limit' => $creditLimit, 'default_warehouse_id' => $defaultWarehouseId, 'is_group_company' => false, 'is_active' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }
@@ -185,12 +202,16 @@ trait QuotationOrderVerificationData
      * @param  array<int, int>  $statuses
      * @param  array<int, array{0: string, 1: string}>  $lines
      */
-    protected function insertOrder(string $number, string $customerCode, array $statuses, array $lines): int
+    protected function insertOrder(string $number, string $customerCode, array $statuses, array $lines, ?int $warehouseId = null): int
     {
         [$amounts, $details] = $this->calculateLines($lines);
 
+        // 004b：既定の出荷倉庫と区分1の行の出荷倉庫（渡さなければ空。引当状況・出荷状況は列の既定値＝未引当・未出荷）。
+        $details = array_map(fn (array $detail) => $detail + ['warehouse_id' => $warehouseId], $details);
+
         $id = DB::table('orders')->insertGetId([
             'company_id' => 1, 'order_no' => $number, 'customer_id' => $this->ids[$customerCode], 'staff_id' => $this->staffId,
+            'warehouse_id' => $warehouseId,
             'order_date' => now()->toDateString(), 'delivery_date' => now()->addDays(14)->toDateString(), 'status' => end($statuses),
             'subtotal_amount' => $amounts['subtotal'], 'tax_amount' => $amounts['tax'], 'total_amount' => $amounts['total'],
             'version' => 1, 'created_at' => now(), 'updated_at' => now(),

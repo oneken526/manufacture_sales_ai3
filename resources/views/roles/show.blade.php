@@ -46,27 +46,20 @@
         <div class="flex flex-col gap-4">
             @foreach ($resourceGroups as $group)
                 @php
-                    $manageValues = array_map(fn ($code) => $code->value, $group['manage']);
-                    $hasView = in_array($group['view']->value, $grantedPermissionNames);
-                    $hasManage = $manageValues !== [] && count(array_intersect($manageValues, $grantedPermissionNames)) === count($manageValues);
-                    $manageAllValues = array_map(fn ($code) => $code->value, $group['manage_all'] ?? []);
-                    $hasManageAll = $manageAllValues !== [] && count(array_intersect($manageAllValues, $grantedPermissionNames)) === count($manageAllValues);
+                    // そのチェックの権限コードをすべて持つものだけをバッジで出す（並びは PermissionCode::checkboxes()）。
+                    $grantedCheckboxes = array_filter(
+                        \App\Enums\PermissionCode::checkboxes($group),
+                        fn (array $checkbox) => count(array_intersect(array_map(fn ($code) => $code->value, $checkbox['codes']), $grantedPermissionNames)) === count($checkbox['codes'])
+                    );
                 @endphp
                 <div>
                     <p class="mb-2 text-[13px] font-semibold text-[#565d6b]">{{ $group['label'] }}</p>
                     <div class="flex flex-wrap gap-2">
-                        @if ($hasView)
-                            <x-badge tone="accent">参照</x-badge>
-                        @endif
-                        @if ($hasManage)
-                            <x-badge tone="accent">{{ $group['manage_label'] ?? '編集（作成・更新・削除）' }}</x-badge>
-                        @endif
-                        @if ($hasManageAll)
-                            <x-badge tone="accent">{{ $group['manage_all_label'] ?? '全社管理' }}</x-badge>
-                        @endif
-                        @if (! $hasView && ! $hasManage && ! $hasManageAll)
+                        @forelse ($grantedCheckboxes as $checkbox)
+                            <x-badge tone="accent">{{ $checkbox['label'] }}</x-badge>
+                        @empty
                             <span class="text-sm text-[#8a90a0]">（権限なし）</span>
-                        @endif
+                        @endforelse
                     </div>
                 </div>
             @endforeach

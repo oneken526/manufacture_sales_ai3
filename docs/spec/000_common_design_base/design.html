@@ -150,7 +150,7 @@
     <ul class="rules">
       <li>ステータスは<strong>数値コード</strong>（例：<code>1</code>＝作成中、<code>2</code>＝受注確定）で保持し、コード値・表示ラベル・遷移可否は<strong>バックエナムへ集約</strong>する。画面表示用のラベルへの変換もバックエナム経由で行い、Bladeやコントローラーに数値を直書きしない。</li>
       <li><strong>【003で修正】</strong>当初この節は「文字列コード（<code>draft</code> / <code>confirmed</code> 等）で保持する」としていたが、同じ000の引き継ぎメモが「数値コード列をバックエナムに集約する」としており、DB設計書も <code>TINYINT UNSIGNED</code>、002も全て数値コード＋バックエナムで実装済みで、記述どうしが食い違っていた。<a target="_blank" href="../003_quotation_order/design.html#status-management">003のS4</a>の決定を上位とし、数値コード＋バックエナムへ統一した。</li>
-      <li>現在の状態から遷移可能な次状態の一覧を「遷移テーブル」として実装側で明文化し、不正な遷移（例：出荷完了から作成中に戻す）を防止する。</li>
+      <li>現在の状態から遷移可能な次状態の一覧を「遷移テーブル」として実装側で明文化し、不正な遷移（例：出荷完了から作成中に戻す）を防止する。<strong>【004b で作り直した・004b が上位】</strong>受注のステータスは 1 作成中・2 受注確定・5 完了・6 キャンセルの4つになり（3 引当済・4 一部出荷は廃止。5「出荷完了」は「完了」に改名）、引当・出荷の進み具合はステータスとは別の列（<code>orders.allocation_status</code>・<code>orders.shipment_status</code>）で持つ。例の「完了から作成中に戻す」は今も許されない遷移で、完了からは出荷確定の取り消しによる自動の 5→2 だけ（画面からの手動では行えない）。2→5 は出荷確定・打ち切りによる自動の遷移（<a target="_blank" href="../004b_shipment_allocation/design.html#order-state">004b design.html S2</a>）。</li>
       <li>受注のステータス変更は <code>order_status_histories</code> に必ず記録し、いつ・誰が・どう変えたかを追跡できるようにする（007の承認履歴・009の内部統制と同様の考え方）。</li>
       <li>ステータス変更は画面表示だけでなく、バッチ抽出条件（例：出荷済かつ未請求）や周辺連携（009）のトリガーにもなる業務イベントとして扱う。</li>
     </ul>
@@ -173,7 +173,8 @@
     </table>
     <div class="note-box">
       受注確定時のステータス更新と在庫引当は、同一トランザクション（BEGIN/COMMIT/ROLLBACK）でまとめて処理する。
-      業務エラー（在庫不足等）とシステムエラー（DB接続断等）を区別し、いずれの場合も確実にROLLBACKする。
+      業務エラー（在庫不足等）とシステムエラー（DB接続断等）を区別し、いずれの場合も確実にROLLBACKする。<br>
+      <strong>【004b で作り直した・004b が上位】</strong>004b では受注確定のときに自動では引き当てない。引当は受注確定のあとに受注詳細の「在庫引当」ボタンと一括引当で行い、1つの受注の引当（在庫の悲観ロック・引当の行・受注明細の引当数・在庫の引当残数の更新）を1つのトランザクションで行う。在庫が足りないことは業務エラーではなく、足りる分だけ引き当てて正常に終わる（<a target="_blank" href="../004b_shipment_allocation/design.html#allocation">004b design.html S4</a>・<a target="_blank" href="../004b_shipment_allocation/design.html#locking">S11</a>）。
     </div>
   </section>
 

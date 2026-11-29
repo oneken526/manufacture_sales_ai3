@@ -23,6 +23,11 @@ use RuntimeException;
  * 見積・受注の番号は「ZZQ」「ZZSO」で始め、正規の採番（Q / SO＋年月＋連番）と衝突させない。
  * 番号の続きはテストケースの番号にそろえる（例: ZZQA14-3 は A-14 の3件目）。
  *
+ * 004b（2026-11-25）：受注確定に区分1の全行の出荷倉庫が必須になったため、検証用の出荷倉庫 ZZWS01（ZZ検証出荷倉庫）を作り、
+ * 共通マスタの得意先 ZZC001〜ZZC007 の既定の出荷倉庫にした。DB へ直接入れる受注も、ヘッダと区分1の行にその得意先の既定の
+ * 出荷倉庫を入れる（Dusk の QuotationOrderVerificationData と同じ考え方。コードは Dusk の後始末の ZZW3… とぶつからない形にした）。
+ * 後始末には、受注にぶら下がる 004b の返品・出荷・引当の行・打ち切りの記録も足した。
+ *
  * 冪等: 投入の前に、上の印が付いたデータだけを物理削除してから作り直す。既存の実データには触れない。
  * 伝票の金額3列は本物の金額計算クラスで計算する（画面から登録した場合と同じ値にするため）。
  */
@@ -70,13 +75,26 @@ class QuotationOrderPatternSeeder extends Seeder
     {
         $this->ids['staff'] = $this->user('staff', self::MARK.'担当', true);
 
-        $this->ids['c1'] = $this->customer('ZZC001', self::MARK.'得意先_四捨五入', RoundingMethod::Round);
-        $this->ids['c2'] = $this->customer('ZZC002', self::MARK.'得意先_切り捨て', RoundingMethod::Floor);
-        $this->ids['c3'] = $this->customer('ZZC003', self::MARK.'得意先_切り上げ', RoundingMethod::Ceil);
-        $this->ids['c4'] = $this->customer('ZZC004', self::MARK.'得意先_与信A', RoundingMethod::Round, '1000.00');
-        $this->ids['c5'] = $this->customer('ZZC005', self::MARK.'得意先_与信B', RoundingMethod::Round, '1000.00');
-        $this->ids['c6'] = $this->customer('ZZC006', self::MARK.'得意先_参照なし', RoundingMethod::Round);
-        $this->ids['c7'] = $this->customer('ZZC007', self::MARK.'得意先_参照あり', RoundingMethod::Round);
+        // 004b：受注確定に必要な出荷倉庫。共通マスタの得意先の既定の出荷倉庫にする（受注の入力で得意先を選ぶと入る）。
+        $this->ids['warehouse'] = DB::table('warehouses')->insertGetId([
+            'company_id' => self::COMPANY_ID,
+            'office_id' => null,
+            'code' => 'ZZWS01',
+            'name' => self::MARK.'出荷倉庫',
+            'warehouse_type' => 1,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $shipping = ['default_warehouse_id' => $this->ids['warehouse']];
+
+        $this->ids['c1'] = $this->customer('ZZC001', self::MARK.'得意先_四捨五入', RoundingMethod::Round, null, $shipping);
+        $this->ids['c2'] = $this->customer('ZZC002', self::MARK.'得意先_切り捨て', RoundingMethod::Floor, null, $shipping);
+        $this->ids['c3'] = $this->customer('ZZC003', self::MARK.'得意先_切り上げ', RoundingMethod::Ceil, null, $shipping);
+        $this->ids['c4'] = $this->customer('ZZC004', self::MARK.'得意先_与信A', RoundingMethod::Round, '1000.00', $shipping);
+        $this->ids['c5'] = $this->customer('ZZC005', self::MARK.'得意先_与信B', RoundingMethod::Round, '1000.00', $shipping);
+        $this->ids['c6'] = $this->customer('ZZC006', self::MARK.'得意先_参照なし', RoundingMethod::Round, null, $shipping);
+        $this->ids['c7'] = $this->customer('ZZC007', self::MARK.'得意先_参照あり', RoundingMethod::Round, null, $shipping);
 
         $this->ids['addrA'] = $this->deliveryAddress($this->ids['c1'], self::MARK.'納品先A', true);
         $this->ids['addrB'] = $this->deliveryAddress($this->ids['c1'], self::MARK.'納品先B', false);
@@ -525,10 +543,18 @@ class QuotationOrderPatternSeeder extends Seeder
     {
         [$amounts, $lines] = $this->calculate($customerId, $lines);
 
+        // 004b：ヘッダと区分1の行に、得意先の既定の出荷倉庫を入れる（区分2・3 の行は空のまま）。
+        $warehouseId = DB::table('customers')->where('id', $customerId)->value('default_warehouse_id');
+        $lines = array_map(
+            fn (array $line) => $line + ['warehouse_id' => (int) $line['detail_type'] === 1 ? $warehouseId : null],
+            $lines
+        );
+
         $id = DB::table('orders')->insertGetId(array_merge([
             'company_id' => self::COMPANY_ID,
             'order_no' => $number,
             'customer_id' => $customerId,
+            'warehouse_id' => $warehouseId,
             'staff_id' => $this->ids['staff'],
             'order_date' => now()->toDateString(),
             'delivery_date' => now()->addDays(14)->toDateString(),
@@ -635,6 +661,18 @@ class QuotationOrderPatternSeeder extends Seeder
             ->when($quotationIds, fn ($q) => $q->orWhereIn('quotation_id', $quotationIds))
             ->pluck('id')->all();
 
+        // 004b：受注にぶら下がる返品 → 出荷 → 引当の行・打ち切りの記録を、外部キーの向きに合わせて先に消す
+        // （手で確かめるときに、検証用の受注を引き当て・出荷することがあるため）。
+        $orderDetailIds = $orderIds ? DB::table('order_details')->whereIn('order_id', $orderIds)->pluck('id')->all() : [];
+        $shipmentIds = $orderIds ? DB::table('shipments')->whereIn('order_id', $orderIds)->pluck('id')->all() : [];
+        $returnIds = $shipmentIds ? DB::table('returns')->whereIn('shipment_id', $shipmentIds)->pluck('id')->all() : [];
+
+        $this->deleteIn('return_details', 'return_id', $returnIds);
+        $this->deleteIn('returns', 'id', $returnIds);
+        $this->deleteIn('shipment_details', 'shipment_id', $shipmentIds);
+        $this->deleteIn('shipments', 'id', $shipmentIds);
+        $this->deleteIn('inventory_allocations', 'order_detail_id', $orderDetailIds);
+        $this->deleteIn('order_detail_closings', 'order_detail_id', $orderDetailIds);
         $this->deleteIn('order_status_histories', 'order_id', $orderIds);
         $this->deleteIn('order_details', 'order_id', $orderIds);
         $this->deleteIn('orders', 'id', $orderIds);

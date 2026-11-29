@@ -84,11 +84,23 @@ enum PermissionCode: string
     // --- 003 販売管理（フェーズ3: 受注） ---
 
     // 受注確定・作成中へ戻す・キャンセルといったステータス変更は order.update で判定する。
-    // 在庫引当・出荷は004、請求は005が別の権限を追加する。
+    // 004b の打ち切り（受注残を閉じる）も order.update に含める（004b D11）。請求は005が別の権限を追加する。
     case OrderView = 'order.view';
     case OrderCreate = 'order.create';
     case OrderUpdate = 'order.update';
     case OrderDelete = 'order.delete';
+
+    // --- 004b 出荷・在庫引当 ---
+
+    // 操作ごとに分ける（004b D11）。営業（引当・出荷指示）と倉庫（出荷確定・返品）で仕事が分かれるため、
+    // inventory.update のように1つにまとめない。在庫引当は参照の権限を持たない（受注詳細の中の操作のため）。
+    case AllocationExecute = 'allocation.execute';
+    case AllocationBatch = 'allocation.batch';
+    case ShipmentView = 'shipment.view';
+    case ShipmentInstruct = 'shipment.instruct';
+    case ShipmentConfirm = 'shipment.confirm';
+    case ReturnView = 'return.view';
+    case ReturnCreate = 'return.create';
 
     public function description(): string
     {
@@ -133,8 +145,15 @@ enum PermissionCode: string
             self::QuotationDelete => '見積の削除',
             self::OrderView => '受注の参照',
             self::OrderCreate => '受注の新規作成',
-            self::OrderUpdate => '受注の更新・ステータス変更',
+            self::OrderUpdate => '受注の更新・ステータス変更・打ち切り',
             self::OrderDelete => '受注の削除',
+            self::AllocationExecute => '在庫引当・引当解除（受注詳細）',
+            self::AllocationBatch => '一括引当の実行・実行履歴の参照',
+            self::ShipmentView => '出荷の参照',
+            self::ShipmentInstruct => '出荷指示の登録・修正・取り消し・一括作成',
+            self::ShipmentConfirm => '出荷確定・まとめて確定・確定の取り消し',
+            self::ReturnView => '返品の参照',
+            self::ReturnCreate => '返品の登録・取り消し',
         };
     }
 
@@ -148,7 +167,12 @@ enum PermissionCode: string
      *
      * `manage_label` / `manage_all_label` はチェックボックスの表示名の上書き（省略時は既定の文言）。
      *
-     * @return array<string, array{label: string, view: self, manage: array<int, self>, manage_label?: string, manage_all?: array<int, self>, manage_all_label?: string}>
+     * `operations` は「参照」「編集」以外のチェックを複数置くグループ（004b）。キー => [表示名, 権限コード群] で、
+     * 送信名は permissions[グループ][キー]。在庫引当は参照の権限を持たない（`view` を null にする）、出荷は
+     * 編集の権限が出荷指示・出荷確定の2つに分かれる（004b design.html S14）。画面・保存は checkboxes() で
+     * 1つの並びにして扱う（既存のグループの表示は変えない）。
+     *
+     * @return array<string, array{label: string, view: self|null, manage: array<int, self>, manage_label?: string, manage_all?: array<int, self>, manage_all_label?: string, operations?: array<string, array{label: string, codes: array<int, self>}>}>
      */
     public static function resourceGroups(): array
     {
@@ -218,6 +242,63 @@ enum PermissionCode: string
                 'view' => self::OrderView,
                 'manage' => [self::OrderCreate, self::OrderUpdate, self::OrderDelete],
             ],
+            'allocation' => [
+                'label' => '在庫引当',
+                'view' => null,
+                'manage' => [],
+                'operations' => [
+                    'execute' => ['label' => '引当・引当解除', 'codes' => [self::AllocationExecute]],
+                    'batch' => ['label' => '一括引当', 'codes' => [self::AllocationBatch]],
+                ],
+            ],
+            'shipment' => [
+                'label' => '出荷',
+                'view' => self::ShipmentView,
+                'manage' => [],
+                'operations' => [
+                    'instruct' => ['label' => '出荷指示（登録・修正・取り消し・一括作成）', 'codes' => [self::ShipmentInstruct]],
+                    'confirm' => ['label' => '出荷確定（確定・まとめて確定・取り消し）', 'codes' => [self::ShipmentConfirm]],
+                ],
+            ],
+            'return' => [
+                'label' => '返品',
+                'view' => self::ReturnView,
+                'manage' => [self::ReturnCreate],
+                'manage_label' => '登録・取り消し',
+            ],
         ];
+    }
+
+    /**
+     * グループのチェックボックスを、表示の順（参照 → 編集 → 全社管理 → operations）の1つの並びにする。
+     * ロールの編集画面・詳細画面・保存（RoleController）がこれを使い、グループの形の違いを知らずに済むようにする。
+     * 権限コードの無いチェック（参照を持たないグループの参照、編集の無いグループの編集）は並びに入れない。
+     *
+     * @param  array<string, mixed>  $group  resourceGroups() の1グループ
+     * @return array<string, array{label: string, codes: array<int, self>}>  送信名のキー => 表示名・権限コード群
+     */
+    public static function checkboxes(array $group): array
+    {
+        $checkboxes = [];
+
+        if ($group['view'] !== null) {
+            $checkboxes['view'] = ['label' => '参照', 'codes' => [$group['view']]];
+        }
+
+        if ($group['manage'] !== []) {
+            $checkboxes['manage'] = ['label' => $group['manage_label'] ?? '編集（作成・更新・削除）', 'codes' => $group['manage']];
+        }
+
+        // 「全社管理」は自社の範囲を超える権限のため、「編集」とは独立したチェックボックスで扱う
+        // （会社マスタの company.manage_all が該当）。
+        if (($group['manage_all'] ?? []) !== []) {
+            $checkboxes['manage_all'] = ['label' => $group['manage_all_label'] ?? '全社管理', 'codes' => $group['manage_all']];
+        }
+
+        foreach ($group['operations'] ?? [] as $key => $operation) {
+            $checkboxes[$key] = $operation;
+        }
+
+        return $checkboxes;
     }
 }

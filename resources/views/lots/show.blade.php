@@ -105,6 +105,49 @@
         </div>
     </div>
 
+    {{-- 004b：出荷先（申し送り 004a_S5_lot_shipment_trace）。無ければ「まだ出荷していません」。 --}}
+    <div class="mb-4 overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">
+        <div class="border-b border-[#c0c4cc] px-[26px] py-4">
+            <p class="text-[15px] font-bold">出荷先</p>
+        </div>
+        @if ($shipmentDetails->isEmpty())
+            <p class="px-[26px] py-6 text-center text-sm text-[#8a90a0]">まだ出荷していません。</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-[#c0c4cc] text-left whitespace-nowrap text-[#565d6b]">
+                            <th class="px-[26px] py-3 font-semibold">出荷日</th>
+                            <th class="px-5 py-3 font-semibold">出荷番号</th>
+                            <th class="px-5 py-3 font-semibold">得意先</th>
+                            <th class="px-5 py-3 font-semibold">届け先</th>
+                            <th class="px-5 py-3 text-right font-semibold">確定数</th>
+                            <th class="px-5 py-3 text-right font-semibold">返品された数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($shipmentDetails as $detail)
+                            <tr class="border-b border-[#eef0f3] whitespace-nowrap last:border-0">
+                                <td class="px-[26px] py-3">{{ $detail->shipment?->shipment_date?->format('Y/m/d') }}</td>
+                                <td class="px-5 py-3 font-mono">
+                                    @can(\App\Enums\PermissionCode::ShipmentView->value)
+                                        <a href="{{ route('shipments.show', $detail->shipment_id) }}" class="text-[#2563eb] hover:underline">{{ $detail->shipment?->shipment_no }}</a>
+                                    @else
+                                        {{ $detail->shipment?->shipment_no }}
+                                    @endcan
+                                </td>
+                                <td class="px-5 py-3">{{ $detail->shipment?->order?->customer?->name }}</td>
+                                <td class="px-5 py-3">{{ $detail->shipment?->deliveryAddress?->name ?? '得意先の住所' }}</td>
+                                <td class="px-5 py-3 text-right">{{ \App\Support\Decimal::formatStock((string) $detail->quantity) }} {{ $detail->orderDetail?->unit }}</td>
+                                <td class="px-5 py-3 text-right">{{ \App\Support\Decimal::formatStock($detail->returnedQuantity()) }} {{ $detail->orderDetail?->unit }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
+
     <div class="mb-4 overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#c0c4cc] px-[26px] py-4">
             <p class="text-[15px] font-bold">入出庫履歴</p>

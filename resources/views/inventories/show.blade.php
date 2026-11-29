@@ -27,6 +27,13 @@
         <x-alert tone="error">{{ session('error') }}</x-alert>
     @endif
 
+    {{-- 有効在庫がマイナス（棚卸で実在庫が引当を下回った）なら、外す受注を選ぶよう案内する（004b design.html S8 / D13）。 --}}
+    @if (bccomp($available, '0', 2) < 0)
+        <div class="mb-4 rounded-r-md border-l-2 border-[#b45309] bg-[#b45309]/10 px-3.5 py-2.5 text-[13px] text-[#b45309]">
+            引当が実在庫を {{ \App\Support\Decimal::formatStock(bcmul($available, '-1', 2)) }} {{ $unit }} 超えています。引当中の受注から、外す受注を選んで引当を解除してください。
+        </div>
+    @endif
+
     @if ($stocktake)
         <div class="mb-4 rounded-r-md border-l-2 border-[#b45309] bg-[#b45309]/10 px-3.5 py-2.5 text-[13px] text-[#b45309]">
             この倉庫は棚卸中です（<a href="{{ route('stocktakes.show', $stocktake) }}" class="font-mono font-semibold underline">{{ $stocktake->stocktake_no }}</a>）。在庫は動かせません。
@@ -95,6 +102,48 @@
             </div>
         </div>
     </div>
+
+    {{-- 004b：引当中の受注（この在庫の行を指す引当の行。無ければ出さない）。受注番号から受注詳細へ移って引当を解除する。 --}}
+    @if ($allocations->isNotEmpty())
+        <div class="mb-4 overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">
+            <div class="border-b border-[#c0c4cc] px-[26px] py-4">
+                <p class="text-[15px] font-bold">引当中の受注</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-[#c0c4cc] text-left whitespace-nowrap text-[#565d6b]">
+                            <th class="px-[26px] py-3 font-semibold">受注番号</th>
+                            <th class="px-5 py-3 font-semibold">得意先</th>
+                            <th class="px-5 py-3 font-semibold">納期</th>
+                            <th class="px-5 py-3 font-semibold">行</th>
+                            <th class="px-5 py-3 text-right font-semibold">引当数</th>
+                            <th class="px-5 py-3 text-right font-semibold">指示中</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($allocations as $allocation)
+                            @php $allocatedOrder = $allocation->orderDetail?->order; @endphp
+                            <tr class="border-b border-[#eef0f3] whitespace-nowrap last:border-0">
+                                <td class="px-[26px] py-3 font-mono">
+                                    @if ($allocatedOrder !== null && auth()->user()->can(\App\Enums\PermissionCode::OrderView->value))
+                                        <a href="{{ route('orders.show', $allocatedOrder) }}" class="text-[#2563eb] hover:underline">{{ $allocatedOrder->order_no }}</a>
+                                    @else
+                                        {{ $allocatedOrder?->order_no ?? '—' }}
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">{{ $allocatedOrder?->customer?->name }}</td>
+                                <td class="px-5 py-3">{{ $allocatedOrder?->delivery_date?->format('Y/m/d') ?? '—' }}</td>
+                                <td class="px-5 py-3">{{ $allocation->orderDetail?->line_no }}</td>
+                                <td class="px-5 py-3 text-right">{{ \App\Support\Decimal::formatStock((string) $allocation->quantity) }} {{ $unit }}</td>
+                                <td class="px-5 py-3 text-right">{{ \App\Support\Decimal::formatStock((string) $allocation->instructed_quantity) }} {{ $unit }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 
     <div class="mb-6 overflow-hidden rounded-[10px] border border-[#c0c4cc] bg-white">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#c0c4cc] px-[26px] py-4">

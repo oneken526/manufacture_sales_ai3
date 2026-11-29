@@ -13,9 +13,10 @@
   <p class="eyebrow">&gt;_ DB Design ／ 003 見積・受注管理</p>
   <h1>order_details（受注明細）</h1>
   <p class="desc">
-    受注ヘッダに紐づく明細行を管理する。受注数量に加えて出荷済数量・請求済数量を段階別に保持し、
+    受注ヘッダに紐づく明細行を管理する。受注数量に加えて引当数・出荷済数量・打切数・請求済数量を段階別に保持し、
     分割出荷・まとめ請求といった1:多の業務フローを支える。行は区分（商品／値引き／備考）を持ち、
     受注時点の商品名・単位・単価・税区分・税率をスナップショットとして保持する。
+    004b 出荷・在庫引当で出荷倉庫・引当数・打切数の列を足した（004b design.html S2・S3）。
   </p>
 </header>
 
@@ -33,10 +34,13 @@
         <tr><td class="col-name">line_no</td><td>明細行番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細行番号（<code>order_id</code>内で連番）</td></tr>
         <tr><td class="col-name">detail_type</td><td>明細区分</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細区分（1:商品 / 2:値引き / 3:備考）。値引き行は伝票全体への値引きを1行で表し、備考行は金額を持たない説明行（003で追加。D13）</td></tr>
         <tr><td class="col-name">product_id</td><td>商品ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>商品（<a target="_blank" href="products.html">products</a>）。<strong>区分1（商品）のみ必須</strong>で、値引き行・備考行はNULL（003でNULL可へ変更。D13）</td></tr>
+        <tr><td class="col-name">warehouse_id</td><td>出荷倉庫ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>行ごとの出荷倉庫（<a target="_blank" href="warehouses.html">warehouses</a>）。NULL可。引当はこの倉庫の在庫からだけ行う。初期値はヘッダの出荷倉庫（<code>orders.warehouse_id</code>）。作成中は空のまま保存でき、受注確定のときに区分1の全行で必須。<strong>区分2・3は常にNULL</strong>。004b で追加（004b design.html S3）</td></tr>
         <tr><td class="col-name">product_name</td><td>品名</td><td class="col-type">VARCHAR(200)</td><td><span class="badge badge-req">NOT NULL</span></td><td>明細の品名欄に印字する文字列。区分1は商品マスタの商品名を受注時点で写し、区分2・3は入力値を保存する（区分2・3は任意で、空なら空文字。2026-11-01 改訂）。備考の本文が入るため商品マスタの商品名（100文字）より長くとる（003で追加。D4 / D13）</td></tr>
         <tr><td class="col-name">unit</td><td>単位</td><td class="col-type">VARCHAR(20)</td><td></td><td>区分1は商品マスタの単位を写す。区分2・3は空（003で追加。D4）</td></tr>
         <tr><td class="col-name">quantity</td><td>受注数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>受注数量</td></tr>
-        <tr><td class="col-name">shipped_quantity</td><td>出荷済数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）</td></tr>
+        <tr><td class="col-name">allocated_quantity</td><td>引当数</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>引き当てたが、まだ出荷していない数（出荷指示中の分を含む）。この明細の引当の行（<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>.<code>quantity</code>）の合計と常に同じ。引当・出荷確定の取り消しで増え、引当解除・出荷確定・打ち切りで減る。0 ≦ 引当数 ≦ 受注残。区分2・3は0のまま。004b で追加（004b design.html S2）</td></tr>
+        <tr><td class="col-name">shipped_quantity</td><td>出荷済数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>出荷済数量（分割出荷分の累計）。出荷確定で出荷明細の確定数だけ増え、出荷確定の取り消しで減る。返品では減らさない（004b D10）</td></tr>
+        <tr><td class="col-name">closed_quantity</td><td>打切数</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>もう出荷しないと決めた数（打ち切り）。打ち切りで増え、取り消しは作らない（記録は<a target="_blank" href="order_detail_closings.html">order_detail_closings</a>）。区分2・3は0のまま。004b で追加（004b design.html S2・S8）</td></tr>
         <tr><td class="col-name">invoiced_quantity</td><td>請求済数量</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>請求済数量（まとめ請求分の累計）</td></tr>
         <tr><td class="col-name">unit_price</td><td>単価</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span></td><td>単価（受注時点のスナップショット）</td></tr>
         <tr><td class="col-name">discount_amount</td><td>行値引き額</td><td class="col-type">DECIMAL(15,2)</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>行値引き額（<strong>0以下</strong>。マイナスで持つ。2026-11-01 改訂。改訂前はプラスで持っていた）。区分1のみ入力でき、絶対値を「数量 × 単価」以下に制限する（行金額を負にしない）。区分2・3は0固定（003で追加。D2）</td></tr>
@@ -54,8 +58,10 @@
     <ul class="rules">
       <li><a target="_blank" href="orders.html">orders</a>：受注ヘッダ（多対1）</li>
       <li><a target="_blank" href="products.html">products</a>：商品マスタ（多対1、NULL可。値引き行・備考行は商品を持たない）</li>
+      <li><a target="_blank" href="warehouses.html">warehouses</a>：出荷倉庫（多対1、NULL可。004b で追加）</li>
       <li><a target="_blank" href="shipment_details.html">shipment_details</a>：出荷明細（1対多。明細行を参照）</li>
-      <li><a target="_blank" href="inventory_allocations.html">inventory_allocations</a>：在庫引当（1対多。明細行を参照）</li>
+      <li><a target="_blank" href="inventory_allocations.html">inventory_allocations</a>：引当の行（1対多。明細×在庫の行ごとに1行）</li>
+      <li><a target="_blank" href="order_detail_closings.html">order_detail_closings</a>：打ち切りの記録（1対多。004b で追加）</li>
       <li><a target="_blank" href="invoice_details.html">invoice_details</a>：請求明細（1対多。出荷経由で明細行を参照）</li>
     </ul>
   </section>
@@ -65,11 +71,19 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">段階別数量管理</div>
-        <p>「受注数・出荷済数・請求済数」をそれぞれ別カラムで保持する。受注:出荷:請求は1:多:多の関係を前提とし、分割出荷・複数出荷のまとめ請求の両方に対応する。</p>
+        <p>「受注数・引当数・出荷済数・打切数・請求済数」をそれぞれ別カラムで保持する。受注:出荷:請求は1:多:多の関係を前提とし、分割出荷・複数出荷のまとめ請求の両方に対応する。<strong>受注残</strong>（出荷を待つ数）＝ <code>quantity − shipped_quantity − closed_quantity</code>、<strong>未引当数</strong>＝ 受注残 − <code>allocated_quantity</code>。出荷指示中の数は明細に持たず、引当の行の<code>instructed_quantity</code>の合計で求める（004b design.html S2）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">数の更新は 004b のサービスだけ</div>
+        <p><code>allocated_quantity</code>・<code>shipped_quantity</code>・<code>closed_quantity</code>を更新してよいのは、在庫を動かすサービスを呼ぶ 004b の引当・出荷・打ち切りのサービスだけ（OrderDetail の<code>$fillable</code>に入れない）。引当数は、引当の行（<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>）と在庫の行（<a target="_blank" href="inventories.html">inventories</a>）の引当残数と同じトランザクションで合わせて更新する。どの更新でも更新後に 0 ≦ 引当数 ≦ 受注残 を確かめ、外れたら全体を巻き戻す（004b design.html S2・S5）。</p>
       </div>
       <div class="policy-card">
         <div class="label">出荷済数の更新タイミング</div>
-        <p>出荷確定時に、対応する<a target="_blank" href="shipment_details.html">shipment_details</a>の数量を<code>shipped_quantity</code>へ加算する。加算後は<code>quantity</code>を超過しないことを整合性チェックする。</p>
+        <p>出荷確定時に、対応する<a target="_blank" href="shipment_details.html">shipment_details</a>の確定数（<code>quantity</code>）を<code>shipped_quantity</code>へ加算し、同じ数を<code>allocated_quantity</code>から引く。出荷確定の取り消しでは逆に戻す。返品では出荷済数を減らさない（受注は変えない。004b D10）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">打ち切り</div>
+        <p>受注確定で出荷が始まっている受注の行の受注残を「もう出荷しない」と決める。打てるのは 受注残 − 出荷指示中の数 まで。指示していない引当のうち、打ち切ったあとの受注残を超える分を自動で外す。1回ごとに<a target="_blank" href="order_detail_closings.html">order_detail_closings</a>へ記録し、取り消しは作らない。打ち切っても明細の金額は変えない（004b design.html S8）。</p>
       </div>
       <div class="policy-card">
         <div class="label">明細のスナップショット</div>
@@ -85,7 +99,7 @@
       </div>
       <div class="policy-card">
         <div class="label">明細IDの参照前提</div>
-        <p>本テーブルのIDは004の<a target="_blank" href="shipment_details.html">shipment_details</a>・在庫引当から参照されるため、編集時も行のIDを変えない（差分更新）。<strong>区分2（値引き）・区分3（備考）は在庫引当・出荷の対象外</strong>で、出荷済数は常に0のまま。004はこの区分で対象外を判定する。出荷済数・請求済数が0でない行は削除・数量減少ができない（003 design.html S6 / D13）。</p>
+        <p>本テーブルのIDは004b の<a target="_blank" href="shipment_details.html">shipment_details</a>・<a target="_blank" href="inventory_allocations.html">inventory_allocations</a>・<a target="_blank" href="order_detail_closings.html">order_detail_closings</a>から参照されるため、編集時も行のIDを変えない（差分更新）。<strong>区分2（値引き）・区分3（備考）は在庫引当・出荷・返品・完了の判定の対象外</strong>で、出荷倉庫は常にNULL、引当数・出荷済数・打切数は常に0のまま。004b は<code>detail_type = 1</code>の1条件で対象を判定する。出荷済数・請求済数・引当数が0でない行は削除・数量減少ができない（003 design.html S6 / D13。引当数の条件は 004b で追加）。</p>
       </div>
     </div>
   </section>

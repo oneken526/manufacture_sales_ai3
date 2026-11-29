@@ -10,8 +10,14 @@
      画面の自動計算は表示プレビューに限定し、税率ごとの集計・消費税・端数処理を含む正式な金額は
      必ずサーバー側が計算して保存する（000のS5 / design.html S3）。
 
-     quantityLabel: 数量列の見出し（見積は「数量」、受注は「受注数」）。 --}}
-@props(['quantityLabel' => '数量'])
+     quantityLabel: 数量列の見出し（見積は「数量」、受注は「受注数」）。
+     withWarehouse: 受注のときだけ true。商品行に出荷倉庫の列を出す（004b design.html S3。見積の画面は変えない）。
+                    列の幅は 003 の明細の表に収めるため、商品／品名の欄を詰める。 --}}
+@props(['quantityLabel' => '数量', 'withWarehouse' => false])
+
+@php
+    $productWidth = $withWarehouse ? 'w-[200px]' : 'w-[240px]';
+@endphp
 
 <div class="overflow-x-auto">
     <table class="w-full border-collapse text-sm">
@@ -22,6 +28,9 @@
                 <th class="px-3 py-3 font-semibold">行</th>
                 <th class="px-3 py-3 font-semibold">区分 <span class="text-[#b91c1c]">*</span></th>
                 <th class="px-3 py-3 font-semibold">商品／品名 <span class="text-[#b91c1c]">*</span></th>
+                @if ($withWarehouse)
+                    <th class="px-3 py-3 font-semibold">出荷倉庫</th>
+                @endif
                 <th class="px-3 py-3 font-semibold">単位</th>
                 <th class="px-3 py-3 font-semibold">{{ $quantityLabel }}</th>
                 <th class="px-3 py-3 font-semibold">単価</th>
@@ -61,18 +70,33 @@
                         {{-- 商品はコード・名称の一部で絞り込んで選ぶ。商品行以外では隠し、送信もしない。 --}}
                         <x-combobox options="products" name="`details[${index}][product_id]`"
                             disabled="row.detail_type !== typeProduct"
-                            x-show="row.detail_type === typeProduct" class="w-[240px]"
+                            x-show="row.detail_type === typeProduct" class="{{ $productWidth }}"
                             x-model="row.product_id" x-on:combobox-change="row.product_id = $event.detail.value; onProductChange(row)" />
                         <input type="text" x-show="row.detail_type !== typeProduct"
                             x-bind:name="`details[${index}][product_name]`" x-model="row.product_name"
                             x-bind:disabled="row.detail_type === typeProduct"
                             x-bind:placeholder="row.detail_type === typeDiscount ? '例：お付き合い値引き' : '例：※納期は受注後にご相談ください'"
                             maxlength="200"
-                            class="h-9 w-[240px] rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
+                            class="h-9 {{ $productWidth }} rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
                         <template x-for="message in errorsFor(row)" x-bind:key="message">
                             <p class="mt-1.5 text-xs text-[#b91c1c]" x-text="message"></p>
                         </template>
                     </td>
+                    @if ($withWarehouse)
+                        <td class="px-3 py-3">
+                            {{-- 出荷倉庫は商品行だけ（値引き・備考の行は欄を出さず、送信もしない。保存のときにも空にする）。
+                                 選択肢はヘッダと同じ（有効な通常の倉庫＋この受注が持っている倉庫）。 --}}
+                            <select x-show="row.detail_type === typeProduct"
+                                x-bind:name="`details[${index}][warehouse_id]`" x-model="row.warehouse_id"
+                                x-bind:disabled="row.detail_type !== typeProduct"
+                                class="h-9 w-[140px] rounded-md border border-[#c0c4cc] bg-white px-2 text-sm">
+                                <option value="">（未選択）</option>
+                                <template x-for="warehouse in warehouses" x-bind:key="warehouse.value">
+                                    <option x-bind:value="String(warehouse.value)" x-text="warehouse.label" x-bind:selected="String(warehouse.value) === String(row.warehouse_id)"></option>
+                                </template>
+                            </select>
+                        </td>
+                    @endif
                     <td class="px-3 py-3 whitespace-nowrap text-[#565d6b]"><div class="flex h-9 items-center" x-text="unitOf(row)"></div></td>
                     <td class="px-3 py-3">
                         {{-- 明細の数値の欄（数量・単価・行値引き）は、ブラウザの入力チェック（吹き出し）で送信を止めない

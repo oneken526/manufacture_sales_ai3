@@ -7,6 +7,7 @@ use App\Enums\PermissionCode;
 use App\Http\Requests\Customer\StoreCustomerRequest;
 use App\Http\Requests\Customer\UpdateCustomerRequest;
 use App\Models\Customer;
+use App\Models\Warehouse;
 use App\Support\ListPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class CustomerController extends Controller
     {
         Gate::authorize(PermissionCode::CustomerCreate->value);
 
-        return view('customers.form', ['customer' => new Customer()]);
+        return view('customers.form', $this->formViewData(new Customer()));
     }
 
     public function store(StoreCustomerRequest $request): RedirectResponse
@@ -70,6 +71,8 @@ class CustomerController extends Controller
     public function show(Customer $customer): View
     {
         Gate::authorize(PermissionCode::CustomerView->value);
+
+        $customer->load('defaultWarehouse');
 
         return view('customers.show', [
             'customer' => $customer,
@@ -87,7 +90,7 @@ class CustomerController extends Controller
     {
         Gate::authorize(PermissionCode::CustomerUpdate->value);
 
-        return view('customers.form', ['customer' => $customer]);
+        return view('customers.form', $this->formViewData($customer));
     }
 
     public function update(UpdateCustomerRequest $request, Customer $customer): RedirectResponse
@@ -137,6 +140,19 @@ class CustomerController extends Controller
     }
 
     /**
+     * 入力フォームへ渡す値。既定の出荷倉庫の選択肢は FormRequest の検証と同じ範囲（有効な通常の倉庫＋保存済みの値）。
+     *
+     * @return array<string, mixed>
+     */
+    private function formViewData(Customer $customer): array
+    {
+        return [
+            'customer' => $customer,
+            'warehouseOptions' => Warehouse::query()->shippable()->selectable($customer->default_warehouse_id)->orderBy('code')->get(),
+        ];
+    }
+
+    /**
      * 入力値をモデルへ移す。company_idはここでは触らない（新規作成時のみ呼び出し側で設定する）。
      * fillは使わず1項目ずつ明示代入する（リクエスト由来の一括代入を避けるため）。
      */
@@ -151,6 +167,8 @@ class CustomerController extends Controller
         $customer->closing_day = $data['closing_day'] ?? null;
         $customer->payment_terms = $data['payment_terms'] ?? null;
         $customer->rounding_method = $data['rounding_method'];
+        // 選択肢の範囲（有効な通常の倉庫＋保存済みの値）は FormRequest が確かめる（004b design.html S3）。
+        $customer->default_warehouse_id = $data['default_warehouse_id'] ?? null;
         $customer->is_group_company = $request->boolean('is_group_company');
         $customer->is_active = ! $request->boolean('is_inactive');
     }

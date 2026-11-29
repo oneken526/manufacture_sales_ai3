@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>returns（返品ヘッダ） | DB設計書</title>
+<link href="../common.css" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
+  <p class="eyebrow">&gt;_ DB Design ／ 004b 出荷・在庫引当</p>
+  <h1>returns（返品ヘッダ）</h1>
+  <p class="desc">
+    出荷した物が得意先から戻ってきたことを記録する返品の伝票のヘッダテーブル。1つの出荷に対して登録し、登録した時点で在庫に入る1段階の伝票。
+    直すときは取り消して登録し直す。元の受注は変えない。004b で追加（004b design.html S9 / D10）。
+  </p>
+</header>
+
+<main>
+
+  <section>
+    <h2>カラム一覧</h2>
+    <table>
+      <thead>
+        <tr><th>カラム名</th><th>論理名</th><th>型</th><th>制約</th><th>説明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>返品ID</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。ログインユーザーの会社を入れ、画面から受け取らない</td></tr>
+        <tr><td class="col-name">return_no</td><td>返品番号</td><td class="col-type">VARCHAR(30)</td><td><span class="badge badge-req">NOT NULL</span> UNIQUE(company_id, return_no)</td><td>返品番号。<code>RT</code>＋<strong>返品日</strong>の年月6桁＋連番4桁（例 <code>RT2026110001</code>）。003 の採番の仕組み（HasDocumentNumber）を使う</td></tr>
+        <tr><td class="col-name">shipment_id</td><td>出荷ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>返品の元の出荷（<a target="_blank" href="shipments.html">shipments</a>）。出荷済（状態2）の出荷だけ</td></tr>
+        <tr><td class="col-name">return_date</td><td>返品日</td><td class="col-type">DATE</td><td><span class="badge badge-req">NOT NULL</span></td><td>返品日。今日以前・元の出荷日以降で、入れる倉庫で最後に確定した棚卸の棚卸日以降</td></tr>
+        <tr><td class="col-name">reason</td><td>返品理由</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>返品理由（1:品違い / 2:破損・不良 / 3:数量違い / 4:得意先の都合 / 9:その他）。決まった区分から必ず1つ選ぶ。9:その他は備考が必須</td></tr>
+        <tr><td class="col-name">note</td><td>備考</td><td class="col-type">VARCHAR(500)</td><td></td><td>備考。NULL可（理由が「その他」のときは必須）</td></tr>
+        <tr><td class="col-name">status</td><td>状態</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>状態（1:登録済 / 2:取消済）。登録時は 1。004a の入庫・在庫調整と同じ番号体系</td></tr>
+        <tr><td class="col-name">created_by</td><td>登録者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>登録したユーザー（<a target="_blank" href="users.html">users</a>）</td></tr>
+        <tr><td class="col-name">cancelled_by</td><td>取消者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span></td><td>取り消したユーザー（<a target="_blank" href="users.html">users</a>）。NULL可</td></tr>
+        <tr><td class="col-name">cancelled_at</td><td>取消日時</td><td class="col-type">DATETIME</td><td></td><td>取り消した日時。NULL可</td></tr>
+        <tr><td class="col-name">version</td><td>バージョン番号</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 1</td><td><strong>楽観ロック専用</strong>。取り消しで＋1する。画面には表示しない</td></tr>
+        <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box">複合UNIQUE制約：<code>(company_id, return_no)</code>。インデックス：<code>(company_id, return_date)</code>（返品一覧の既定の並び＝返品日の降順に使う）。<code>deleted_at</code>は持たない。</div>
+  </section>
+
+  <section>
+    <h2>関連テーブル</h2>
+    <ul class="rules">
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1）</li>
+      <li><a target="_blank" href="shipments.html">shipments</a>：元の出荷（多対1）</li>
+      <li><a target="_blank" href="users.html">users</a>：登録者・取消者（多対1）</li>
+      <li><a target="_blank" href="return_details.html">return_details</a>：返品明細（1対多）</li>
+      <li><a target="_blank" href="inventory_transactions.html">inventory_transactions</a>：在庫の履歴（<code>reference_type</code>＝7:返品、<code>reference_id</code>＝この伝票のID）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>業務ルール・注意点</h2>
+    <div class="policy-grid">
+      <div class="policy-card">
+        <div class="label">1段階の伝票</div>
+        <p>登録と同時に、在庫を動かす共通のサービスで明細ごとに実在庫を増やし、在庫の履歴（区分9:返品入庫・数量＋・関連元7:返品）を追記する（検品してから登録する運用）。ヘッダ・明細の保存と在庫の更新は1つのトランザクションで行う。編集画面は持たず、間違えたら取り消して登録し直す。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">元の受注は変えない</div>
+        <p>返品しても受注明細の出荷済数は減らさず、受注は完了のまま（004b D10）。代わりの品は新しい受注で送る。売上・請求のマイナス（赤伝）は 005 で返品のデータを元に扱う。取り消していない返品がある出荷は、出荷確定を取り消せない。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">取り消し（逆向きの履歴）</div>
+        <p>取り消すと、元の履歴の行ごとに同じ区分・同じ関連元で符号を逆にした行（<code>reversal_of_id</code>＝元の行）を追記して数を戻し、<code>status</code>を 2、<code>cancelled_by</code>・<code>cancelled_at</code>を入れ、<code>version</code>を＋1する。減らしたあとの有効在庫がマイナスになる行がある場合、棚卸中の倉庫、最後に確定した棚卸を開始する前に登録した返品は取り消せない（004a の取り消しと同じ）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">止める条件</div>
+        <p>棚卸中の倉庫へは返品を入れられない（サービスで止まる。004a S8）。返品は受注を動かさないため受注をロックせず、元の出荷の行をロックしてから返品できる数を確かめる（004b design.html S11）。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">削除しない</div>
+        <p>取り消しは状態で表し、伝票は削除しないため<code>deleted_at</code>を持たない。番号は再利用されない。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  &gt;_ 販売管理アプリ DB設計書 ／ returns
+</footer>
+
+</body>
+</html>

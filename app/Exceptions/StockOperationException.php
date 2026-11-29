@@ -30,6 +30,12 @@ class StockOperationException extends RuntimeException
     /** 伝票番号・ロット番号の採番が他の登録と重複し、やり直しても解消しなかった（003 S2 と同じ考え方）。 */
     public const REGISTRATION_CONFLICT = 'registration_conflict';
 
+    /** 減らしたあとの実在庫がマイナスになる（004b の出荷確定。design.html S6）。 */
+    public const ACTUAL_WOULD_GO_NEGATIVE = 'actual_would_go_negative';
+
+    /** 減らしたあとの引当残数がマイナスになる（004b の引当解除・出荷確定。design.html S6）。 */
+    public const ALLOCATED_WOULD_GO_NEGATIVE = 'allocated_would_go_negative';
+
     private function __construct(
         string $message,
         public readonly string $reason,
@@ -52,6 +58,41 @@ class StockOperationException extends RuntimeException
                 Decimal::formatQuantity($required)
             ),
             self::INSUFFICIENT_STOCK,
+            inventory: $inventory,
+        );
+    }
+
+    /**
+     * 「{商品}（{ロット}）の実在庫が足りません。実在庫 n、出荷 m」（004b design.html S6）。
+     */
+    public static function actualWouldGoNegative(Inventory $inventory, string $actual, string $decrease): self
+    {
+        return new self(
+            sprintf(
+                '%sの実在庫が足りません。実在庫 %s、出荷 %s',
+                self::stockLabel($inventory),
+                Decimal::formatQuantity($actual),
+                Decimal::formatQuantity($decrease)
+            ),
+            self::ACTUAL_WOULD_GO_NEGATIVE,
+            inventory: $inventory,
+        );
+    }
+
+    /**
+     * 「{商品}（{ロット}）の引当残数が足りません。引当残数 n、解除 m」（004b design.html S6）。
+     * 引当の行と在庫の行の引当残数がずれていると起きる（通常の操作では起きない）。
+     */
+    public static function allocatedWouldGoNegative(Inventory $inventory, string $allocated, string $decrease): self
+    {
+        return new self(
+            sprintf(
+                '%sの引当残数が足りません。引当残数 %s、解除 %s',
+                self::stockLabel($inventory),
+                Decimal::formatQuantity($allocated),
+                Decimal::formatQuantity($decrease)
+            ),
+            self::ALLOCATED_WOULD_GO_NEGATIVE,
             inventory: $inventory,
         );
     }

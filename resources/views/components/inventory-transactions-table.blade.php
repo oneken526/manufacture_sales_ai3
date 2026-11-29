@@ -36,7 +36,14 @@
                     @if ($showWarehouse)
                         <td class="px-5 py-3">{{ $transaction->inventory?->warehouse?->name }}</td>
                     @endif
-                    <td class="whitespace-nowrap px-5 py-3">{{ $transaction->transaction_type?->label() }}</td>
+                    {{-- 関連元が出荷の引当解除（区分4）は、出荷確定で引当を消し込んだ行（004b design.html S6。区分の値は4のまま、表示だけ変える）。 --}}
+                    <td class="whitespace-nowrap px-5 py-3">
+                        @if ($transaction->transaction_type === \App\Enums\InventoryTransactionType::Release && $transaction->reference_type === \App\Enums\InventoryReferenceType::Shipment)
+                            出荷による引当の消し込み
+                        @else
+                            {{ $transaction->transaction_type?->label() }}
+                        @endif
+                    </td>
                     {{-- 符号付き（＋は緑、−は赤）。引当・引当解除は引当残数の増減のため「（引当）」と添える。 --}}
                     <td @class([
                         'whitespace-nowrap px-5 py-3 text-right',

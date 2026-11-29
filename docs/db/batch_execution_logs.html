@@ -10,11 +10,12 @@
 
 <header>
   <a class="back-link" target="_blank" href="index.html">&larr; テーブル一覧に戻る</a>
-  <p class="eyebrow">&gt;_ DB Design ／ 005 請求・入金</p>
+  <p class="eyebrow">&gt;_ DB Design ／ 004b 出荷・在庫引当</p>
   <h1>batch_execution_logs（バッチ実行ログ）</h1>
   <p class="desc">
-    月次締め・在庫引当・入金消込など、システム内の各種バッチ処理の実行結果を記録するログテーブル。
+    在庫引当（一括引当）・締め請求・入金消込など、システム内の各種バッチ処理の実行結果を記録するログテーブル。
     多重起動防止とエラー監視・再実行判断の材料として利用する。
+    当初は 005 請求・入金の担当だったが、004b の一括引当が初めて使うため 004b でテーブルを作り、会社・実行者・条件・結果の内訳・エラーの内容の列を足した。005 の締め請求・入金消込も同じテーブルを使う（バッチ名で分ける。004b design.html S10・design_allocation_batch.html）。
   </p>
 </header>
 
@@ -28,22 +29,30 @@
       </thead>
       <tbody>
         <tr><td class="col-name">id</td><td>ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-pk">PK</span></td><td>バッチ実行ログID</td></tr>
-        <tr><td class="col-name">batch_name</td><td>バッチ名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>バッチ名（例：月次締め／在庫引当／入金消込）</td></tr>
+        <tr><td class="col-name">company_id</td><td>会社ID</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>所属会社（<a target="_blank" href="companies.html">companies</a>）。004b で追加</td></tr>
+        <tr><td class="col-name">batch_name</td><td>バッチ名</td><td class="col-type">VARCHAR(100)</td><td><span class="badge badge-req">NOT NULL</span></td><td>バッチ名（BatchName の値。004b では <code>allocation</code>＝在庫引当だけ。005 で締め請求・入金消込を足す）。値は列に保存するため意味を変えない</td></tr>
+        <tr><td class="col-name">executed_by</td><td>実行者</td><td class="col-type">BIGINT</td><td><span class="badge badge-fk">FK</span><span class="badge badge-req">NOT NULL</span></td><td>実行したユーザー（<a target="_blank" href="users.html">users</a>）。004b で追加</td></tr>
+        <tr><td class="col-name">conditions</td><td>実行の条件</td><td class="col-type">JSON</td><td></td><td>実行の条件。NULL可（例：<code>{"delivery_date_to": "2026-11-30", "warehouse_id": 1}</code>）。004b で追加</td></tr>
         <tr><td class="col-name">started_at</td><td>開始日時</td><td class="col-type">DATETIME</td><td><span class="badge badge-req">NOT NULL</span></td><td>開始日時</td></tr>
         <tr><td class="col-name">finished_at</td><td>終了日時</td><td class="col-type">DATETIME</td><td></td><td>終了日時。実行中はNULL</td></tr>
-        <tr><td class="col-name">total_count</td><td>処理対象件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数</td></tr>
-        <tr><td class="col-name">success_count</td><td>正常処理件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数</td></tr>
-        <tr><td class="col-name">error_count</td><td>エラー件数</td><td class="col-type">INT</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
+        <tr><td class="col-name">total_count</td><td>処理対象件数</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>処理対象件数（一括引当：抜き出した受注の数）</td></tr>
+        <tr><td class="col-name">success_count</td><td>正常処理件数</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>正常処理件数（一括引当：全部引当＋一部引当＋引き当てられなかった。途中で対象外になった受注は数えない）</td></tr>
+        <tr><td class="col-name">error_count</td><td>エラー件数</td><td class="col-type">INT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span> DEFAULT 0</td><td>エラー件数</td></tr>
         <tr><td class="col-name">status</td><td>ステータス</td><td class="col-type">TINYINT UNSIGNED</td><td><span class="badge badge-req">NOT NULL</span></td><td>ステータス（1:実行中 / 2:正常終了 / 3:異常終了）</td></tr>
+        <tr><td class="col-name">result_summary</td><td>結果の内訳</td><td class="col-type">JSON</td><td></td><td>内訳と対象ごとの結果。NULL可。一括引当は <code>{"allocated": a, "partial": b, "none": c, "orders": [...]}</code>（受注ごとに受注ID・受注番号・得意先名・納期・結果・行数・数・文を処理のときの値で写して持つ。受注が論理削除されても読める）。004b で追加</td></tr>
+        <tr><td class="col-name">error_message</td><td>エラーの内容</td><td class="col-type">TEXT</td><td></td><td>異常終了したときのエラーの内容。NULL可。004b で追加</td></tr>
         <tr><td class="col-name">created_at / updated_at</td><td>作成日時／更新日時</td><td class="col-type">TIMESTAMP</td><td></td><td>作成・更新日時</td></tr>
       </tbody>
     </table>
+    <div class="note-box">インデックス：<code>(company_id, batch_name, status)</code>（多重起動の判定に使う）、<code>(company_id, started_at)</code>（実行履歴の一覧に使う）。<code>deleted_at</code>は持たない。</div>
   </section>
 
   <section>
     <h2>関連テーブル</h2>
     <ul class="rules">
-      <li>特定の伝票テーブルとの直接の外部キー関係を持たない。バッチ処理全般（月次締め・在庫引当・入金消込等）の実行記録として独立して管理する。</li>
+      <li><a target="_blank" href="companies.html">companies</a>：所属会社（多対1。004b で追加）</li>
+      <li><a target="_blank" href="users.html">users</a>：実行者（多対1。004b で追加）</li>
+      <li>伝票のテーブルとの直接の外部キー関係は持たない。処理した受注は<code>result_summary</code>の中に ID・番号を写して持つ。</li>
     </ul>
   </section>
 
@@ -52,15 +61,19 @@
     <div class="policy-grid">
       <div class="policy-card">
         <div class="label">多重起動防止</div>
-        <p>同一<code>batch_name</code>で<code>status</code>が「実行中」のレコードが存在する間は、当該バッチの新規実行を開始しないよう、本テーブルを多重起動防止のフラグとして利用する。</p>
+        <p>始めるときに短いトランザクションで会社の行（<a target="_blank" href="companies.html">companies</a>）を悲観ロックし、<strong>同じ会社・同じ<code>batch_name</code></strong>で<code>status</code>が「実行中」の記録があれば始めない。無ければ実行中の記録を1行作ってコミットする。実行中のまま<strong>60分</strong>を過ぎた記録は止まったものとみなし、次に始めるときに異常終了（<code>error_message</code>「終わらないまま60分を過ぎたため、異常終了にしました」・<code>finished_at</code>）へ変えてから始める（画面でも、開始から60分以内の実行中の記録だけを「実行中」として扱う）。</p>
       </div>
       <div class="policy-card">
-        <div class="label">実行結果の活用</div>
-        <p><code>error_count</code>が0より大きい場合はエラー通知の対象とする。管理画面から実行結果を確認し、手動再実行の要否を判断する材料とする。</p>
+        <div class="label">1件ずつのトランザクション</div>
+        <p>対象を抜き出して<code>total_count</code>に入れ、1件（一括引当は1受注）ずつのトランザクションで処理する。1件で想定外のエラーが起きたら、その1件だけ巻き戻してエラーとして数え、次へ進む。処理を最後まで行えば、エラーの件があっても「正常終了」とし、<code>finished_at</code>・件数・<code>result_summary</code>を入れる。</p>
       </div>
       <div class="policy-card">
         <div class="label">異常終了時の扱い</div>
-        <p>バッチが例外終了した場合は<code>status</code>を「異常終了」とし、<code>finished_at</code>を記録した上で処理を中断する。中途半端な状態の伝票データが残らないよう、対象バッチ処理は可能な限りトランザクション単位を細かく区切る。</p>
+        <p>DB の接続切れなど処理そのものが止まる例外が起きたら、<code>status</code>を「異常終了」とし、<code>finished_at</code>・<code>error_message</code>を記録して処理を中断する。それまでに処理した件は1件ごとにコミット済みのため、そのまま残る。</p>
+      </div>
+      <div class="policy-card">
+        <div class="label">実行結果の活用</div>
+        <p>実行履歴の画面で件数・内訳・対象ごとの結果を確認し、手動再実行の要否を判断する材料とする。モデルは<code>BelongsToCompany</code>で、自社の記録だけを読む。</p>
       </div>
     </div>
   </section>

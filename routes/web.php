@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AllocationBatchController;
 use App\Http\Controllers\CodeNumberingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CustomerController;
@@ -13,7 +14,10 @@ use App\Http\Controllers\InventoryTransferController;
 use App\Http\Controllers\LotController;
 use App\Http\Controllers\LotLookupController;
 use App\Http\Controllers\OfficeController;
+use App\Http\Controllers\OrderAllocationController;
+use App\Http\Controllers\OrderClosingController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderShipmentController;
 use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PriceController;
@@ -21,7 +25,14 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\QuotationConversionController;
 use App\Http\Controllers\QuotationStatusController;
+use App\Http\Controllers\ReturnSlipController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ShipmentBulkConfirmationController;
+use App\Http\Controllers\ShipmentConfirmationCancellationController;
+use App\Http\Controllers\ShipmentConfirmationController;
+use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\ShipmentInstructionBulkController;
+use App\Http\Controllers\ShipmentReturnController;
 use App\Http\Controllers\StocktakeController;
 use App\Http\Controllers\StocktakeCountController;
 use App\Http\Controllers\StocktakeReviewController;
@@ -132,6 +143,44 @@ Route::middleware('auth')->group(function () {
     // 007の承認もこの入口を経由させ、ステータス履歴の記録漏れを防ぐ（design.html S4）。
     Route::patch('orders/{order}/status', [OrderStatusController::class, 'update'])
         ->name('orders.status.update');
+
+    // 004b 出荷・在庫引当。受注詳細の在庫引当・引当解除（ヘッダ＝受注まとめて／行ごと）。専用の画面は持たない。
+    Route::post('orders/{order}/allocation', [OrderAllocationController::class, 'store'])
+        ->name('orders.allocation.store');
+    Route::post('orders/{order}/allocation-release', [OrderAllocationController::class, 'release'])
+        ->name('orders.allocation.release');
+
+    // 004b 出荷。出荷指示の登録は受注から（1受注×1倉庫）。修正・取り消しは出荷から。取り消した出荷指示（論理削除）は開けない。
+    // まとめて行う処理（004b design.html S10）。一括引当は実行と実行履歴、出荷指示の一括作成、出荷一覧からのまとめて確定。
+    Route::get('allocation-batches', [AllocationBatchController::class, 'index'])
+        ->middleware(RememberListQuery::class)->name('allocation-batches.index');
+    Route::post('allocation-batches', [AllocationBatchController::class, 'store'])->name('allocation-batches.store');
+    Route::get('allocation-batches/{log}', [AllocationBatchController::class, 'show'])->name('allocation-batches.show');
+    Route::get('shipment-instructions/bulk', [ShipmentInstructionBulkController::class, 'create'])
+        ->middleware(RememberListQuery::class)->name('shipment-instructions.bulk.create');
+    Route::post('shipment-instructions/bulk', [ShipmentInstructionBulkController::class, 'store'])->name('shipment-instructions.bulk.store');
+    Route::post('shipments/bulk-confirmation', [ShipmentBulkConfirmationController::class, 'store'])->name('shipments.bulk-confirmation.store');
+
+    // 打ち切り（出荷が始まった受注の受注残を閉じる。order.update）。
+    Route::get('orders/{order}/closing', [OrderClosingController::class, 'create'])->name('orders.closing.create');
+    Route::post('orders/{order}/closing', [OrderClosingController::class, 'store'])->name('orders.closing.store');
+
+    Route::get('orders/{order}/shipments/create', [OrderShipmentController::class, 'create'])->name('orders.shipments.create');
+    Route::post('orders/{order}/shipments', [OrderShipmentController::class, 'store'])->name('orders.shipments.store');
+    Route::resource('shipments', ShipmentController::class)
+        ->only(['index', 'show', 'edit', 'update', 'destroy'])
+        ->middlewareFor('index', RememberListQuery::class);
+    Route::get('shipments/{shipment}/confirmation', [ShipmentConfirmationController::class, 'create'])->name('shipments.confirmation.create');
+    Route::post('shipments/{shipment}/confirmation', [ShipmentConfirmationController::class, 'store'])->name('shipments.confirmation.store');
+    Route::post('shipments/{shipment}/confirmation-cancellation', [ShipmentConfirmationCancellationController::class, 'store'])
+        ->name('shipments.confirmation-cancellation.store');
+
+    // 004b 返品。登録は出荷から（出荷済の出荷に対して）。直さない伝票のため、取り消して登録し直す。
+    Route::get('shipments/{shipment}/returns/create', [ShipmentReturnController::class, 'create'])->name('shipments.returns.create');
+    Route::post('shipments/{shipment}/returns', [ShipmentReturnController::class, 'store'])->name('shipments.returns.store');
+    Route::get('returns', [ReturnSlipController::class, 'index'])->middleware(RememberListQuery::class)->name('returns.index');
+    Route::get('returns/{return}', [ReturnSlipController::class, 'show'])->name('returns.show');
+    Route::patch('returns/{return}/cancel', [ReturnSlipController::class, 'cancel'])->name('returns.cancel');
 
     // 伝票共通の単価取得（明細行で商品を選んだときの自動セット）。
     Route::get('unit-price', UnitPriceController::class)->name('unit-price');

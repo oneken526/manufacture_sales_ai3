@@ -55,24 +55,19 @@
 
             <div class="flex flex-col gap-5">
                 @foreach ($resourceGroups as $key => $group)
-                    @php
-                        $manageValues = array_map(fn ($code) => $code->value, $group['manage']);
-                        $manageDefaultChecked = $manageValues !== [] && count(array_intersect($manageValues, $checkedPermissionNames)) === count($manageValues);
-                        $manageAll = $group['manage_all'] ?? [];
-                        $manageAllValues = array_map(fn ($code) => $code->value, $manageAll);
-                        $manageAllDefaultChecked = $manageAllValues !== [] && count(array_intersect($manageAllValues, $checkedPermissionNames)) === count($manageAllValues);
-                    @endphp
                     <div>
                         <p class="mb-2 text-[13px] font-semibold text-[#565d6b]">{{ $group['label'] }}</p>
                         <div class="flex flex-wrap gap-4">
-                            <x-checkbox-field name="permissions[{{ $key }}][view]" :checked="in_array($group['view']->value, $checkedPermissionNames)">参照</x-checkbox-field>
-                            @if ($group['manage'] !== [])
-                                <x-checkbox-field name="permissions[{{ $key }}][manage]" :checked="$manageDefaultChecked">{{ $group['manage_label'] ?? '編集（作成・更新・削除）' }}</x-checkbox-field>
-                            @endif
-                            {{-- 自社の範囲を超える権限は「編集」と分けて表示する（誤って全社権限を付与しないため）。 --}}
-                            @if ($manageAll !== [])
-                                <x-checkbox-field name="permissions[{{ $key }}][manage_all]" :checked="$manageAllDefaultChecked">{{ $group['manage_all_label'] ?? '全社管理' }}</x-checkbox-field>
-                            @endif
+                            {{-- 並びは参照 → 編集 → 全社管理 → 004b の操作ごとの権限（PermissionCode::checkboxes()）。
+                                 自社の範囲を超える権限（全社管理）は「編集」と分けて表示する（誤って全社権限を付与しないため）。
+                                 チェックは、そのチェックの権限コードをすべて持つときに付ける。 --}}
+                            @foreach (\App\Enums\PermissionCode::checkboxes($group) as $checkboxKey => $checkbox)
+                                @php
+                                    $codeValues = array_map(fn ($code) => $code->value, $checkbox['codes']);
+                                    $defaultChecked = count(array_intersect($codeValues, $checkedPermissionNames)) === count($codeValues);
+                                @endphp
+                                <x-checkbox-field name="permissions[{{ $key }}][{{ $checkboxKey }}]" :checked="$defaultChecked">{{ $checkbox['label'] }}</x-checkbox-field>
+                            @endforeach
                         </div>
                     </div>
                 @endforeach

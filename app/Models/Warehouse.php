@@ -10,6 +10,7 @@ use App\Models\Concerns\HasActiveFlag;
 use App\Models\Concerns\HasHistoryLog;
 use App\Models\Concerns\HasMasterCode;
 use App\Models\Concerns\ReferencedByDocuments;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -69,6 +70,17 @@ class Warehouse extends Model
     }
 
     /**
+     * 出荷・引当に使える倉庫（通常の倉庫。不良品の倉庫を除く。004a D10・004b design.html S3）。
+     *
+     * 得意先・受注の出荷倉庫の選択肢、入庫の倉庫の選択肢がこの1つの条件を使う（不良品を除く条件を画面ごとに書かない）。
+     * 有効・無効は見ない（選択肢では selectable() / selectableIncluding() と組み合わせる）。
+     */
+    public function scopeShippable(Builder $query): Builder
+    {
+        return $query->where($query->getModel()->getTable().'.warehouse_type', WarehouseType::Normal->value);
+    }
+
+    /**
      * 不良品の倉庫か。入庫の倉庫・004b の出荷倉庫に選べず、引当の対象にもならない（004a S6）。
      */
     public function isDefective(): bool
@@ -86,8 +98,10 @@ class Warehouse extends Model
     }
 
     /**
-     * この倉庫を参照している伝票（004a design.html S9）。削除の拒否とコード変更の制限で使う。
+     * この倉庫を参照している伝票（004a design.html S9・004b design.html S12）。削除の拒否とコード変更の制限で使う。
      * 4つの伝票は削除せず状態で取り消すため、取り消した伝票も数える。移動は移動元・移動先の両方。
+     * 004b で出荷（論理削除した出荷指示も数える。伝票は残るため）・返品の明細・受注明細の出荷倉庫・受注ヘッダの既定の出荷倉庫を足した。
+     * 得意先の既定の出荷倉庫はマスタどうしの参照のため数えない（倉庫の削除のときに空にする。WarehouseController）。
      *
      * @return array<string, \Illuminate\Contracts\Database\Query\Builder>
      */
@@ -99,6 +113,10 @@ class Warehouse extends Model
             '移動（移動元）' => $this->hasMany(InventoryTransfer::class, 'from_warehouse_id'),
             '移動（移動先）' => $this->hasMany(InventoryTransfer::class, 'to_warehouse_id'),
             '棚卸' => $this->stocktakes(),
+            '出荷' => $this->hasMany(Shipment::class)->withTrashed(),
+            '返品の明細' => $this->hasMany(ReturnSlipDetail::class),
+            '受注明細の出荷倉庫' => $this->hasMany(OrderDetail::class),
+            '受注の既定の出荷倉庫' => $this->hasMany(Order::class)->withTrashed(),
         ];
     }
 

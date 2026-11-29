@@ -24,6 +24,11 @@
         'deliveryAddressId' => (string) old('delivery_address_id', $order->delivery_address_id),
         // 得意先を選んだ時点に与信限度額と現在の使用額を表示する（共通ルール S7）。
         'credits' => $creditStatuses,
+        // 004b：出荷倉庫。得意先を選ぶとヘッダに既定の出荷倉庫が入り、ヘッダを変えると出荷倉庫が空の区分1の行に入る（S3）。
+        'withWarehouse' => true,
+        'warehouses' => $warehouseOptions->map(fn ($warehouse) => ['value' => $warehouse->id, 'label' => \App\Support\OptionLabel::of($warehouse)])->values()->all(),
+        'customerWarehouses' => $customerWarehouses,
+        'warehouseId' => (string) old('warehouse_id', $order->warehouse_id),
     ];
 @endphp
 
@@ -124,6 +129,22 @@
                     @error('staff_id')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
                 </div>
             </div>
+
+            {{-- 004b：既定の出荷倉庫（design_order.html「受注の入力」）。作成中は空でも保存でき、受注確定で区分1の全行に必須。 --}}
+            <div class="mt-4 grid grid-cols-3 gap-4">
+                <div>
+                    <label for="warehouse-id" class="mb-1.5 block text-[13px] font-semibold text-[#565d6b]">出荷倉庫（既定）</label>
+                    <select id="warehouse-id" name="warehouse_id" x-model="warehouseId" x-on:change="onWarehouseChange()"
+                        class="h-9 w-full rounded-md border border-[#c0c4cc] bg-white px-2.5 text-sm">
+                        <option value="">（指定しない）</option>
+                        <template x-for="warehouse in warehouses" x-bind:key="warehouse.value">
+                            <option x-bind:value="String(warehouse.value)" x-text="warehouse.label" x-bind:selected="String(warehouse.value) === String(warehouseId)"></option>
+                        </template>
+                    </select>
+                    <p class="mt-1.5 text-xs text-[#8a90a0]">得意先を選ぶと得意先の既定の出荷倉庫が入ります。変えると、出荷倉庫が空の商品の行に入ります。</p>
+                    @error('warehouse_id')<p class="mt-1.5 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
+                </div>
+            </div>
         </div>
 
         {{-- 与信の状況。確定操作まで気づけない状態にしないため、得意先を選んだ時点に出す（S7）。
@@ -143,14 +164,14 @@
             <div class="flex items-center justify-between border-b border-[#c0c4cc] px-[26px] py-4">
                 <div>
                     <p class="text-[15px] font-bold">明細</p>
-                    <p class="mt-1 text-xs text-[#8a90a0]">区分を「値引き」にすると伝票全体の値引きを1行で表せます。「備考」は金額を持たない説明行です。出荷済数・請求済数は004・005の処理で更新されるためここでは扱いません。</p>
+                    <p class="mt-1 text-xs text-[#8a90a0]">区分を「値引き」にすると伝票全体の値引きを1行で表せます。「備考」は金額を持たない説明行です。出荷倉庫は商品の行だけが持ち、受注確定までにすべての商品の行に必要です。</p>
                 </div>
                 <button type="button" x-on:click="addRow()" class="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-[#c0c4cc] bg-white px-4 text-sm font-semibold text-[#565d6b]">行を追加</button>
             </div>
 
             @error('details')<p class="px-[26px] pt-4 text-xs text-[#b91c1c]">{{ $message }}</p>@enderror
 
-            <x-document-detail-rows quantity-label="受注数" />
+            <x-document-detail-rows quantity-label="受注数" :with-warehouse="true" />
 
             {{-- 金額。得意先を選ぶと、入力中の明細を保存と同じ計算で試算して表示する。 --}}
             <x-document-form-totals />

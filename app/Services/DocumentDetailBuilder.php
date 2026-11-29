@@ -30,10 +30,13 @@ class DocumentDetailBuilder
      *
      * 戻り値の rows はDocumentDetailSyncへそのまま渡せる形、amounts はAmountCalculatorの戻り値。
      *
+     * $withWarehouse は受注のときだけ true にする（004b design.html S3）。行ごとの出荷倉庫（入力の warehouse_id）を
+     * 商品行だけに書き、値引き行・備考行は空にする（受注明細だけが列を持つ。見積の保存は変えない）。
+     *
      * @param  array<array-key, array<string, mixed>>  $inputs
      * @return array{rows: array<int, array{id: int|null, attributes: array<string, mixed>}>, amounts: array<string, mixed>}
      */
-    public function build(array $inputs, RoundingMethod $rounding): array
+    public function build(array $inputs, RoundingMethod $rounding, bool $withWarehouse = false): array
     {
         $products = $this->loadProducts($inputs);
         $rows = [];
@@ -77,6 +80,10 @@ class DocumentDetailBuilder
                 $attributes['quantity'] = '0';
                 $attributes['unit_price'] = '0';
                 $attributes['discount_amount'] = '0';
+            }
+
+            if ($withWarehouse) {
+                $attributes['warehouse_id'] = $type === DetailType::Product ? $this->idOrNull($input['warehouse_id'] ?? null) : null;
             }
 
             // 金額計算へは課税対象の行だけを渡す。備考行を渡すと金額サマリに0円の内訳が増える。
@@ -166,6 +173,11 @@ class DocumentDetailBuilder
     }
 
     private function detailIdOrNull(mixed $value): ?int
+    {
+        return $this->idOrNull($value);
+    }
+
+    private function idOrNull(mixed $value): ?int
     {
         return $value === null || $value === '' ? null : (int) $value;
     }
