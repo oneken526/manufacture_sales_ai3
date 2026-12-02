@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マスタとは何か ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #0D9488;
+    --ent2: #2563EB;
+    --ent3: #7C3AED;
+    --ent4: #DB2777;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ ドリル</p>
+  <h1>マスタとは何か<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    マスタとトランザクションの違い、得意先マスタ・商品マスタ・価格マスタの役割について、
+    理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">マスタとは何か学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: マスタの考え方 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📌</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">マスタとトランザクション</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> マスタとトランザクション（伝票データ）の違いとして正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> マスタは日々大量に発生し、トランザクションは更新頻度が低い</li>
+          <li><span class="choice-label">B</span> マスタとトランザクションは常に同じテーブルで管理される</li>
+          <li><span class="choice-label">C</span> マスタは更新頻度が低い基準データであり、トランザクションはマスタを参照しつつ日々発生する記録データである</li>
+          <li><span class="choice-label">D</span> トランザクションにはコード（識別子）を持たせない</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            マスタは更新頻度が低く多数の伝票から参照される基準データ、トランザクションは
+            マスタを参照しながら日々発生する記録データである。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 伝票が、参照しているマスタの値を「その時点の値としてコピーして保持」する必要があるのはなぜか。最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> マスタのデータ量を減らすため</li>
+          <li><span class="choice-label">B</span> マスタのコードを伝票側で再利用できなくするため</li>
+          <li><span class="choice-label">C</span> 伝票の検索を高速化するためだけに行う</li>
+          <li><span class="choice-label">D</span> マスタが将来変更されても、過去の伝票内容（発生時点の単価・名称など）が変わらないようにするため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            マスタの単価や名称が将来変更されても、過去の伝票内容が変わらないように
+            「発生時点のスナップショット」として値をコピーして保持する。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 得意先マスタ -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏢</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">得意先マスタ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 得意先マスタの「締め日・支払条件」が主に使われる場面はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 請求書の発行タイミングや回収予定日の算出</li>
+          <li><span class="choice-label">B</span> 商品の在庫数量の計算</li>
+          <li><span class="choice-label">C</span> 商品の消費税区分の判定</li>
+          <li><span class="choice-label">D</span> 担当者の権限設定</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            締め日・支払条件は、請求書の発行タイミングや代金回収予定日の算出に利用される取引条件である。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 得意先コードのような「システム全体から参照される中心的なキー」について、設計・運用上注意すべき点を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            得意先コードはあらゆる伝票・集計から参照されるため、コードの体系（桁数・形式など）を
+            安易に変更すると影響範囲が非常に広くなる。変更する場合は事前に参照箇所を十分に調査する必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 商品マスタ -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">商品マスタ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 販売終了した商品の商品マスタデータの扱いとして適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 「販売終了フラグ」などで論理的に無効化し、過去の伝票からの参照は維持する</li>
+          <li><span class="choice-label">B</span> 過去の伝票も含めてすぐに物理削除する</li>
+          <li><span class="choice-label">C</span> 商品コードを別の新商品で再利用する</li>
+          <li><span class="choice-label">D</span> 価格マスタにのみ削除フラグを立てる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            過去の伝票が商品マスタを参照しているため物理削除はできず、「販売終了フラグ」などで
+            論理的に無効化するのが基本となる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          商品マスタの<span class="blank">①</span>単価は、見積・受注時の<span class="blank">②</span>として使われるが、
+          実際の販売価格は<span class="blank">③</span>マスタによって優先的に上書きされることがある。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 標準　② 初期値（基準値）　③ 価格<br><br>
+            商品マスタの標準単価は基準値であり、得意先別・期間別の価格マスタが優先して適用される。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 価格マスタ -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">価格マスタ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 価格マスタの適用優先順位として、一般的に正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 商品マスタの標準単価 ＞ 得意先別個別価格</li>
+          <li><span class="choice-label">B</span> 得意先別個別価格 ＞ 得意先グループ価格 ＞ 商品マスタの標準単価</li>
+          <li><span class="choice-label">C</span> 得意先グループ価格 ＞ 得意先別個別価格 ＞ 商品マスタの標準単価</li>
+          <li><span class="choice-label">D</span> すべて同時に適用し合算する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            一般的に「得意先別個別価格 ＞ 得意先グループ価格 ＞ 商品マスタの標準単価」の優先順位で
+            適用される。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 価格マスタが「適用開始日・適用終了日」を持つ必要がある理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 価格マスタのデータ量を減らすため</li>
+          <li><span class="choice-label">B</span> 得意先コードを期間ごとに変更するため</li>
+          <li><span class="choice-label">C</span> 在庫の有効期限を管理するため</li>
+          <li><span class="choice-label">D</span> キャンペーン価格など、期間限定の価格レコードを複数併存させられるようにするため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            キャンペーン価格など期間限定の価格レコードを複数併存させ、対象日時点で有効な
+            レコードを正しく1件に絞り込めるようにするため、適用期間を持たせる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 同じ得意先・商品の組み合わせで、適用期間が重複する複数の価格レコードが存在する場合、見積・受注時に行うべき処理はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> すべてのレコードの単価を合計する</li>
+          <li><span class="choice-label">B</span> 価格マスタを無視して商品マスタの標準単価のみ使用する</li>
+          <li><span class="choice-label">C</span> 対象日時点で有効な価格レコードを正しく1件に絞り込む</li>
+          <li><span class="choice-label">D</span> 最も古い価格レコードを常に優先する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            適用期間が重複する複数の価格レコードが存在し得るため、対象日時点で有効なレコードを
+            正しく1件に絞り込むロジックが重要になる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 「マスタは基準、伝票は記録」という考え方に基づき、マスタデータの運用において一般的に避けるべき操作は何か。簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            マスタデータの物理削除や、過去の伝票に影響するような既存レコードの単価・コードの直接書き換え。
+            マスタは論理削除（有効/無効フラグ）で管理し、過去の伝票はその時点のスナップショットを
+            保持しているため、マスタの変更が過去データに影響しない設計にする必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ マスタとは何か ドリル ／ Phase 01
+</footer>
+
+</body>
+</html>

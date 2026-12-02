@@ -95,7 +95,7 @@
         <tr><td><a href="changes/001_20261004/001_7_dusk_testcase_003_quotation_order.md">テストケース（_7_dusk_testcase_）</a></td><td>各ケースの操作手順と期待結果。このガイドではケース番号（A-1 など）で参照する。テストケースは動作確認用の検証データ（ZZ の印付き）の名前で書いてあるので、このガイドのサンプルに読み替える</td></tr>
         <tr><td><a href="changes/001_20261004/001_8_pattern_003_quotation_order.md">パターン定義書（_8_pattern_）</a></td><td>動作確認（テストケース）用の検証データ（ZZ の印付き）の説明。学習では使わない</td></tr>
         <tr><td><a href="design.html">仕様書の総覧（design.html）</a></td><td>付録「決定の記録（D1〜D13）」に、このガイドで引用する設計判断の理由と却下した案がある</td></tr>
-        <tr><td><a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/sales_management_roadmap.html">学習ロードマップ（販売管理2）</a></td><td>各ステップの「学習資料」から、対応するテーマの資料へ移動できる</td></tr>
+        <tr><td><a href="../../learning_materials/sales_management_roadmap.html">学習ロードマップ（販売管理2）</a></td><td>各ステップの「学習資料」から、対応するテーマの資料へ移動できる</td></tr>
       </tbody>
     </table>
 
@@ -243,7 +243,7 @@
 
   <section id="step1">
     <h2>ステップ1　業務フロー（契約の流れ）</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase1/basic_business_flow/index.html">基本業務フロー</a>（Step 01 見積・Step 02 受注・Key Points）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase1/basic_business_flow/index.html">基本業務フロー</a>（Step 01 見積・Step 02 受注・Key Points）</p>
 
     <h3>全体の流れ</h3>
     <p class="lead">003（見積・受注）が担当するのは、販売の流れのうち「契約」の側（見積と受注）。出荷・請求・入金は後続の機能が担当する。</p>
@@ -449,7 +449,7 @@ stateDiagram-v2
 
   <section id="step2">
     <h2>ステップ2　金額計算</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase2/amount_calculation/index.html">金額計算ロジック</a>（計算順序・税率混在・値引き・端数処理）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase2/amount_calculation/index.html">金額計算ロジック</a>（計算順序・税率混在・値引き・端数処理）</p>
 
     <div class="flow">① 行金額 ＝ 数量 × 単価 − 行値引き（得意先の端数処理方式で小数2桁へ丸める）
 ② 税区分・税率ごとに商品の行金額を合計し、値引き行の合計を税率ごとの金額比で按分して差し引く（備考行は対象外）
@@ -505,7 +505,7 @@ stateDiagram-v2
 
   <section id="step3">
     <h2>ステップ3　ステータスと排他制御</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase2/status_management/index.html">ステータス管理</a>（遷移ルール・楽観的ロック・業務イベント）／<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase3/transaction_management/index.html">トランザクション管理</a>（排他制御）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase2/status_management/index.html">ステータス管理</a>（遷移ルール・楽観的ロック・業務イベント）／<a href="../../learning_materials/phase3/transaction_management/index.html">トランザクション管理</a>（排他制御）</p>
 
     <h3>業務上の意味</h3>
     <ul class="meaning">
@@ -538,7 +538,7 @@ stateDiagram-v2
 
   <section id="step4">
     <h2>ステップ4　画面の表示制御と明細</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase2/screen_patterns/index.html">画面パターン</a>（ステータスによる表示制御）／<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase2/er_diagram/index.html">ER図・テーブル設計</a>（ヘッダ／明細の1対多）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase2/screen_patterns/index.html">画面パターン</a>（ステータスによる表示制御）／<a href="../../learning_materials/phase2/er_diagram/index.html">ER図・テーブル設計</a>（ヘッダ／明細の1対多）</p>
 
     <h3>業務上の意味</h3>
     <ul class="meaning">
@@ -573,7 +573,7 @@ stateDiagram-v2
 
   <section id="step5">
     <h2>ステップ5　検索</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase3/search_filter/index.html">検索・絞り込み実装</a>（未入力条件の無視・複合条件・ページネーション）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase3/search_filter/index.html">検索・絞り込み実装</a>（未入力条件の無視・複合条件・ページネーション）</p>
 
     <h3>業務上の意味</h3>
     <ul class="meaning">
@@ -607,7 +607,7 @@ stateDiagram-v2
 
   <section id="step6">
     <h2>ステップ6　トランザクション</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase3/transaction_management/index.html">トランザクション管理</a>（1トランザクションで更新・確認と更新を分離しない・ロールバック）</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase3/transaction_management/index.html">トランザクション管理</a>（1トランザクションで更新・確認と更新を分離しない・ロールバック）</p>
 
     <div class="flow">「受注を作成する」を押したときの処理（すべて1つのトランザクションの中）
  1. 変換できる条件か確認し直す（提示済か・有効期限内か）
@@ -645,7 +645,7 @@ stateDiagram-v2
 
   <section id="step7">
     <h2>ステップ7　マスタとの関係</h2>
-    <p class="learn-link">学習資料：<a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/phase1/master_data/index.html">マスタとは何か</a>／基本業務フロー Key Points「マスタデータが土台になる」</p>
+    <p class="learn-link">学習資料：<a href="../../learning_materials/phase1/master_data/index.html">マスタとは何か</a>／基本業務フロー Key Points「マスタデータが土台になる」</p>
 
     <h3>業務上の意味</h3>
     <ul class="meaning">

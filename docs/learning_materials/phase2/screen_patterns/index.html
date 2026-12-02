@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>画面パターン 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .relation-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    min-width: 560px;
+    align-items: center;
+  }
+
+  .relation-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .relation-node .rel-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .relation-node .rel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .relation-node .rel-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .relation-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Mock screen ── */
+  .mock-screen {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .mock-titlebar {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.05em;
+  }
+
+  .mock-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mock-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mock-field {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .mock-btn {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    font-weight: 700;
+  }
+
+  .mock-table-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr 1fr;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mock-table-row.head {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    font-size: 9.5px;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: repeat(2, 1fr); }
+    .mock-table-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ データモデルと画面仕様</p>
+  <h1>画面パターン<br><span>一覧・詳細・入力・検索の典型構成</span></h1>
+  <p class="header-desc">
+    販売管理システムの画面は、「検索」「一覧」「詳細」「入力フォーム」という4つの典型パターンの
+    組み合わせでほぼ構成される。各画面が持つ役割と、画面間の遷移、データとの対応関係を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>画面パターン数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 02 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ER図・テーブル設計</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="relation-grid">
+      <div class="relation-node ent-1">
+        <span class="rel-icon">🔍</span>
+        <p class="rel-title">検索画面</p>
+        <p class="rel-sub">SEARCH</p>
+      </div>
+      <div class="relation-arrow">──▶</div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">📋</span>
+        <p class="rel-title">一覧画面</p>
+        <p class="rel-sub">LIST</p>
+      </div>
+      <div class="relation-arrow">──▶</div>
+      <div class="relation-node ent-3">
+        <span class="rel-icon">📄</span>
+        <p class="rel-title">詳細画面</p>
+        <p class="rel-sub">DETAIL / VIEW</p>
+      </div>
+      <div class="relation-arrow">──▶</div>
+      <div class="relation-node ent-4">
+        <span class="rel-icon">📝</span>
+        <p class="rel-title">入力フォーム</p>
+        <p class="rel-sub">CREATE / EDIT</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 検索条件を指定 → 一覧で対象を絞り込み → 詳細で内容確認 → 入力フォームで新規登録・編集、という流れが基本パターン。
+    </p>
+  </div>
+
+  <!-- Section 1: 検索画面 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔍</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">検索・絞り込み画面</span>
+    </div>
+    <p class="section-desc">
+      一覧画面の対象データを絞り込むための条件入力画面。受注日の範囲・得意先・ステータスなど、
+      複数の条件をAND/ORで組み合わせて検索する。
+    </p>
+    <div class="mock-screen">
+      <div class="mock-titlebar">SEARCH ／ 受注検索</div>
+      <div class="mock-body">
+        <div class="mock-row">
+          <div class="mock-field">受注日(From)</div>
+          <div class="mock-field">受注日(To)</div>
+          <div class="mock-field">得意先コード</div>
+          <div class="mock-field">ステータス</div>
+        </div>
+        <div class="mock-row">
+          <div class="mock-btn">検索</div>
+          <div class="mock-btn">クリア</div>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">条件の保持</p>
+        <p class="card-desc">検索条件は画面遷移後も保持し、一覧から戻った際に同じ条件で再表示できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">あいまい検索と完全一致</p>
+        <p class="card-desc">得意先名は部分一致（あいまい検索）、コードは完全一致が基本</p>
+      </div>
+      <div class="card">
+        <p class="card-title">権限による条件の制限</p>
+        <p class="card-desc">担当者の権限によって、検索可能な得意先・データ範囲が制限される場合がある</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 検索条件が複雑になるほど、SQLは動的に組み立てる必要が出てくる
+      （Phase 03「検索・絞り込み実装」で詳しく扱う）。
+    </div>
+  </div>
+
+  <!-- Section 2: 一覧画面 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📋</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">一覧画面</span>
+    </div>
+    <p class="section-desc">
+      検索条件に合致するデータを表形式で一覧表示する画面。ヘッダ情報を中心に、件数が多い場合は
+      ページネーションを行う。
+    </p>
+    <div class="mock-screen">
+      <div class="mock-titlebar">LIST ／ 受注一覧（ヘッダ情報）</div>
+      <div class="mock-body">
+        <div class="mock-table-row head">
+          <span>受注番号</span><span>得意先名</span><span>受注日</span><span>ステータス</span>
+        </div>
+        <div class="mock-table-row">
+          <span>ORD-00123</span><span>株式会社A商事</span><span>2026-06-01</span><span>出荷済</span>
+        </div>
+        <div class="mock-table-row">
+          <span>ORD-00124</span><span>B工業株式会社</span><span>2026-06-02</span><span>受注確定</span>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ヘッダ単位での表示</p>
+        <p class="card-desc">一覧は受注ヘッダ単位で1行表示し、明細は詳細画面で確認する構成が一般的</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ページネーション</p>
+        <p class="card-desc">件数が多い場合、1ページあたりの表示件数を制限し、ページ送りで全件を確認できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ソート機能</p>
+        <p class="card-desc">受注日・金額などの項目でソートできるようにし、優先度の高いデータを探しやすくする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 一覧に表示する列は「ヘッダテーブルの項目＋一部の集計値（合計金額など）」が中心。
+      明細レベルの情報を一覧に出したい場合は、件数が増えすぎないよう注意する。
+    </div>
+  </div>
+
+  <!-- Section 3: 詳細画面 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📄</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">詳細画面</span>
+    </div>
+    <p class="section-desc">
+      一覧から選択した1件のヘッダ情報と、その明細一覧をまとめて表示する画面。
+      関連する伝票（元見積・出荷状況など）への遷移リンクを持つことも多い。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">詳細画面の主な構成要素</div>
+      <table>
+        <tr><th>領域</th><th>表示内容</th></tr>
+        <tr><td class="col-main">ヘッダ情報</td><td>受注番号・受注日・得意先・担当者・ステータス・合計金額</td></tr>
+        <tr><td class="col-main">明細一覧</td><td>商品コード・商品名・数量・単価・金額を行ごとに表示</td></tr>
+        <tr><td class="col-main">関連伝票リンク</td><td>元見積・出荷状況・請求状況など、関連する他の伝票への遷移</td></tr>
+        <tr><td class="col-main">操作ボタン</td><td>編集・削除・承認・印刷など、ステータスに応じて表示が変わる操作</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 詳細画面に表示する操作ボタンは、伝票のステータスによって表示・非表示や
+      有効・無効が切り替わることが多い（例：「出荷済」になったら受注内容の編集は不可にするなど）。
+      これは Pattern 04「ステータス管理」と密接に関わる。
+    </div>
+  </div>
+
+  <!-- Section 4: 入力フォーム -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📝</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">入力フォーム（新規登録・編集）</span>
+    </div>
+    <p class="section-desc">
+      ヘッダ情報の入力欄と、明細を複数行入力できる行追加・削除可能なテーブル形式の入力欄を組み合わせた画面。
+      新規登録と編集で、基本的に同じフォームを共有することが多い。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ヘッダ＋明細の同時入力</p>
+        <p class="card-desc">得意先選択などヘッダ項目の入力欄と、商品・数量・単価を行ごとに入力する明細欄を1画面で扱う</p>
+      </div>
+      <div class="card">
+        <p class="card-title">入力補助・自動計算</p>
+        <p class="card-desc">商品コード入力時に商品名・単価を自動補完し、数量×単価から行金額・合計金額を自動計算する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">入力チェック（バリデーション）</p>
+        <p class="card-desc">必須項目・数値の範囲・在庫数量との整合性などをチェックし、保存前にエラーを表示する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 新規登録と編集を同じフォームで実現する場合、「新規時は受注番号が未確定」
+      「編集時はステータスによって編集可能な項目が変わる」など、モードによる表示・制御の切り替えが必要になる。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">4パターンの組み合わせで考える</p>
+        <p class="point-body">検索・一覧・詳細・入力フォームという4つの型を理解すれば、
+        多くの画面の構成と役割を素早く把握できるようになる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">画面とテーブルの対応を意識する</p>
+        <p class="point-body">一覧＝ヘッダテーブル中心、詳細・入力フォーム＝ヘッダ＋明細テーブルの組み合わせ、
+        という対応関係を意識するとER図の理解がさらに深まる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">ステータスによる表示制御</p>
+        <p class="point-body">詳細画面・入力フォームの操作可否は、伝票のステータスによって
+        変わることが多い。画面設計とステータス設計は一緒に考える必要がある。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 画面パターン 学習資料 ／ Phase 02
+</footer>
+
+</body>
+</html>

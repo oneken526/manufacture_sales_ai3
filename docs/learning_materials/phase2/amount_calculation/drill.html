@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金額計算ロジック ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ ドリル</p>
+  <h1>金額計算ロジック<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    金額計算の基本構造、消費税計算（内税・外税・税率混在）、値引きと計算順序、
+    端数処理について、理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">金額計算ロジック学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 金額計算の基本構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🧮</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">金額計算の基本構造</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 受注明細の「行金額」を保持する理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 行金額を保持せず、表示のたびに数量×単価を再計算するべきだから</li>
+          <li><span class="choice-label">B</span> 行金額は商品マスタにのみ保持すればよいから</li>
+          <li><span class="choice-label">C</span> 行金額を計算結果として保持し、合計金額の算出や再計算のブレを防ぐため</li>
+          <li><span class="choice-label">D</span> 行金額はステータスによって変化するため保持できない</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            行金額を計算結果として保持することで、合計金額の算出が容易になり、
+            再計算による値のブレを防ぐことができる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> ヘッダの合計金額は、一般的にどのように求められるか簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            全明細行の行金額（数量×単価の計算結果）を合算することで求められる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 消費税計算 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">消費税計算</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 標準税率（10%）と軽減税率（8%）の商品が同じ受注に混在する場合、どのように税額を計算するのが一般的か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 税率ごとに行を分けて、それぞれの税率で税額を計算する</li>
+          <li><span class="choice-label">B</span> すべての商品に10%を適用して計算する</li>
+          <li><span class="choice-label">C</span> 軽減税率の商品は税額を計算しない</li>
+          <li><span class="choice-label">D</span> 商品ごとに異なる税率を平均して適用する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            標準税率と軽減税率が混在する場合は、税率ごとに行を分けて、それぞれの税率で
+            税額を計算する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> インボイス制度に対応した一般的な消費税額の計算方法はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 明細行ごとに税額を計算し、それぞれを丸めてから合算する</li>
+          <li><span class="choice-label">B</span> 消費税額は得意先が自由に決定できる</li>
+          <li><span class="choice-label">C</span> 消費税は合計金額には影響しない</li>
+          <li><span class="choice-label">D</span> 税率ごとに行金額を合計してから、その合計に対して税額を1回計算する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            税率ごとに行金額を合計し、その合計に対して税額を1回計算する方式が、
+            インボイス制度に対応した一般的な方式。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 内税方式において、税抜金額を求める計算式はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 税込金額 ×（1＋税率）</li>
+          <li><span class="choice-label">B</span> 税込金額 － 1000円</li>
+          <li><span class="choice-label">C</span> 税込金額 ÷（1＋税率）</li>
+          <li><span class="choice-label">D</span> 税込金額 × 税率</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            内税方式では、単価に消費税が含まれているため、税抜金額は
+            「税込金額 ÷（1＋税率）」で逆算する。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 値引きと計算順序 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🏷️</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">値引きと計算順序</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 値引きと消費税の計算順序として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 消費税を計算した後に値引きを適用する</li>
+          <li><span class="choice-label">B</span> 値引きを適用した後に消費税を計算する</li>
+          <li><span class="choice-label">C</span> 値引きと消費税はどちらを先に計算しても結果は変わらない</li>
+          <li><span class="choice-label">D</span> 値引きは消費税の計算とは無関係である</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            値引きは税計算より前に適用するのが基本。順序を逆にすると税額の計算結果が
+            変わってしまう。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          値引きには明細<span class="blank">①</span>ごとの値引きと、
+          ヘッダの行金額<span class="blank">②</span>に対する値引きがある。
+          いずれの場合も、値引き対象の金額が<span class="blank">③</span>か税抜かによって
+          税額の計算結果が変わるため、得意先との取引条件を確認する必要がある。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 行　② 合計　③ 税込<br><br>
+            行値引き・合計値引きいずれも、値引き対象が税込か税抜かを確認する必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 端数処理 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🔢</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">端数処理</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 消費税法上、事業者が選択できる端数処理方式として一般的に挙げられるものはどれか（すべて選べという意図ではなく、代表例を選ぶ）。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 四捨五入・切り捨て・切り上げ</li>
+          <li><span class="choice-label">B</span> 平均化処理のみ</li>
+          <li><span class="choice-label">C</span> ランダム丸め</li>
+          <li><span class="choice-label">D</span> 二重丸め</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            四捨五入・切り捨て・切り上げの3方式が代表的で、事業者が選択できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 「明細行ごとに税額を丸めて合計する」方式と「税率ごとの合計に対して1回だけ丸める」方式について、正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> どちらも常に同じ結果になる</li>
+          <li><span class="choice-label">B</span> 端数処理方式は合計金額に一切影響しない</li>
+          <li><span class="choice-label">C</span> 明細行ごとに丸める方式はインボイス制度では使用できない場合がある点を除き、結果は常に一致する</li>
+          <li><span class="choice-label">D</span> 丸めのタイミングが異なるため、1円単位で結果が異なることがある</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            丸めのタイミング（行ごと／税率ごとの合計）によって、最終的な合計金額が
+            1円単位で異なることがある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 端数処理ルールを会計システムなど周辺システムと統一しておく必要がある理由を簡潔に説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            端数処理ルール（四捨五入・切り捨て・切り上げや丸めのタイミング）が販売管理システムと
+            会計システムで異なると、同じ取引でも計算される金額が1円単位でズレてしまい、
+            月末の帳簿（仕訳金額）が合わなくなるため、両システムでルールを統一する必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 金額計算ロジック ドリル ／ Phase 02
+</footer>
+
+</body>
+</html>

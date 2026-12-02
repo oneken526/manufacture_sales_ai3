@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ステータス管理 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Status flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .status-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 720px;
+    flex-wrap: nowrap;
+  }
+
+  .status-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .status-node .st-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .status-node .st-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .status-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .status-branch {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    min-width: 720px;
+  }
+
+  .status-branch .status-node {
+    flex: 0 0 auto;
+    width: 140px;
+    border-top: 2px solid var(--ent4);
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ データモデルと画面仕様</p>
+  <h1>ステータス管理<br><span>伝票ステータスの遷移設計と排他制御</span></h1>
+  <p class="header-desc">
+    受注・出荷・請求などの伝票は「ステータス」という状態を持ち、業務の進行に応じて遷移する。
+    ステータスの設計方法と、複数ユーザーが同時に同じ伝票を更新する際の「排他制御」の考え方を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 02 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 画面パターン・ER図・テーブル設計</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Status flow diagram -->
+  <div class="relation-diagram">
+    <div class="status-flow">
+      <div class="status-node ent-1">
+        <p class="st-title">見積中</p>
+        <p class="st-sub">DRAFT</p>
+      </div>
+      <div class="status-arrow">──▶</div>
+      <div class="status-node ent-2">
+        <p class="st-title">受注確定</p>
+        <p class="st-sub">CONFIRMED</p>
+      </div>
+      <div class="status-arrow">──▶</div>
+      <div class="status-node ent-2">
+        <p class="st-title">出荷指示済</p>
+        <p class="st-sub">SHIPPING</p>
+      </div>
+      <div class="status-arrow">──▶</div>
+      <div class="status-node ent-3">
+        <p class="st-title">出荷済</p>
+        <p class="st-sub">SHIPPED</p>
+      </div>
+      <div class="status-arrow">──▶</div>
+      <div class="status-node ent-3">
+        <p class="st-title">請求済</p>
+        <p class="st-sub">INVOICED</p>
+      </div>
+      <div class="status-arrow">──▶</div>
+      <div class="status-node ent-1">
+        <p class="st-title">完了</p>
+        <p class="st-sub">CLOSED</p>
+      </div>
+    </div>
+    <div class="status-branch">
+      <div class="status-node">
+        <p class="st-title">キャンセル</p>
+        <p class="st-sub">CANCELLED</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※「受注確定」前の段階であれば「キャンセル」に遷移できるが、「出荷済」以降は
+      キャンセルではなく「返品」など別のフローで処理することが多い。
+    </p>
+  </div>
+
+  <!-- Section 1: ステータスとは -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🚦</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Concept 01</span>
+      <span class="section-title">ステータスとは何か</span>
+    </div>
+    <p class="section-desc">
+      ステータスは「その伝票が今、業務上どの段階にあるか」を示す値。ステータスによって、
+      画面の表示内容・操作可否・後続処理の実行可否が変わる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ステータスの保持場所</p>
+        <p class="card-desc">受注ヘッダなど、伝票のヘッダテーブルに「ステータス」カラムとして保持するのが基本</p>
+      </div>
+      <div class="card">
+        <p class="card-title">コード化された値</p>
+        <p class="card-desc">「1: 見積中」「2: 受注確定」のように、数値や短い文字列のコードで管理し、画面表示時にラベルへ変換する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ステータス変更履歴</p>
+        <p class="card-desc">「いつ・誰が・どのステータスに変更したか」を別テーブルで履歴管理することもある</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> ステータスの値は、画面の表示文言（例：「出荷済み」）と必ずしも一致させる必要はない。
+      コードとラベルを分けることで、表示文言の変更がデータベースの値に影響しないようにする。
+    </div>
+  </div>
+
+  <!-- Section 2: 状態遷移の設計 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔄</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Concept 02</span>
+      <span class="section-title">受注ステータスの状態遷移</span>
+    </div>
+    <p class="section-desc">
+      受注は「見積中 → 受注確定 → 出荷指示済 → 出荷済 → 請求済 → 完了」という流れで遷移するのが基本だが、
+      途中で「キャンセル」に分岐するパターンも存在する。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">遷移ルールの例</div>
+      <table>
+        <tr><th>現在のステータス</th><th>遷移可能な次の状態</th><th>遷移のトリガー</th></tr>
+        <tr><td class="col-main">見積中</td><td>受注確定 / キャンセル</td><td>受注確定操作 / キャンセル操作</td></tr>
+        <tr><td class="col-main">受注確定</td><td>出荷指示済 / キャンセル</td><td>出荷指示の発行</td></tr>
+        <tr><td class="col-main">出荷指示済</td><td>出荷済</td><td>出荷登録（出荷データ作成）</td></tr>
+        <tr><td class="col-main">出荷済</td><td>請求済</td><td>請求書発行</td></tr>
+        <tr><td class="col-main">請求済</td><td>完了</td><td>入金消込完了</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「許可されていない遷移」を防ぐために、現在のステータスごとに
+      「遷移可能な次のステータス」をあらかじめ定義しておく。これにより、画面側でも
+      不適切な操作ボタンを非表示・無効化できる。
+    </div>
+  </div>
+
+  <!-- Section 3: 排他制御 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🔒</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Concept 03</span>
+      <span class="section-title">排他制御（同時更新の防止）</span>
+    </div>
+    <p class="section-desc">
+      複数の担当者が同じ受注データを同時に開いて編集すると、片方の更新内容が
+      もう片方の保存によって失われる「上書き事故」が起こりうる。これを防ぐのが排他制御。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">楽観的ロック</p>
+        <p class="card-desc">更新日時やバージョン番号を保持し、保存時に「読み込んだ時点と変わっていないか」を確認する方式</p>
+      </div>
+      <div class="card">
+        <p class="card-title">悲観的ロック</p>
+        <p class="card-desc">データを開いた時点で他のユーザーの編集をロックし、編集が完了するまで他者の更新を待たせる方式</p>
+      </div>
+      <div class="card">
+        <p class="card-title">排他エラー時の挙動</p>
+        <p class="card-desc">他者が先に更新していた場合、エラーメッセージを表示し、最新データを再取得させてから再入力させる</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 業務システムでは、長時間ロックし続ける悲観的ロックは
+      他の担当者の作業を止めてしまうため、更新日時・バージョン番号を使った
+      「楽観的ロック」が採用されることが多い。
+    </div>
+  </div>
+
+  <!-- Section 4: ステータスと処理の連動 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">⚙️</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Concept 04</span>
+      <span class="section-title">ステータスと画面・処理の連動</span>
+    </div>
+    <p class="section-desc">
+      ステータスは、画面の表示制御だけでなく、後続のバッチ処理や他システムとの連携の
+      実行条件としても利用される。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">画面表示の制御</p>
+        <p class="card-desc">「出荷済」以降は受注内容の編集ボタンを非表示にする、など Phase 02「画面パターン」と連動する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">バッチ処理の対象抽出</p>
+        <p class="card-desc">「出荷済かつ未請求」のデータのみを請求バッチの対象として抽出する、といった条件に使われる</p>
+      </div>
+      <div class="card">
+        <p class="card-title">周辺システム連携のトリガー</p>
+        <p class="card-desc">ステータスが「受注確定」に変わったタイミングで、在庫管理システムへ引当依頼を送る、といった連携のきっかけになる</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> ステータスの変更は「単なる値の更新」ではなく、
+      画面表示・バッチ処理・他システム連携など複数の機能に影響する「業務イベント」として
+      設計する必要がある。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">遷移ルールを明文化する</p>
+        <p class="point-body">「どのステータスからどのステータスに遷移できるか」を一覧化しておくことで、
+        不正な状態遷移によるデータ不整合を防げる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">楽観的ロックが基本</p>
+        <p class="point-body">業務システムでは更新日時・バージョン番号を使った楽観的ロックが
+        広く採用される。長時間の悲観的ロックは業務の停滞を招きやすい。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">ステータス変更は業務イベント</p>
+        <p class="point-body">ステータスの変更は画面表示・バッチ処理・周辺システム連携のトリガーになる
+        ため、単なるフラグ更新ではなく業務イベントとして設計する。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ ステータス管理 学習資料 ／ Phase 02
+</footer>
+
+</body>
+</html>

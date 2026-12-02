@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>販売管理システム 学習ロードマップ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="common.css" rel="stylesheet">
+<style>
+  :root {
+    --phase1: #0D9488;
+    --phase2: #2563EB;
+    --phase3: #7C3AED;
+    --phase4: #DB2777;
+  }
+
+  .header-desc {
+    max-width: 560px;
+  }
+
+  /* ── Timeline ── */
+  .timeline {
+    position: relative;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--border) 0%, var(--border) 90%, transparent 100%);
+  }
+
+  /* ── Phase ── */
+  .phase {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .phase-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+    transition: border-color 0.2s;
+  }
+
+  .phase:hover .phase-dot {
+    border-color: var(--phase-color, var(--accent));
+  }
+
+  .phase-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .phase-dot .dot-num {
+    color: var(--phase-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .phase-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--phase-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .phase-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .phase-duration {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+
+  .phase-tip {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 10px 16px;
+    border-left: 2px solid var(--phase-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 18px;
+    opacity: 0.85;
+  }
+
+  /* ── Phase color overrides ── */
+  .phase-1 { --phase-color: var(--phase1); }
+  .phase-2 { --phase-color: var(--phase2); }
+  .phase-3 { --phase-color: var(--phase3); }
+  .phase-4 { --phase-color: var(--phase4); }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .timeline::before { left: 18px; }
+    .phase { padding-left: 52px; }
+    .phase-dot { width: 37px; height: 37px; }
+    .phase-duration { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Learning Roadmap</p>
+  <h1>販売管理システム<br><span>学習ロードマップ</span></h1>
+  <p class="header-desc">
+    業務システム開発に初めて携わる方向けの学習ガイド。<br>
+    業務知識の習得からデータモデル設計、実装パターンまでを段階的にカバーします。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>フェーズ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>推定期間 ／</strong> 2〜3ヶ月</span>
+    <span class="meta-item"><strong>対象 ／</strong> 開発担当者</span>
+  </div>
+</header>
+
+<main>
+  <div class="timeline">
+
+    <!-- Phase 1 -->
+    <div class="phase phase-1">
+      <div class="phase-dot">
+        <span class="dot-icon">📋</span>
+        <span class="dot-num">01</span>
+      </div>
+      <div class="phase-header">
+        <span class="phase-label">&gt;_ Phase 01</span>
+        <span class="phase-title">販売管理の業務知識を理解する</span>
+        <span class="phase-duration">1〜2 weeks</span>
+      </div>
+      <p class="phase-tip">まず業務の言葉を覚えることが最優先。コードより先に「なぜこのデータが必要か」を理解する。</p>
+      <div class="cards">
+        <a class="card" href="phase1/basic_business_flow/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🔄</span>
+          <p class="card-title">基本業務フロー</p>
+          <p class="card-desc">見積 → 受注 → 出荷 → 請求 → 入金の一連の流れと、各ステップで発生するデータを把握する</p>
+        </a>
+        <a class="card" href="phase1/characters_and_data/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🗂️</span>
+          <p class="card-title">登場人物とデータ</p>
+          <p class="card-desc">得意先・商品・在庫・伝票・担当者など主要エンティティとその関係</p>
+        </a>
+        <a class="card" href="phase1/external_systems/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🔗</span>
+          <p class="card-title">周辺システム連携</p>
+          <p class="card-desc">在庫管理・会計・仕入・ERPとの連携ポイントを理解する</p>
+        </a>
+        <a class="card" href="phase1/master_data/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">📌</span>
+          <p class="card-title">マスタとは何か</p>
+          <p class="card-desc">得意先マスタ・商品マスタ・価格マスタなど業務の基盤となるデータの役割</p>
+        </a>
+      </div>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase phase-2">
+      <div class="phase-dot">
+        <span class="dot-icon">🗄️</span>
+        <span class="dot-num">02</span>
+      </div>
+      <div class="phase-header">
+        <span class="phase-label">&gt;_ Phase 02</span>
+        <span class="phase-title">データモデルと画面仕様を把握する</span>
+        <span class="phase-duration">2〜3 weeks</span>
+      </div>
+      <div class="cards">
+        <a class="card" href="phase2/er_diagram/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🧩</span>
+          <p class="card-title">ER図・テーブル設計</p>
+          <p class="card-desc">受注ヘッダ/明細の1対多構造、外部キー設計など販売管理特有のパターン</p>
+        </a>
+        <a class="card" href="phase2/screen_patterns/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🖥️</span>
+          <p class="card-title">画面パターン</p>
+          <p class="card-desc">一覧・詳細・入力フォーム・検索画面の典型的な構成を把握する</p>
+        </a>
+        <a class="card" href="phase2/status_management/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🚦</span>
+          <p class="card-title">ステータス管理</p>
+          <p class="card-desc">伝票ステータスの遷移設計と排他制御のパターン</p>
+        </a>
+        <a class="card" href="phase2/amount_calculation/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🧮</span>
+          <p class="card-title">金額計算ロジック</p>
+          <p class="card-desc">消費税・値引き・端数処理など金額計算の実装上の注意点</p>
+        </a>
+      </div>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase phase-3">
+      <div class="phase-dot">
+        <span class="dot-icon">⚙️</span>
+        <span class="dot-num">03</span>
+      </div>
+      <div class="phase-header">
+        <span class="phase-label">&gt;_ Phase 03</span>
+        <span class="phase-title">開発・実装の共通パターンを学ぶ</span>
+        <span class="phase-duration">3〜4 weeks</span>
+      </div>
+      <div class="cards">
+        <a class="card" href="phase3/search_filter/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🔍</span>
+          <p class="card-title">検索・絞り込み実装</p>
+          <p class="card-desc">動的SQL・複合条件・ページネーションの設計パターン</p>
+        </a>
+        <a class="card" href="phase3/report_output/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">📄</span>
+          <p class="card-title">帳票出力</p>
+          <p class="card-desc">受注確認書・納品書・請求書など業務帳票の生成パターン</p>
+        </a>
+        <a class="card" href="phase3/transaction_management/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🔒</span>
+          <p class="card-title">トランザクション管理</p>
+          <p class="card-desc">複数テーブル更新時の整合性保持・ロールバック設計</p>
+        </a>
+        <a class="card" href="phase3/batch_processing/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">⏰</span>
+          <p class="card-title">バッチ処理</p>
+          <p class="card-desc">月次締め・在庫引当・入金消込など定期処理の設計パターン</p>
+        </a>
+      </div>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase phase-4">
+      <div class="phase-dot">
+        <span class="dot-icon">🚀</span>
+        <span class="dot-num">04</span>
+      </div>
+      <div class="phase-header">
+        <span class="phase-label">&gt;_ Phase 04</span>
+        <span class="phase-title">業務要件の深堀りと応用</span>
+        <span class="phase-duration">継続学習</span>
+      </div>
+      <div class="cards">
+        <a class="card" href="phase4/permission_approval_flow/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🔑</span>
+          <p class="card-title">権限・承認フロー</p>
+          <p class="card-desc">ロールベースアクセス制御・承認ワークフローの設計パターン</p>
+        </a>
+        <a class="card" href="phase4/multi_company_site/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🏢</span>
+          <p class="card-title">マルチ会社・拠点対応</p>
+          <p class="card-desc">テナント分離・会社間取引・集計設計の注意点</p>
+        </a>
+        <a class="card" href="phase4/report_aggregation/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">📊</span>
+          <p class="card-title">レポート・集計</p>
+          <p class="card-desc">売上分析・在庫推移・顧客別集計のレポート設計</p>
+        </a>
+        <a class="card" href="phase4/maintenance_tips/index.html" target="_blank">
+          <span class="status-badge learned">学習済み</span>
+          <span class="card-icon">🛠️</span>
+          <p class="card-title">保守・改修のコツ</p>
+          <p class="card-desc">既存ロジックの影響調査・後方互換性の保ち方</p>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">Phase 1 を飛ばさない</p>
+        <p class="point-body">業務知識なしに実装を始めると仕様書の意図が理解できず、手戻りが増える。業務フローの理解が最優先。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">最初に押さえる2点</p>
+        <p class="point-body">「見積→受注→出荷→請求→入金のフロー」と「受注ヘッダ/明細の1対多構造」を理解すれば、大半の設計意図がわかるようになる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">「なぜ」を常に問う</p>
+        <p class="point-body">画面やテーブルの設計には業務上の理由がある。実装前に目的を確認する習慣をつけることが重要。</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  &gt;_ 販売管理システム 学習ロードマップ
+</footer>
+
+</body>
+</html>

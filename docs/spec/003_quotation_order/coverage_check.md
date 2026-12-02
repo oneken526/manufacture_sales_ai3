@@ -9,8 +9,8 @@
 
 ### 参照学習資料
 
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase1\basic_business_flow\index.html` / `drill.html`（**Step 01 見積・Step 02 受注を照合対象とする**。Step 03 出荷は004、Step 04 請求・Step 05 入金は005の対象範囲であり003の非対象）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase3\search_filter\index.html` / `drill.html`
+- `docs/learning_materials/phase1/basic_business_flow/index.html` / `drill.html`（**Step 01 見積・Step 02 受注を照合対象とする**。Step 03 出荷は004、Step 04 請求・Step 05 入金は005の対象範囲であり003の非対象）
+- `docs/learning_materials/phase3/search_filter/index.html` / `drill.html`
 
 ---
 

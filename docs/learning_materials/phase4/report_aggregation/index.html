@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>レポート・集計 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ 業務要件の深堀りと応用</p>
+  <h1>レポート・集計<br><span>売上分析・在庫推移・顧客別集計のレポート設計</span></h1>
+  <p class="header-desc">
+    経営層や営業担当者は、日々の伝票そのものよりも「集計された数値」を見て
+    意思決定を行う。売上分析・在庫推移・顧客別集計の代表的なレポートと、
+    集計処理を実装する際のパフォーマンス上の注意点を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 04 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 検索・絞り込み実装・バッチ処理</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">明細データ</p>
+        <p class="cn-sub">受注・出荷・売上の生データ</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">集計軸で集計</p>
+        <p class="cn-sub">期間・商品・得意先など</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">集計結果を保持</p>
+        <p class="cn-sub">集計テーブル／マテリアライズドビュー</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">レポート画面表示</p>
+        <p class="cn-sub">グラフ・ランキング・一覧</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ レポートは「生データから毎回集計する」方式と「事前に集計しておいた
+      結果を表示する」方式があり、データ量に応じて使い分ける。
+    </p>
+  </div>
+
+  <!-- Section 1: 売上分析レポート -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📈</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">売上分析レポート（期間・商品・得意先別）</span>
+    </div>
+    <p class="section-desc">
+      売上分析は「いつ・誰に・何が・どれだけ売れたか」を様々な軸で
+      切り分けて見られるようにする、最も基本的なレポート。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">期間別売上</p>
+        <p class="card-desc">日次・月次・年次など期間を切り替えて売上推移を確認する。前年同期比較も求められやすい</p>
+      </div>
+      <div class="card">
+        <p class="card-title">商品別売上</p>
+        <p class="card-desc">どの商品がどれだけ売れているかを集計し、売れ筋・不振商品を把握する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">得意先別売上</p>
+        <p class="card-desc">得意先ごとの売上・取引頻度を集計し、主要顧客の動向を把握する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「前年同期比較」のような時系列比較は、集計クエリが
+      複雑になりやすい。集計の基準日・期間の指定方法（検索・絞り込み実装参照）を
+      シンプルに設計しておくことが重要。
+    </div>
+  </div>
+
+  <!-- Section 2: 在庫推移レポート -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">在庫推移レポート</span>
+    </div>
+    <p class="section-desc">
+      在庫数量は常に変動するため、「現在の在庫」だけでなく「過去から
+      どう変化してきたか」を追えるレポートが在庫管理上重要になる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">在庫推移レポートで見たい情報の例</div>
+      <table>
+        <tr><th>観点</th><th>内容</th></tr>
+        <tr><td class="col-main">在庫残高の推移</td><td>日次・月次で在庫数量がどう増減したかを時系列で確認する</td></tr>
+        <tr><td class="col-main">入出庫内訳</td><td>入庫（仕入・返品）と出庫（出荷・廃棄）の内訳を確認し、在庫変動の要因を把握する</td></tr>
+        <tr><td class="col-main">在庫回転率</td><td>一定期間の出庫量と平均在庫量から、在庫がどのくらいの速さで入れ替わっているかを評価する</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 在庫の「現在値」だけを保持していると、過去の在庫推移を
+      後から再現できない。在庫の変動（入出庫履歴）を都度記録しておき、
+      レポートではその履歴を集計して残高推移を再現する設計が望ましい。
+    </div>
+  </div>
+
+  <!-- Section 3: 顧客別集計（ABC分析など） -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">👥</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">顧客別集計（ABC分析など）</span>
+    </div>
+    <p class="section-desc">
+      すべての得意先に同じ力をかけるのではなく、「重要な得意先」を
+      見極めるための分析手法として、ABC分析などがよく使われる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ABC分析の考え方</p>
+        <p class="card-desc">売上の累積比率に応じて得意先（または商品）をA・B・Cにランク付けし、上位（A）の顧客に重点的にリソースを配分する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">取引頻度・最終取引日</p>
+        <p class="card-desc">「最近取引がない得意先」を抽出することで、休眠顧客へのフォローなど営業活動に活用する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ランキング表示</p>
+        <p class="card-desc">売上上位の得意先・商品をランキング形式で表示し、傾向を直感的に把握できるようにする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> ABC分析などの「ランク付け」は、集計結果に対して
+      さらに累積比率の計算が必要になるため、SQLのウィンドウ関数（累積合計など）や
+      バッチで事前計算しておく方法を検討する。
+    </div>
+  </div>
+
+  <!-- Section 4: レポート実装のパフォーマンス設計 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">⚡</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">レポート実装のパフォーマンス設計</span>
+    </div>
+    <p class="section-desc">
+      レポートは大量の明細データを集計するため、何も対策をしないと
+      データが増えるほど表示が遅くなる。データ量が増えても耐えられる
+      設計を検討する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">都度集計 vs 事前集計</p>
+        <p class="card-desc">毎回生データを集計する方式は最新だが遅くなりやすい。日次バッチで集計テーブルを作成しておく方式は速いがリアルタイム性が落ちる</p>
+      </div>
+      <div class="card">
+        <p class="card-title">集計テーブル・サマリテーブル</p>
+        <p class="card-desc">「商品×月」「得意先×月」のように集計済みの値を保持するテーブルを用意し、レポート表示時はそこを参照する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">インデックスと集計範囲の限定</p>
+        <p class="card-desc">集計対象の期間・会社IDなどに適切なインデックスを設定し、無条件の全件集計を避ける</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「リアルタイムな最新データを見たい」という要望と
+      「表示を速くしたい」という要望は両立しにくい。バッチ処理（Phase 3 参照）で
+      集計テーブルを更新する頻度（即時・日次など）を、業務要件に応じて
+      使い分ける。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">集計軸を整理してから設計する</p>
+        <p class="point-body">期間・商品・得意先・拠点など、レポートで使う集計軸を
+        整理し、テーブル設計やインデックスに反映する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">在庫推移は履歴データから再現する</p>
+        <p class="point-body">在庫の現在値だけでなく、入出庫履歴を記録しておくことで
+        過去の在庫推移をレポートとして再現できるようにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">データ量に応じて集計方式を選ぶ</p>
+        <p class="point-body">都度集計と事前集計（サマリテーブル・バッチ）を
+        データ量とリアルタイム性の要件に応じて使い分ける。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ レポート・集計 学習資料 ／ Phase 04
+</footer>
+
+</body>
+</html>

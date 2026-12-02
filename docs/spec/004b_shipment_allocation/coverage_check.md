@@ -10,10 +10,10 @@
 
 ### 参照学習資料
 
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase1\basic_business_flow\index.html`（**Step 03 出荷**のすべて。Step 02 受注の「出荷予定数量・出荷済数量」も照合する）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase3\batch_processing\index.html`（**Pattern 01 バッチ処理の基本構造**と **Pattern 03 在庫引当バッチ**、Key Points 01・03。Pattern 02 月次締め・04 入金消込は 005）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase2\status_management\index.html`（受注ステータスの状態遷移・キャンセルと返品の分け方）
-- `phase3\transaction_management` は 004a で照合済み。004b は 004a の在庫を動かすサービスの上に乗るため、再照合しない（悲観ロック・ロックの順番は design.html S11 で 004a と同じ形にした）。
+- `docs/learning_materials/phase1/basic_business_flow/index.html`（**Step 03 出荷**のすべて。Step 02 受注の「出荷予定数量・出荷済数量」も照合する）
+- `docs/learning_materials/phase3/batch_processing/index.html`（**Pattern 01 バッチ処理の基本構造**と **Pattern 03 在庫引当バッチ**、Key Points 01・03。Pattern 02 月次締め・04 入金消込は 005）
+- `docs/learning_materials/phase2/status_management/index.html`（受注ステータスの状態遷移・キャンセルと返品の分け方）
+- `phase3/transaction_management` は 004a で照合済み。004b は 004a の在庫を動かすサービスの上に乗るため、再照合しない（悲観ロック・ロックの順番は design.html S11 で 004a と同じ形にした）。
 
 ---
 

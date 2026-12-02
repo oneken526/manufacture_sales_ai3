@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ステータス管理 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ ドリル</p>
+  <h1>ステータス管理<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    ステータスの考え方、受注ステータスの状態遷移、排他制御（楽観的ロック・悲観的ロック）、
+    ステータスと処理の連動について、理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">ステータス管理学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: ステータスとは -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🚦</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">ステータスとは何か</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> ステータスをコード（数値や短い文字列）で管理し、画面表示時にラベルへ変換する設計のメリットはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> データベースの容量が増える</li>
+          <li><span class="choice-label">B</span> 状態遷移のルールが不要になる</li>
+          <li><span class="choice-label">C</span> 表示文言を変更してもデータベースの値に影響しない</li>
+          <li><span class="choice-label">D</span> 排他制御が不要になる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            コードとラベルを分けることで、画面の表示文言の変更がデータベースの値に
+            影響しないようにできる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 受注ステータスは一般的にどこに保持されるか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 受注ヘッダ</li>
+          <li><span class="choice-label">B</span> 商品マスタ</li>
+          <li><span class="choice-label">C</span> 得意先マスタ</li>
+          <li><span class="choice-label">D</span> 価格マスタ</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            ステータスは伝票全体に関わる情報のため、受注ヘッダなどのヘッダテーブルに
+            「ステータス」カラムとして保持するのが基本。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 状態遷移 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔄</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">受注ステータスの状態遷移</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 「出荷指示済」から遷移できるステータスはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 見積中</li>
+          <li><span class="choice-label">B</span> 完了</li>
+          <li><span class="choice-label">C</span> 請求済</li>
+          <li><span class="choice-label">D</span> 出荷済</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            出荷指示済 → 出荷済 という遷移が基本的な流れ。出荷登録（出荷データ作成）が
+            トリガーとなる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 「現在のステータスごとに遷移可能な次のステータスを定義する」ことの効果として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> データベースの容量を削減できる</li>
+          <li><span class="choice-label">B</span> 不正な状態遷移によるデータ不整合を防ぎ、画面の操作ボタン制御にも利用できる</li>
+          <li><span class="choice-label">C</span> 在庫の有効在庫数が自動的に増加する</li>
+          <li><span class="choice-label">D</span> 価格マスタの優先順位が決まる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            遷移ルールを明文化することで、不正な状態遷移を防ぎ、画面側で不適切な操作ボタンを
+            非表示・無効化する判定にも使える。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 排他制御 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🔒</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">排他制御</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 更新日時やバージョン番号を使い、保存時に「読み込んだ時点と変わっていないか」を確認する排他制御の方式を何と呼ぶか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 悲観的ロック</li>
+          <li><span class="choice-label">B</span> 論理削除</li>
+          <li><span class="choice-label">C</span> 正規化</li>
+          <li><span class="choice-label">D</span> 楽観的ロック</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            更新日時・バージョン番号を保持し、保存時に変更がないかを確認する方式は
+            「楽観的ロック」と呼ばれる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          業務システムでは、データを開いた時点で他者の編集を<span class="blank">①</span>し続ける
+          悲観的ロックは業務の<span class="blank">②</span>を招きやすいため、
+          更新日時やバージョン番号を用いた<span class="blank">③</span>ロックが採用されることが多い。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① ロック（禁止）　② 停滞　③ 楽観的<br><br>
+            長時間ロックし続ける悲観的ロックは他の担当者の作業を止めてしまうため、
+            楽観的ロックが採用されることが多い。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 楽観的ロックで「他者が先に更新していた」と判定された場合、システムはどう振る舞うべきか。最も適切なものを選べ。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> エラーメッセージを表示し、最新データを再取得させてから再入力させる</li>
+          <li><span class="choice-label">B</span> 何も通知せず、自分の更新内容で上書きする</li>
+          <li><span class="choice-label">C</span> データベース全体をロックする</li>
+          <li><span class="choice-label">D</span> 受注ステータスを自動的にキャンセルにする</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            排他エラーが発生した場合は、エラーメッセージを表示し、最新データを再取得させて
+            から再度入力・保存させるのが適切。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: ステータスと処理の連動 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">⚙️</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">ステータスと処理の連動</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 「出荷済かつ未請求」のデータを抽出して請求バッチを実行する、という処理は何を利用した例か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 楽観的ロック</li>
+          <li><span class="choice-label">B</span> 価格マスタの適用優先順位</li>
+          <li><span class="choice-label">C</span> ステータスを条件としたバッチ対象の抽出</li>
+          <li><span class="choice-label">D</span> 商品マスタの論理削除</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            「出荷済かつ未請求」のようなステータス条件で、バッチ処理の対象データを
+            抽出するのが一般的な利用例。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 受注ステータスが「受注確定」に変わったタイミングで、在庫管理システムへ引当依頼を送る、という処理は何の例か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 排他制御</li>
+          <li><span class="choice-label">B</span> ステータス変更をトリガーとした周辺システム連携</li>
+          <li><span class="choice-label">C</span> 価格マスタの適用期間管理</li>
+          <li><span class="choice-label">D</span> 画面のページネーション</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            ステータスが「受注確定」に変わったタイミングを、在庫管理システムへの
+            引当依頼送信のトリガーとして利用する例。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 「ステータスの変更は単なる値の更新ではなく、業務イベントとして設計する必要がある」とはどういうことか、簡潔に説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            ステータスの変更は、画面の表示・操作可否の切り替え、バッチ処理の対象抽出条件、
+            周辺システムへの連携トリガーなど、複数の機能に影響を与える。そのため、
+            単にカラムの値を書き換えるだけでなく、関連する処理が正しく実行されるように
+            設計・実装する必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ ステータス管理 ドリル ／ Phase 02
+</footer>
+
+</body>
+</html>

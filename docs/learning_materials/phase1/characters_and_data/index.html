@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登場人物とデータ 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #0D9488;
+    --ent2: #2563EB;
+    --ent3: #7C3AED;
+    --ent4: #DB2777;
+    --ent5: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Relation diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .relation-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    min-width: 640px;
+    align-items: center;
+  }
+
+  .relation-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .relation-node .rel-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .relation-node .rel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .relation-node .rel-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .relation-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .relation-center {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .relation-center .relation-node {
+    width: 220px;
+    border-top: 2px solid var(--accent);
+    padding: 16px 14px;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+  .ent-5 { --ent-color: var(--ent5); --node-color: var(--ent5); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: repeat(2, 1fr); }
+    .relation-center .relation-node { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ 業務知識</p>
+  <h1>登場人物とデータ<br><span>主要エンティティとその関係</span></h1>
+  <p class="header-desc">
+    販売管理システムに登場する「得意先」「商品」「在庫」「伝票」「担当者」といった主要エンティティが、
+    それぞれどんな情報を持ち、どう関連しているのかを理解する。
+    基本業務フローで登場した各ステップのデータが、これらのエンティティの組み合わせで成り立っていることを掴む。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>エンティティ数 ／</strong> 5</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 01 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 基本業務フロー</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Relation diagram -->
+  <div class="relation-diagram">
+    <div class="relation-grid">
+      <div class="relation-node ent-1">
+        <span class="rel-icon">🏢</span>
+        <p class="rel-title">得意先マスタ</p>
+        <p class="rel-sub">CUSTOMER</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">📦</span>
+        <p class="rel-title">商品マスタ</p>
+        <p class="rel-sub">PRODUCT</p>
+      </div>
+      <div class="relation-node ent-3">
+        <span class="rel-icon">🏬</span>
+        <p class="rel-title">在庫マスタ</p>
+        <p class="rel-sub">INVENTORY</p>
+      </div>
+      <div class="relation-node ent-4">
+        <span class="rel-icon">📑</span>
+        <p class="rel-title">伝票（受注など）</p>
+        <p class="rel-sub">ORDER / SLIP</p>
+      </div>
+      <div class="relation-node ent-5">
+        <span class="rel-icon">🧑‍💼</span>
+        <p class="rel-title">担当者マスタ</p>
+        <p class="rel-sub">STAFF</p>
+      </div>
+
+      <div class="relation-center">
+        <div class="relation-node ent-4">
+          <span class="rel-icon">📑</span>
+          <p class="rel-title">伝票（受注ヘッダ／明細）</p>
+          <p class="rel-sub">すべてのマスタを参照する中心的存在</p>
+        </div>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 伝票（受注・出荷・請求など）は、得意先・商品・在庫・担当者の各マスタを
+      外部キーとして参照することで、業務上の「事実」を記録するデータとなる。
+    </p>
+  </div>
+
+  <!-- Entity 1: 得意先 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏢</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Entity 01</span>
+      <span class="section-title">得意先（Customer）</span>
+    </div>
+    <p class="section-desc">
+      商品を購入する取引先。販売管理のすべての伝票は「誰に対する取引か」を表すため、得意先情報を必ず持つ。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な保持項目</p>
+        <p class="card-desc">得意先コード・正式名称・略称・住所・電話番号・担当者・与信限度額・締め日・支払条件</p>
+      </div>
+      <div class="card">
+        <p class="card-title">価格・取引条件</p>
+        <p class="card-desc">得意先別の単価（価格マスタ）、掛け率、配送条件などを保持し、見積・受注時に参照される</p>
+      </div>
+      <div class="card">
+        <p class="card-title">与信・売掛管理</p>
+        <p class="card-desc">与信限度額と現在の売掛金残高を比較し、新規受注の可否判断に利用する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 得意先には「請求先」「納品先」が複数存在するケースがある（本社で請求、各店舗に納品など）。
+      1得意先に対して複数の納品先を持てる構造になっているかを確認する必要がある。
+    </div>
+  </div>
+
+  <!-- Entity 2: 商品 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Entity 02</span>
+      <span class="section-title">商品（Product）</span>
+    </div>
+    <p class="section-desc">
+      売買の対象となるモノ・サービス。価格・税区分・規格などの情報を持ち、すべての伝票明細から参照される。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な保持項目</p>
+        <p class="card-desc">商品コード・商品名・規格（型番・サイズ等）・単位・標準単価・仕入単価・消費税区分</p>
+      </div>
+      <div class="card">
+        <p class="card-title">分類情報</p>
+        <p class="card-desc">商品カテゴリ・メーカー・シリーズなど、検索や集計のキーとなる分類軸</p>
+      </div>
+      <div class="card">
+        <p class="card-title">価格マスタとの関係</p>
+        <p class="card-desc">商品マスタの「標準単価」に対し、得意先別・数量別の価格マスタが優先して適用される</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「商品マスタの単価」はあくまで標準値。実際の販売価格は得意先・数量・期間によって
+      変動するため、価格決定ロジックは商品マスタだけでは完結しない。
+    </div>
+  </div>
+
+  <!-- Entity 3: 在庫 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🏬</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Entity 03</span>
+      <span class="section-title">在庫（Inventory）</span>
+    </div>
+    <p class="section-desc">
+      商品が「今どこに、どれだけあるか」を表すデータ。受注（引当）・出荷（実在庫減算）と密接に連動する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な保持項目</p>
+        <p class="card-desc">商品コード・倉庫コード・実在庫数・引当残数・有効在庫数（実在庫－引当残）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">在庫の動き</p>
+        <p class="card-desc">入庫（仕入）で増加、引当で確保、出荷で実在庫・引当ともに減少</p>
+      </div>
+      <div class="card">
+        <p class="card-title">複数倉庫対応</p>
+        <p class="card-desc">商品コード×倉庫コードの組み合わせで在庫数量を管理する構造が一般的</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「実在庫数」と「有効在庫数（販売可能数）」は別の概念。
+      引当済みの数量は実在庫としては存在するが、新たな受注には使えないため、画面表示や受注可否判定では
+      有効在庫数を見る必要がある。
+    </div>
+  </div>
+
+  <!-- Entity 4: 伝票 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📑</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Entity 04</span>
+      <span class="section-title">伝票（見積・受注・出荷・請求など）</span>
+    </div>
+    <p class="section-desc">
+      基本業務フローの各ステップで発生する「事実の記録」。得意先・商品・担当者などのマスタを参照しながら、
+      ヘッダ（全体情報）と明細（行データ）の1対多構造で表現される。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ヘッダが持つ情報</p>
+        <p class="card-desc">伝票番号・伝票日・得意先・担当者・ステータス・合計金額など、1件の取引全体に関わる情報</p>
+      </div>
+      <div class="card">
+        <p class="card-title">明細が持つ情報</p>
+        <p class="card-desc">商品コード・数量・単価・金額など、商品ごとに繰り返される行データ</p>
+      </div>
+      <div class="card">
+        <p class="card-title">伝票間のつながり</p>
+        <p class="card-desc">見積→受注→出荷→請求のように、後続の伝票が前の伝票の番号を参照することで一連の流れを追跡できる</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 各伝票は独立したテーブルだが、「元伝票番号」のような参照カラムを持つことで
+      「この出荷はどの受注から来たのか」「この請求はどの出荷をまとめたものか」を追跡できるようにする。
+    </div>
+  </div>
+
+  <!-- Entity 5: 担当者 -->
+  <div class="section ent-5">
+    <div class="section-dot">
+      <span class="dot-icon">🧑‍💼</span>
+      <span class="dot-num">05</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Entity 05</span>
+      <span class="section-title">担当者（Staff）</span>
+    </div>
+    <p class="section-desc">
+      受注や見積を作成した社員、得意先を担当している営業担当者など。権限管理・売上集計の単位として利用される。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な保持項目</p>
+        <p class="card-desc">担当者コード・氏名・所属部署・ロール（営業／管理者など）・有効/無効フラグ</p>
+      </div>
+      <div class="card">
+        <p class="card-title">伝票との関係</p>
+        <p class="card-desc">各伝票ヘッダに「担当者コード」を持たせ、誰が作成・承認した伝票かを記録する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">権限・集計への利用</p>
+        <p class="card-desc">担当者別の売上集計、ロールに応じた画面表示・操作権限の制御に使われる（Phase 04で詳しく扱う）</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 担当者は退職・異動により「無効」になることがあるが、過去の伝票データは
+      削除せず参照を保持する必要があるため、担当者マスタは物理削除せず「無効フラグ」で論理的に管理することが多い。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">伝票はマスタの「組み合わせ」</p>
+        <p class="point-body">受注や請求といった伝票データは、得意先・商品・在庫・担当者という4つのマスタを
+        外部キーで結びつけた「事実の記録」として成立している。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">マスタの粒度を意識する</p>
+        <p class="point-body">「得意先：請求先・納品先」「商品：標準単価・得意先別単価」「在庫：実在庫・有効在庫」など、
+        同じエンティティでも複数の側面・粒度を持つ点に注意する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">論理削除という考え方</p>
+        <p class="point-body">マスタデータは過去の伝票から参照され続けるため、原則として物理削除せず、
+        有効/無効フラグで管理する「論理削除」の考え方が販売管理システムでは一般的。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 登場人物とデータ 学習資料 ／ Phase 01
+</footer>
+
+</body>
+</html>

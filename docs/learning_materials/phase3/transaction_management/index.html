@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トランザクション管理 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Code block ── */
+  .code-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .code-block-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 16px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-muted);
+    overflow-x: auto;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ 開発・実装の共通パターン</p>
+  <h1>トランザクション管理<br><span>整合性保持とロールバック設計</span></h1>
+  <p class="header-desc">
+    受注確定や出荷確定などの業務処理は、複数のテーブルを同時に更新することが多い。
+    途中で処理が失敗した際にデータの整合性が崩れないよう、トランザクションと
+    排他制御の考え方を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 03 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ステータス管理・ER図・テーブル設計</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">BEGIN</p>
+        <p class="cn-sub">トランザクション開始</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">受注ヘッダ更新</p>
+        <p class="cn-sub">ステータス変更</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">在庫テーブル更新</p>
+        <p class="cn-sub">在庫引当</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">COMMIT / ROLLBACK</p>
+        <p class="cn-sub">正常終了 or 取消</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 複数テーブルの更新を「ひとまとまりの処理」として扱い、途中で失敗したら
+      すべて元に戻す（ロールバック）のがトランザクションの基本。
+    </p>
+  </div>
+
+  <!-- Section 1: トランザクションの基本 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔒</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">トランザクションの基本（BEGIN/COMMIT/ROLLBACK）</span>
+    </div>
+    <p class="section-desc">
+      トランザクションとは、複数の更新処理を「すべて成功」または「すべて失敗（元に戻す）」の
+      どちらかにまとめる仕組み。販売管理では受注確定時にヘッダ・明細・在庫など複数テーブルを
+      同時に更新するため、必須の考え方になる。
+    </p>
+    <div class="code-block">
+      <div class="code-block-head">受注確定処理のイメージ</div>
+      <pre>BEGIN; -- トランザクション開始
+
+UPDATE 受注ヘッダ SET ステータス = '確定' WHERE 受注番号 = :id;
+UPDATE 在庫 SET 引当数量 = 引当数量 + :qty WHERE 商品コード = :item;
+
+-- 在庫が不足していた場合などはエラーを検知
+-- 問題なければ確定、問題があれば取り消す
+
+COMMIT;   -- 全て成功した場合のみ確定
+-- もしくは
+ROLLBACK; -- 一部でも失敗した場合は全て元に戻す</pre>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「受注ヘッダの更新は成功したが、在庫の更新は失敗した」という
+      状態（中途半端な更新）を防ぐのがトランザクションの目的。
+      関連する更新処理は必ず同じトランザクション内で行う。
+    </div>
+  </div>
+
+  <!-- Section 2: 排他制御 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔐</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">排他制御（楽観ロック・悲観ロック）</span>
+    </div>
+    <p class="section-desc">
+      複数のユーザーが同じ受注データを同時に更新しようとした場合、どちらかの更新が
+      失われてしまう「更新の競合」が発生しうる。これを防ぐ仕組みが排他制御。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">楽観ロックと悲観ロックの比較</div>
+      <table>
+        <tr><th>方式</th><th>仕組み</th><th>特徴</th></tr>
+        <tr><td class="col-main">楽観ロック</td><td>更新時に「更新日時」や「バージョン番号」が一致するか確認し、不一致ならエラーにする</td><td>同時アクセスが少ない業務向け。ロックを取得しないため性能が良い</td></tr>
+        <tr><td class="col-main">悲観ロック</td><td>データ取得時に行ロック（SELECT ... FOR UPDATE）をかけ、他の更新を待たせる</td><td>競合が多い処理向け。ロック中は他のユーザーが待たされる</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 画面入力中の編集競合（Aさんが編集中にBさんが上書き保存する）には
+      楽観ロック（バージョン番号方式）が一般的。在庫数量の更新のような「即座に整合性が必要な」
+      処理には悲観ロックが使われることもある。
+    </div>
+  </div>
+
+  <!-- Section 3: 整合性保持パターン -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🧷</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">整合性保持パターン（在庫引当と受注確定）</span>
+    </div>
+    <p class="section-desc">
+      「在庫引当」と「受注確定」を別々のトランザクションで実行すると、
+      間に他の処理が割り込んで在庫が不足する可能性がある。これらは1つのトランザクションで
+      まとめて処理する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">在庫不足時のチェック</p>
+        <p class="card-desc">在庫引当の更新前に在庫数量を確認し、不足していればトランザクション全体を失敗させる</p>
+      </div>
+      <div class="card">
+        <p class="card-title">明細単位の整合性</p>
+        <p class="card-desc">受注明細の一部だけ確定し、他は失敗するという状態を避け、全明細をまとめて1トランザクションにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">他処理との競合</p>
+        <p class="card-desc">同じ商品を複数の受注が同時に引当しようとする場合、ロックや在庫数量チェックで競合を防ぐ</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「在庫を確認する処理」と「在庫を更新する処理」の間に
+      時間差があると、その間に別の注文が在庫を使ってしまう可能性がある（競合状態）。
+      確認と更新を同じトランザクション・同じロックの中で行うことが重要。
+    </div>
+  </div>
+
+  <!-- Section 4: 異常時のリカバリ -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🛟</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">異常時のリカバリ（エラーハンドリング・ロールバック設計）</span>
+    </div>
+    <p class="section-desc">
+      トランザクション中にエラーが発生した場合、どこまで処理が進んでいたかに関わらず
+      全体をロールバックし、ユーザーにわかりやすいエラーメッセージを返す設計が必要。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">業務エラーとシステムエラー</p>
+        <p class="card-desc">「在庫不足」のような業務エラーと、「DB接続断」のようなシステムエラーを区別し、それぞれに応じたメッセージを表示する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ロールバックの確実な実行</p>
+        <p class="card-desc">try-catch（例外処理）でエラーを捕捉し、必ずROLLBACKを実行してから処理を終了する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">ユーザーへの結果通知</p>
+        <p class="card-desc">処理が失敗した場合、どこまで処理されたか（何も更新されていないこと）を画面上で明確に伝える</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「ロールバックされたので何も更新されていない」ことを
+      システム側は保証できても、ユーザーが「処理が成功したかどうか分からない」状態にならないよう、
+      エラーメッセージで明確に結果を伝えることが重要。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">関連更新は1トランザクションで</p>
+        <p class="point-body">受注ヘッダ・明細・在庫など、業務上1つの操作として扱う更新は
+        必ず同じトランザクション内で行い、中途半端な状態を防ぐ。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">確認と更新を分離しない</p>
+        <p class="point-body">「在庫確認」と「在庫更新」のように、確認結果に基づいて更新する処理は
+        同じトランザクション・ロックの中で行い、競合状態を防ぐ。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">エラー時は必ずロールバック</p>
+        <p class="point-body">例外処理で確実にROLLBACKを実行し、ユーザーには
+        処理結果（成功・失敗）を明確に伝える。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ トランザクション管理 学習資料 ／ Phase 03
+</footer>
+
+</body>
+</html>

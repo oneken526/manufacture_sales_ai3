@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基本業務フロー ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --step1: #0D9488;
+    --step2: #2563EB;
+    --step3: #7C3AED;
+    --step4: #DB2777;
+    --step5: #D97706;
+  }
+
+  /* ── Step color overrides ── */
+  .step-1 { --step-color: var(--step1); }
+  .step-2 { --step-color: var(--step2); }
+  .step-3 { --step-color: var(--step3); }
+  .step-4 { --step-color: var(--step4); }
+  .step-5 { --step-color: var(--step5); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--step-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--step-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--step-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--step-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--step-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--step-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--step-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ ドリル</p>
+  <h1>基本業務フロー<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    「見積 → 受注 → 出荷 → 請求 → 入金」の各ステップについて、
+    記録項目・データ構造・ステータス遷移の理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 12</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">基本業務フロー学習資料</a> の該当ステップを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 全体フロー -->
+  <div class="section step-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔄</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">全体の流れ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 販売管理の基本業務フローを正しい順序で並べたものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 受注 → 見積 → 出荷 → 入金 → 請求</li>
+          <li><span class="choice-label">B</span> 見積 → 受注 → 出荷 → 請求 → 入金</li>
+          <li><span class="choice-label">C</span> 見積 → 出荷 → 受注 → 入金 → 請求</li>
+          <li><span class="choice-label">D</span> 受注 → 出荷 → 見積 → 請求 → 入金</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            見積（提案）→ 受注（契約確定）→ 出荷（実績発生）→ 請求（集金行為）→ 入金（資金回収）の順。
+            見積は省略される場合もあるが、出荷より前に契約（受注）が必要、請求より前に出荷実績が必要、
+            という前後関係は崩れない。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 「見積→受注」の関連がオプショナル（任意）として設計されることが多いのはなぜか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 見積を作らず直接受注から始まる業務フローも存在するため</li>
+          <li><span class="choice-label">B</span> 見積データは法律上保存義務がないため</li>
+          <li><span class="choice-label">C</span> 見積と受注は同じテーブルで管理されるため</li>
+          <li><span class="choice-label">D</span> 見積は得意先ごとに1件しか作成できないため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            すべての受注が見積を経由するとは限らない。常連の得意先からの定型的な注文など、
+            見積を作らずに直接受注を起票する運用も多いため、関連は必須にしない設計が一般的。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          「受注」は契約上の<span class="blank">①</span>であり、「出荷」は実際に商品が動いた<span class="blank">②</span>である。
+          この2つを分けて記録することで、欠品や数量変更などの<span class="blank">③</span>が発生しても履歴を追跡できる。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 約束（予定）　② 事実（実績）　③ 差異（誤差）<br><br>
+            「契約・予定」と「実績・事実」を分けて記録するのは、販売管理システム全体に共通する重要な設計思想。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 見積・受注 -->
+  <div class="section step-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">見積・受注</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 見積の有効期限が切れている場合、システム上どのような制御が一般的か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 自動的に金額が割引される</li>
+          <li><span class="choice-label">B</span> 見積データが自動削除される</li>
+          <li><span class="choice-label">C</span> その見積を受注に変換できないようにする</li>
+          <li><span class="choice-label">D</span> 得意先マスタが無効化される</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            有効期限切れの見積は価格条件が古くなっている可能性があるため、そのまま受注に変換できないように
+            チェックするのが一般的なルール。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 受注ヘッダと受注明細の関係について、正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> ヘッダは得意先・日付など注文全体の情報を持ち、明細は商品ごとの行データを複数持つ1対多の関係</li>
+          <li><span class="choice-label">B</span> ヘッダと明細は1対1の関係であり、必ず1行のみ存在する</li>
+          <li><span class="choice-label">C</span> 明細はヘッダを持たず独立したテーブルとして管理される</li>
+          <li><span class="choice-label">D</span> ヘッダと明細は同一テーブル内のカラムとして表現される</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            受注ヘッダ(order_header)が注文全体の情報、受注明細(order_detail)が商品ごとの行データを保持し、
+            「受注番号 + 明細行番号」を主キーとする1対多構造になる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 受注明細に「受注数」だけでなく「出荷済数」「請求済数」のように段階別の数量カラムを持たせる理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 画面のレイアウトを揃えるため</li>
+          <li><span class="choice-label">B</span> データベースの容量を節約するため</li>
+          <li><span class="choice-label">C</span> 消費税率を明細ごとに変えるため</li>
+          <li><span class="choice-label">D</span> 1つの明細行が複数回に分けて出荷・請求されるケースに対応するため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            欠品などにより1明細が複数回の出荷に分かれることがあるため、「受注数」に対して
+            「出荷済数」「請求済数」を別カラムで保持し、進捗を管理する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 受注確定時に行われる在庫処理を表す言葉はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 引当</li>
+          <li><span class="choice-label">B</span> 棚卸</li>
+          <li><span class="choice-label">C</span> 消込</li>
+          <li><span class="choice-label">D</span> 締め</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A（引当）</span><br>
+            受注確定時に在庫を「引当」し、実在庫の中から出荷可能な数量を確保する。
+            「消込」は入金処理、「締め」は請求処理で使われる用語。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 出荷・請求 -->
+  <div class="section step-3">
+    <div class="section-dot">
+      <span class="dot-icon">🚚</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">出荷・請求</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 出荷処理によって更新される在庫マスタの項目として正しい組み合わせはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 実在庫数を増加、引当残数を増加</li>
+          <li><span class="choice-label">B</span> 実在庫数のみ変更し、引当残数は変更しない</li>
+          <li><span class="choice-label">C</span> 実在庫数を減算、引当残数を減算</li>
+          <li><span class="choice-label">D</span> 引当残数のみ変更し、実在庫数は変更しない</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            出荷により商品が実際に倉庫から出るため、実在庫数を減算する。同時に、引当によって
+            確保していた数量も解消されるため、引当残数も減算する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 「掛売り（締め請求）」の説明として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 出荷の都度、その場で代金を受け取る方式</li>
+          <li><span class="choice-label">B</span> 受注時点で全額を前払いしてもらう方式</li>
+          <li><span class="choice-label">C</span> 商品ごとに個別の請求書を都度発行する方式</li>
+          <li><span class="choice-label">D</span> 得意先ごとに設定された締め日で、未請求の出荷分をまとめて1枚の請求書にする方式</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            締め日（例：月末締め）ごとに、その期間内の未請求の出荷データを集計して1枚の請求書にまとめるのが
+            「掛売り（締め請求）」の基本的な仕組み。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 「売上計上のタイミング」として実務で使われる基準を1つ以上挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            ・出荷基準（商品を出荷した時点で売上計上）<br>
+            ・検収基準（得意先が商品を検収した時点で売上計上）<br>
+            ・請求基準（請求書を発行した時点で売上計上）<br><br>
+            どの基準を採用するかは会計ルール・業界慣習によって異なるため、要件定義で必ず確認する必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 入金 -->
+  <div class="section step-4">
+    <div class="section-dot">
+      <span class="dot-icon">💰</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">入金・売掛管理</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q11.</span> 入金額と請求額が一致しない場合、システムはその請求をどのように扱うべきか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> エラーとして入金記録自体を拒否する</li>
+          <li><span class="choice-label">B</span> 自動的に差額を値引きとして処理し、強制的に消込済にする</li>
+          <li><span class="choice-label">C</span> 「未消込」として残し、差異の理由（端数・手数料差引・複数請求のまとめ入金など）を確認できるようにする</li>
+          <li><span class="choice-label">D</span> 請求データそのものを削除する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            実務では振込手数料差引やまとめ入金など、入金額と請求額が一致しないケースが頻繁に発生する。
+            一致しない場合は「未消込」として残し、後から自動消込・手動消込で対応できるようにする。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q12.</span> 得意先ごとの「売掛金残高」を常に把握できるようにする目的として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 商品マスタの単価を自動更新するため</li>
+          <li><span class="choice-label">B</span> 与信管理（取引上限額の判断など）に利用するため</li>
+          <li><span class="choice-label">C</span> 出荷指示書のレイアウトを決めるため</li>
+          <li><span class="choice-label">D</span> 見積書の有効期限を自動延長するため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            未回収金額（売掛金残高）を把握することで、新規受注時に与信限度額を超えていないかを
+            チェックするなど、与信管理に活用できる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 基本業務フロー ドリル ／ Phase 01
+</footer>
+
+</body>
+</html>

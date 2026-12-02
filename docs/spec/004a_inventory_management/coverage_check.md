@@ -11,10 +11,10 @@
 
 ### 参照学習資料
 
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase3\transaction_management\index.html`（**Pattern 01〜04 と Key Points をすべて照合対象とする**。ロードマップの 004 の対応トピック）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase1\basic_business_flow\index.html`（**Step 03 出荷の「在庫への影響」だけ**を照合対象とする。出荷の登録・分割出荷・帳票は 004b の対象範囲で 004a の非対象）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase4\report_aggregation\index.html`（**在庫推移レポートの前提**＝入出庫履歴の記録だけを照合する。レポート自体は 010）
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase3\batch_processing\index.html` の在庫引当バッチ・`phase2\status_management` は 004b の対象範囲のため照合しない。
+- `docs/learning_materials/phase3/transaction_management/index.html`（**Pattern 01〜04 と Key Points をすべて照合対象とする**。ロードマップの 004 の対応トピック）
+- `docs/learning_materials/phase1/basic_business_flow/index.html`（**Step 03 出荷の「在庫への影響」だけ**を照合対象とする。出荷の登録・分割出荷・帳票は 004b の対象範囲で 004a の非対象）
+- `docs/learning_materials/phase4/report_aggregation/index.html`（**在庫推移レポートの前提**＝入出庫履歴の記録だけを照合する。レポート自体は 010）
+- `docs/learning_materials/phase3/batch_processing/index.html` の在庫引当バッチ・`phase2/status_management` は 004b の対象範囲のため照合しない。
 
 ---
 

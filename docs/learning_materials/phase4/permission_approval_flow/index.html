@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>権限・承認フロー 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ 業務要件の深堀りと応用</p>
+  <h1>権限・承認フロー<br><span>ロールベースアクセス制御と承認ワークフローの設計</span></h1>
+  <p class="header-desc">
+    業務システムでは「誰が・何を・どこまで操作できるか」を制御する権限管理と、
+    「一定額以上の取引は上長の承認が必要」といった承認ワークフローが
+    必ず登場する。両者の基本的な設計パターンを理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 04 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ステータス管理・トランザクション管理</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">担当者が申請</p>
+        <p class="cn-sub">受注登録・見積など</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">承認条件を判定</p>
+        <p class="cn-sub">金額・種別で承認者を決定</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">承認者が確認</p>
+        <p class="cn-sub">承認 or 否認・差し戻し</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">確定・後続処理</p>
+        <p class="cn-sub">承認後にステータス変更</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 承認ワークフローは「申請 → 承認条件判定 → 承認/否認 → 確定」という流れで、
+      承認待ちの間は「承認待ち」ステータスとして編集を制限することが多い。
+    </p>
+  </div>
+
+  <!-- Section 1: ロールベースアクセス制御 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">👤</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">ロールベースアクセス制御（RBAC）</span>
+    </div>
+    <p class="section-desc">
+      ユーザーごとに個別の権限を設定するのではなく、「ロール（役割）」に権限を
+      まとめて割り当て、ユーザーにロールを付与する方式が一般的。
+      ロールの組み合わせで柔軟に権限を管理できる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ユーザー・ロール・権限の3層構造</p>
+        <p class="card-desc">「ユーザー」に「ロール」を割り当て、「ロール」に「機能ごとの権限」を紐付ける。ユーザーごとに直接権限を持たせない</p>
+      </div>
+      <div class="card">
+        <p class="card-title">代表的なロールの例</p>
+        <p class="card-desc">一般担当者・営業マネージャー・経理・システム管理者など、業務上の役割に応じてロールを定義する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">権限の粒度</p>
+        <p class="card-desc">「画面単位（参照/登録/更新/削除）」や「機能単位（受注承認、マスタ編集など）」で権限を細かく設定する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> ユーザーに直接権限を割り当てると、人数が増えるほど
+      管理が破綻する。「ロールに権限、ユーザーにロール」という間接構造にすることで、
+      組織変更や人事異動にも柔軟に対応できる。
+    </div>
+  </div>
+
+  <!-- Section 2: 承認ワークフローの基本構造 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">✅</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">承認ワークフローの基本構造</span>
+    </div>
+    <p class="section-desc">
+      承認ワークフローは「申請」「承認」「否認・差し戻し」という3つの操作を軸に、
+      ステータス管理（Phase 2 参照）と組み合わせて実装する。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">承認ワークフローの主な状態遷移</div>
+      <table>
+        <tr><th>ステータス</th><th>内容</th></tr>
+        <tr><td class="col-main">作成中</td><td>担当者が入力中で、まだ申請されていない状態。自由に編集可能</td></tr>
+        <tr><td class="col-main">承認待ち</td><td>申請済みで承認者の確認を待っている状態。原則として編集不可</td></tr>
+        <tr><td class="col-main">承認済み</td><td>承認者が承認した状態。以降の業務処理（出荷指示など）に進める</td></tr>
+        <tr><td class="col-main">否認・差し戻し</td><td>承認者が内容を認めず、申請者に再修正を依頼した状態</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「承認待ち」状態のデータを申請者が自由に編集できると、
+      承認者が確認した内容と実際のデータが変わってしまう。承認待ち中は編集を
+      ロックし、修正が必要な場合は明示的に「差し戻し」を経由させる。
+    </div>
+  </div>
+
+  <!-- Section 3: 承認権限の設計（金額閾値・多段階承認） -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">承認権限の設計（金額閾値・多段階承認）</span>
+    </div>
+    <p class="section-desc">
+      「いくらまでなら誰が承認できるか」を表す承認権限ルールを、マスタとして
+      管理することで、組織変更や金額基準の見直しにシステム改修なしで対応できる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">承認権限マスタ</p>
+        <p class="card-desc">ロールや役職ごとに「承認可能な上限金額」を設定し、申請金額に応じて必要な承認者を自動判定する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">多段階承認</p>
+        <p class="card-desc">金額が大きい場合は「課長→部長→役員」のように複数の承認者を順番に通す。承認順序と現在の承認段階を記録する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">代理承認</p>
+        <p class="card-desc">承認者が出張・休暇等で対応できない場合に、代理の承認者が承認できる仕組みも検討する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 承認金額の基準をプログラムに直接書き込む（ハードコード）と、
+      基準が変わるたびにシステム改修が必要になる。承認権限はマスタデータとして
+      管理し、画面から変更できるようにするのが基本。
+    </div>
+  </div>
+
+  <!-- Section 4: 操作ログ・承認履歴 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📜</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">操作ログ・承認履歴</span>
+    </div>
+    <p class="section-desc">
+      「誰が・いつ・何を承認/否認したか」を記録する承認履歴は、後からの確認や
+      内部統制（不正防止）の観点で必須となる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">承認履歴テーブル</p>
+        <p class="card-desc">対象の伝票ID・承認者・承認日時・承認結果（承認/否認）・コメントを記録する専用テーブルを用意する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">差し戻し時のコメント</p>
+        <p class="card-desc">否認・差し戻しの際は理由をコメントとして残し、申請者が修正のポイントを把握できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">権限変更の履歴</p>
+        <p class="card-desc">ロールや承認権限マスタの変更自体も、いつ誰が変更したかを記録し、内部統制上の証跡とする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 承認は「誰がOKしたか」が責任の所在に直結するため、
+      承認履歴は更新ではなく追記（履歴として残す）形で記録し、後から
+      改ざんできないようにすることが内部統制上重要。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">ロールに権限、ユーザーにロール</p>
+        <p class="point-body">ユーザーへの直接権限付与は管理が破綻する。ロール単位で
+        権限を管理し、ユーザーにロールを割り当てる構造にする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">承認待ち中はデータをロック</p>
+        <p class="point-body">承認者が見た内容と実データがずれないように、承認待ち中の
+        編集を制限し、修正は差し戻しを経由させる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">承認履歴は追記・改ざん不可で残す</p>
+        <p class="point-body">承認権限の基準はマスタ化して柔軟に変更できるようにし、
+        承認結果の履歴は責任の所在を示す証跡として追記で残す。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 権限・承認フロー 学習資料 ／ Phase 04
+</footer>
+
+</body>
+</html>

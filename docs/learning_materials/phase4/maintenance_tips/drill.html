@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>保守・改修のコツ ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ ドリル</p>
+  <h1>保守・改修のコツ<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    既存コードの影響調査、後方互換性の保ち方、データマイグレーションの注意点、
+    テスト・リリース時の注意点について、理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">保守・改修のコツ学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 既存コードの影響調査 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔍</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">既存コードの影響調査</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 既存のカラムを変更する前に行うべきことはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 使われていないと思い込んで、調査せずに変更する</li>
+          <li><span class="choice-label">B</span> テストを行わずに本番環境に直接適用する</li>
+          <li><span class="choice-label">C</span> 関連するドキュメントをすべて削除する</li>
+          <li><span class="choice-label">D</span> コード全体からそのカラムの利用箇所を検索し、画面・バッチ・連携先を洗い出す</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            変更対象のカラムや関数がどこで使われているかを検索により洗い出し、
+            画面・API・バッチ・レポートなどへの影響範囲を把握することが必要。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 「画面からは見えない場所」で使われているデータの例を一つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            バッチ処理で参照しているデータ、帳票出力（請求書・納品書など）で
+            使われているデータ、外部システム連携で送信しているデータなど。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 後方互換性の保ち方 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔗</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">後方互換性の保ち方</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> APIのレスポンスに新しい項目を追加する際、後方互換性を保つために適切な対応はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 既存の項目をすべて削除し、新しい項目だけにする</li>
+          <li><span class="choice-label">B</span> 項目名をランダムに変更する</li>
+          <li><span class="choice-label">C</span> 既存の項目は残したまま、新しい項目を追加する</li>
+          <li><span class="choice-label">D</span> レスポンス自体を廃止する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            既存の項目をそのまま残し、新しい項目を追加する形にすることで、
+            既存の利用者・連携先への影響を最小限にできる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          ステータス値の意味を変更したい場合、既存のステータス値をそのまま
+          使う処理が残っていないかを確認し、必要であれば既存の値は変更せず
+          <span class="blank">①</span>形で対応するのが、
+          <span class="blank">②</span>を保つ基本的な考え方である。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 新しい値を追加する　② 後方互換性<br><br>
+            既存の値を変更・削除せず、新しい値を追加する形にすることで
+            後方互換性を保つ。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 「削除・変更」より「追加」で対応することが推奨される理由を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            既存の項目や値を削除・変更すると、それを利用している既存の画面・
+            バッチ・連携先が動かなくなる可能性がある。新しいものを追加する
+            形であれば、既存の処理に影響を与えずに機能を拡張できる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: データマイグレーションの注意点 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">データマイグレーションの注意点</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> データマイグレーションを実行する前に必ず行うべきことはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> バックアップを取得する</li>
+          <li><span class="choice-label">B</span> 既存データを全て削除する</li>
+          <li><span class="choice-label">C</span> ユーザーに通知せず実行する</li>
+          <li><span class="choice-label">D</span> テスト環境を削除する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            マイグレーション実行前には必ずバックアップを取得し、問題発生時に
+            元のデータへ戻せるようにしておく。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> マイグレーションスクリプトを「再実行可能」にしておくことが望ましい理由を説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            一度しか実行できない前提のスクリプトは、途中で失敗した場合に
+            再実行できず復旧が困難になる。何度実行しても同じ結果になる
+            ようにしておくことで、失敗時の対応がしやすくなる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 本番相当データでのリハーサルを行う目的として適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 想定外のデータ（NULLや異常値）によって移行が失敗しないかを事前に確認するため</li>
+          <li><span class="choice-label">B</span> 開発者の作業時間を増やすため</li>
+          <li><span class="choice-label">C</span> 本番データを削除するため</li>
+          <li><span class="choice-label">D</span> マイグレーション後にバックアップが不要になるため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            本番データに近いパターンでリハーサルすることで、想定していなかった
+            データによる移行失敗を事前に発見できる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: テスト・リリース時の注意点 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🚦</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">テスト・リリース時の注意点</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 保守・改修における「リグレッションテスト」とは何か、説明として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 改修箇所のみを念入りにテストすること</li>
+          <li><span class="choice-label">B</span> 改修によって既存機能が壊れていないかを確認するテスト</li>
+          <li><span class="choice-label">C</span> テストを一切行わないこと</li>
+          <li><span class="choice-label">D</span> 新規開発時にのみ行うテスト</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            リグレッションテストは、改修によって既存の機能に意図しない影響
+            （デグレード）が出ていないかを確認するテスト。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> リリース作業を計画する際、事前に準備しておくべきものを一つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            リリース作業の手順書に加え、問題が発生した場合に元の状態へ戻すための
+            ロールバック手順を準備しておく。月次締め後のデータなど、確定済みの
+            データへの影響有無も事前に確認しておく必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 保守・改修のコツ ドリル ／ Phase 04
+</footer>
+
+</body>
+</html>

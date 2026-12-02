@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>検索・絞り込み実装 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Code block ── */
+  .code-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .code-block-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 16px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-muted);
+    overflow-x: auto;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ 開発・実装の共通パターン</p>
+  <h1>検索・絞り込み実装<br><span>動的SQL・複合条件・ページネーション</span></h1>
+  <p class="header-desc">
+    一覧画面の「検索」は、入力された条件の有無に応じてSQLを組み立て、
+    大量データから必要な行だけを効率よく取得する処理。
+    条件の組み合わせ方とページネーションの実装方法を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 03 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 画面パターン・ER図・テーブル設計</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">検索条件入力</p>
+        <p class="cn-sub">画面フォーム</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">条件の有無を判定</p>
+        <p class="cn-sub">動的SQL組み立て</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">件数取得</p>
+        <p class="cn-sub">COUNT(*)</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">ページ分割取得</p>
+        <p class="cn-sub">OFFSET / LIMIT</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-1">
+        <p class="cn-title">一覧表示</p>
+        <p class="cn-sub">検索結果＋ページャ</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 検索条件の組み立てと、件数取得・データ取得を分けて実行するのが基本パターン。
+    </p>
+  </div>
+
+  <!-- Section 1: 検索画面の基本構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔍</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">検索画面の基本構造</span>
+    </div>
+    <p class="section-desc">
+      一覧画面は「検索条件入力エリア」「検索結果一覧」「ページャ」の3要素で構成される。
+      検索条件は画面を再表示しても保持されるようにし、ユーザーが再検索しやすくする。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">検索条件エリア</p>
+        <p class="card-desc">得意先コード・伝票日付・ステータスなど、業務で絞り込みたい項目を入力する欄</p>
+      </div>
+      <div class="card">
+        <p class="card-title">検索結果一覧</p>
+        <p class="card-desc">条件に合致したデータを一覧表示。並び替え・行クリックで詳細画面へ遷移する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">検索条件の保持</p>
+        <p class="card-desc">セッションやクエリパラメータに条件を保持し、ページ遷移後も条件が消えないようにする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 検索条件を入力しなくても「全件検索」ができるよう、各条件は
+      未入力なら絞り込みを行わない設計にする（次の動的SQLで実現する）。
+    </div>
+  </div>
+
+  <!-- Section 2: 動的SQL -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🧩</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">動的SQL（条件の有無による分岐）</span>
+    </div>
+    <p class="section-desc">
+      入力された検索条件だけをWHERE句に追加し、未入力の条件は無視するSQLを組み立てる。
+      条件をハードコーディングせず、配列やリストにWHERE句の断片を追加していく方式が一般的。
+    </p>
+    <div class="code-block">
+      <div class="code-block-head">動的SQL組み立てイメージ</div>
+      <pre>SELECT * FROM 受注 WHERE 1=1
+-- 得意先コードが入力されていれば追加
+  AND 得意先コード = :customer_code
+-- 受注日（開始）が入力されていれば追加
+  AND 受注日 &gt;= :order_date_from
+-- 受注日（終了）が入力されていれば追加
+  AND 受注日 &lt;= :order_date_to
+-- ステータスが選択されていれば追加
+  AND ステータス = :status
+ORDER BY 受注日 DESC</pre>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「WHERE 1=1」は条件をANDで繋ぐためのテクニック。
+      条件を文字列連結で組み立てる場合は必ずバインド変数（プレースホルダ）を使い、
+      SQLインジェクションを防止する。
+    </div>
+  </div>
+
+  <!-- Section 3: 複合条件検索 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🧮</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">複合条件検索（範囲・あいまい・OR検索）</span>
+    </div>
+    <p class="section-desc">
+      実際の検索条件は「等価条件」だけでなく、日付や金額の範囲、部分一致（あいまい検索）、
+      複数候補からのOR条件など多様なパターンがある。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">検索条件の種類と実装例</div>
+      <table>
+        <tr><th>検索パターン</th><th>SQL例</th><th>注意点</th></tr>
+        <tr><td class="col-main">等価検索</td><td>得意先コード = :code</td><td>コードなど一意な値の絞り込み</td></tr>
+        <tr><td class="col-main">範囲検索</td><td>受注日 BETWEEN :from AND :to</td><td>開始・終了どちらか片方だけ入力されるケースに対応する</td></tr>
+        <tr><td class="col-main">あいまい検索</td><td>得意先名 LIKE '%' || :name || '%'</td><td>前方一致のみにするとインデックスが効きやすい</td></tr>
+        <tr><td class="col-main">OR検索</td><td>ステータス IN (:status1, :status2)</td><td>チェックボックスで複数選択させる場合に使う</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「LIKE '%キーワード%'」のような中間一致検索はインデックスが
+      使われにくく、データ量が増えると遅くなる。検索性能が問題になる場合は全文検索の仕組みを検討する。
+    </div>
+  </div>
+
+  <!-- Section 4: ページネーション -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📑</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">ページネーション（件数取得・OFFSET/LIMIT）</span>
+    </div>
+    <p class="section-desc">
+      検索結果が数百〜数万件になる場合、全件を一度に取得・表示するのは現実的でない。
+      ページ単位でデータを取得し、全体の件数も別途取得してページャを表示する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">件数取得（COUNT）</p>
+        <p class="card-desc">WHERE句は同じ条件のまま「SELECT COUNT(*)」を実行し、全体件数・ページ数を求める</p>
+      </div>
+      <div class="card">
+        <p class="card-title">OFFSET / LIMIT</p>
+        <p class="card-desc">「LIMIT 件数 OFFSET 開始位置」で指定ページの行だけを取得する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">並び順の固定</p>
+        <p class="card-desc">ORDER BYで一意になる列（伝票番号など）を含めないと、ページをまたいで行の重複・欠落が起きうる</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> OFFSETが大きくなるほど（後ろのページほど）、データベースは
+      先頭から行を読み飛ばすためパフォーマンスが低下する。件数が非常に多い一覧では、
+      「前回の最後のID以降を取得する」方式（キーセットページネーション）も検討する。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">未入力条件は無視する</p>
+        <p class="point-body">検索条件が未入力の場合はWHERE句に追加しないことで、
+        「全項目を入力しないと検索できない」UIにならないようにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">バインド変数を必ず使う</p>
+        <p class="point-body">動的SQLでは文字列連結が誘惑になりやすいが、
+        ユーザー入力値は必ずバインド変数経由で渡し、SQLインジェクションを防止する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">件数取得と一覧取得は対で行う</p>
+        <p class="point-body">同じ検索条件で「件数取得」と「ページ単位の一覧取得」を
+        両方実行し、ページャの表示と検索結果の整合性を保つ。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 検索・絞り込み実装 学習資料 ／ Phase 03
+</footer>
+
+</body>
+</html>

@@ -187,7 +187,7 @@
   <p class="eyebrow">&gt;_ Development Roadmap</p>
   <h1>販売管理アプリ 開発ロードマップ</h1>
   <p class="desc">
-    学習資料（販売管理2・4フェーズ16トピック）の内容を全て網羅した販売管理アプリを、
+    学習資料（販売管理2・4フェーズ16トピック。<a href="../docs/learning_materials/sales_management_roadmap.html" target="_blank"><code>docs/learning_materials/</code></a>）の内容を全て網羅した販売管理アプリを、
     ゼロから設計・実装するための機能グループ分割と進行方針をまとめたもの。
     ここで定義した機能グループが、以後の design.html（仕様書） → spec → coding_plan 作成の単位になる。
   </p>
@@ -366,7 +366,7 @@
     <h2>進行ルール</h2>
     <ol class="rules">
       <li>各機能グループについて、まず <code>docs/spec/{番号}_{slug}/design.html</code> を仕様書として作成する（例：<code>docs/spec/000_common_design_base/design.html</code>）。<strong>着手前に <code>docs/spec/handover/{番号}_{slug}/</code> を開き、先行グループからの申し送りを確認してdesign.htmlへ取り込む</strong>（フォルダが空なら申し送りなし。詳細は進行ルール9）。</li>
-      <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック）と照合し、機能の網羅確認を行う。結果は <code>docs/spec/{番号}_{slug}/coverage_check.md</code> に記録する（新規作成、または既存を更新）。</li>
+      <li>各design.html作成時は、対応する学習資料（販売管理2の該当トピック。<code>docs/learning_materials/</code>）と照合し、機能の網羅確認を行う。結果は <code>docs/spec/{番号}_{slug}/coverage_check.md</code> に記録する（新規作成、または既存を更新）。</li>
       <li>000のdesign.html作成時に、全機能グループ分のテーブルを網羅したDB設計書（<code>docs/db/index.html</code>＋<code>docs/db/{table_name}.html</code>）も合わせて作成する。</li>
       <li>design.htmlが書けたら <code>create-spec-package-55</code> に渡し、橋渡しspec（<code>changes/{NNN}_{YYYYMMDD}/</code>配下）を生成する。生成されたspecには <code>先行グループからの申し送り</code> 節が必須で含まれる。<strong>該当が無い場合も「なし」と明記されていること</strong>を確認する（空欄のままはspec未完成。進行ルール9）。</li>
       <li>順序：000 → 001 → 002 → … → 010 の依存順で、1グループずつ「design.html作成 → spec化 → coding_plan作成 → 実装完了」のサイクルを回してから次のグループへ進む。</li>

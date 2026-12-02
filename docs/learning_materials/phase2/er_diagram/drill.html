@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ER図・テーブル設計 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ ドリル</p>
+  <h1>ER図・テーブル設計<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    受注ヘッダ/明細の1対多構造、外部キー設計、正規化と非正規化、伝票間の連鎖構造について、
+    理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">ER図・テーブル設計学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: ヘッダ/明細の1対多構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🧩</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">ヘッダ／明細の1対多構造</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 受注明細テーブルの主キーとして一般的に用いられるものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 商品コードのみ</li>
+          <li><span class="choice-label">B</span> 受注番号のみ</li>
+          <li><span class="choice-label">C</span> 受注番号＋行番号の複合キー</li>
+          <li><span class="choice-label">D</span> 得意先コード＋商品コードの複合キー</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            受注番号だけでは同じ受注内の複数商品を区別できないため、「受注番号＋行番号」の
+            複合キーで明細を一意に識別する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 受注ヘッダが持つ情報として適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 受注番号・受注日・得意先コード・ステータス・合計金額</li>
+          <li><span class="choice-label">B</span> 商品コード・数量・単価</li>
+          <li><span class="choice-label">C</span> 在庫の有効在庫数</li>
+          <li><span class="choice-label">D</span> 価格マスタの適用期間</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            ヘッダには伝票全体に関わる情報（受注番号・受注日・得意先・担当者・ステータス・合計金額）が
+            保持される。商品ごとの情報は明細側が持つ。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 外部キー設計 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔑</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">外部キー設計とマスタ参照</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 受注明細から商品マスタを外部キーで参照する主な目的はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 商品名や単価の最新値を常に表示するため</li>
+          <li><span class="choice-label">B</span> どの商品に対する取引かを識別するため</li>
+          <li><span class="choice-label">C</span> 商品マスタのデータ量を減らすため</li>
+          <li><span class="choice-label">D</span> 在庫数量を自動的に更新するため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            外部キーは「どの商品の取引か」を識別するためのもので、実際の商品名・単価は
+            受注時点の値を明細側にコピーして保持する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 外部キー制約が果たす役割を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            存在しない得意先コードや商品コードを持つ受注データが作られないようにする
+            「参照整合性」を保つ役割。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 正規化と非正規化 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📐</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">正規化と非正規化</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 受注明細に商品名・単価を冗長に保持（非正規化）する理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> テーブルの容量を減らすため</li>
+          <li><span class="choice-label">B</span> 商品マスタへの参照を不要にし、検索を高速化するためだけ</li>
+          <li><span class="choice-label">C</span> 商品マスタの値が将来変更されても、過去の受注内容（発生時点の値）が変わらないようにするため</li>
+          <li><span class="choice-label">D</span> 正規化を完全に行うとデータベースが動作しないため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            マスタの値が将来変更されても過去の受注内容が変わらないように、発生時点の値を
+            明細側にコピーして保持する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          受注明細の「金額」は数量×単価の<span class="blank">①</span>結果を保持する。
+          これは、再計算による値の<span class="blank">②</span>を防ぐためであり、
+          「過去の事実を<span class="blank">③</span>てはいけない」という考え方に基づく。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 計算　② ブレ（差異）　③ 変え<br><br>
+            販売管理のように過去の事実を変えてはいけないデータには、意図的な非正規化が必要になる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 伝票間の連鎖構造 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🔗</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">伝票間の連鎖構造</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 出荷明細が「受注番号＋受注行番号」を持つ目的として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 出荷明細の主キーを得意先コードにするため</li>
+          <li><span class="choice-label">B</span> 在庫マスタの倉庫コードを参照するため</li>
+          <li><span class="choice-label">C</span> 商品マスタの標準単価を更新するため</li>
+          <li><span class="choice-label">D</span> どの受注行に対する出荷かを明確にするため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            出荷明細に受注番号＋受注行番号を持たせることで、どの受注行に対する出荷かを
+            明確に追跡できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 「受注：出荷：請求」の関係について、正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 一部出荷やまとめ請求があるため、1対多の関係を前提に設計する必要がある</li>
+          <li><span class="choice-label">B</span> 必ず1：1：1の関係になる</li>
+          <li><span class="choice-label">C</span> 出荷データは請求確定後に作成される</li>
+          <li><span class="choice-label">D</span> 請求は必ず受注ヘッダを直接参照し、出荷データは不要である</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            1受注に対する複数回出荷（一部出荷）や、複数出荷の請求一括化（まとめ請求）などがあるため、
+            1対多の関係を前提に設計する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 受注ヘッダが「元見積番号」を外部キーとして持つことで何ができるようになるか。最も適切なものを選べ。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 見積データを物理的に削除できるようになる</li>
+          <li><span class="choice-label">B</span> 商品マスタの単価が自動的に変更される</li>
+          <li><span class="choice-label">C</span> 在庫の有効在庫数が再計算される</li>
+          <li><span class="choice-label">D</span> どの見積から成約した受注かを追跡できるようになる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            受注ヘッダに「元見積番号」を持たせることで、どの見積から成約した受注かを
+            後から追跡できるようになる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 「1受注に対して複数回の出荷（一部出荷）」が発生するケースで、テーブル設計上どのような工夫が必要になるか簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            受注明細1行に対して、出荷明細が複数行紐づく1対多の関係を許容する設計にする必要がある。
+            また、受注明細側で「出荷済み数量」や「未出荷数量」を管理し、受注に対する出荷の進捗状況を
+            把握できるようにする工夫も必要となる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ ER図・テーブル設計 ドリル ／ Phase 02
+</footer>
+
+</body>
+</html>

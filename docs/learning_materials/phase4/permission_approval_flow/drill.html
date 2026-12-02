@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>権限・承認フロー ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ ドリル</p>
+  <h1>権限・承認フロー<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    ロールベースアクセス制御、承認ワークフローの基本構造、承認権限の設計、
+    操作ログ・承認履歴について、理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">権限・承認フロー学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: ロールベースアクセス制御 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">👤</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">ロールベースアクセス制御</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> ロールベースアクセス制御（RBAC）の基本構造として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> ユーザーごとに個別の権限を直接設定する</li>
+          <li><span class="choice-label">B</span> すべてのユーザーに全権限を付与する</li>
+          <li><span class="choice-label">C</span> ロールに権限を割り当て、ユーザーにロールを割り当てる</li>
+          <li><span class="choice-label">D</span> 権限の概念を持たず、画面ごとにパスワードを分ける</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            ユーザーに直接権限を割り当てると管理が破綻するため、ロールに権限を
+            まとめて割り当て、ユーザーにロールを付与する間接構造にするのが基本。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> ユーザーに直接権限を割り当てる方式の問題点を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            ユーザー数が増えるほど一人ひとりの権限設定が必要になり、人事異動や
+            組織変更のたびに個別対応が発生して管理が煩雑になり、設定漏れや
+            ミスも発生しやすくなる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 承認ワークフローの基本構造 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">✅</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">承認ワークフローの基本構造</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 「承認待ち」ステータスのデータの扱いとして適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 申請者が自由に編集できるようにする</li>
+          <li><span class="choice-label">B</span> 承認者にデータを削除させる</li>
+          <li><span class="choice-label">C</span> 承認待ちのまま自動で承認済みにする</li>
+          <li><span class="choice-label">D</span> 編集を制限し、修正が必要な場合は差し戻しを経由させる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            承認待ち中に内容が変わると承認者が確認した内容と実データがずれてしまうため、
+            編集を制限し、修正は差し戻しを経由させる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          承認ワークフローでは、申請者が申請した後に承認者が確認するまでの間、
+          データのステータスは<span class="blank">①</span>となり、承認者が
+          内容を認めない場合は<span class="blank">②</span>として申請者に
+          再修正を依頼する。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 承認待ち　② 否認・差し戻し<br><br>
+            申請後は「承認待ち」状態となり編集が制限される。承認者が内容を
+            認めない場合は「否認・差し戻し」として申請者に修正を依頼する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 承認ワークフローが「ステータス管理」の仕組みと組み合わせて実装される理由を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            承認の進行段階（作成中・承認待ち・承認済み・差し戻し）を伝票の状態として
+            管理する必要があり、状態ごとに許可される操作や画面表示を制御する
+            仕組みが必要になるため、ステータス管理の考え方がそのまま適用できる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 承認権限の設計 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">承認権限の設計（金額閾値・多段階承認）</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 承認可能な金額の上限をプログラムに直接書き込む（ハードコードする）ことの問題点はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 承認基準が変わるたびにシステム改修が必要になる</li>
+          <li><span class="choice-label">B</span> 処理速度が極端に遅くなる</li>
+          <li><span class="choice-label">C</span> データベースの容量が増える</li>
+          <li><span class="choice-label">D</span> 画面のデザインが崩れる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            承認金額の基準をハードコードすると、基準が変わるたびにシステム改修が
+            必要になる。マスタデータとして管理し、画面から変更できるようにするのが基本。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 多段階承認において記録しておく必要がある情報を一つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            承認の順序（例：課長→部長→役員）と、現在どの段階の承認待ちであるかを
+            記録する必要がある。これにより、次にどの承認者に通知すべきかを
+            システムが判断できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 代理承認の仕組みが必要になる場面として適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 承認者が出張や休暇で対応できないとき</li>
+          <li><span class="choice-label">B</span> 申請者がシステムにログインできないとき</li>
+          <li><span class="choice-label">C</span> 在庫が不足しているとき</li>
+          <li><span class="choice-label">D</span> 月次締めを実行するとき</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            承認者が出張・休暇等で対応できない場合に、代理の承認者が承認できる
+            仕組みを用意することで、業務の停滞を防ぐ。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 操作ログ・承認履歴 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📜</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">操作ログ・承認履歴</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 承認履歴を記録する際の基本的な考え方として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 最新の承認結果だけを上書きで記録する</li>
+          <li><span class="choice-label">B</span> 承認結果を追記し、後から改ざんできない形で履歴を残す</li>
+          <li><span class="choice-label">C</span> 否認された履歴は削除する</li>
+          <li><span class="choice-label">D</span> 承認履歴は記録せず、口頭で確認する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            承認は責任の所在に直結するため、承認結果は追記形式で記録し、
+            後から改ざんできないようにすることが内部統制上重要。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 承認履歴テーブルに記録すべき項目を、3つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            対象の伝票ID、承認者、承認日時、承認結果（承認/否認）、差し戻し時の
+            コメントなど。これらにより「誰が・いつ・何を・どう判断したか」を
+            後から追跡できる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 権限・承認フロー ドリル ／ Phase 04
+</footer>
+
+</body>
+</html>

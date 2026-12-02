@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>保守・改修のコツ 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ 業務要件の深堀りと応用</p>
+  <h1>保守・改修のコツ<br><span>既存ロジックの影響調査・後方互換性の保ち方</span></h1>
+  <p class="header-desc">
+    販売管理システムは長期間運用されることが多く、新規開発よりも
+    既存システムへの機能追加・修正（保守・改修）の機会が多い。
+    既存コードへの影響調査の方法、後方互換性の保ち方、データ移行や
+    リリース時の注意点を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 04 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ステータス管理・トランザクション管理</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">変更要望を受領</p>
+        <p class="cn-sub">仕様変更・不具合修正</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">影響範囲の調査</p>
+        <p class="cn-sub">関連画面・データ・連携先</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">後方互換を考慮して実装</p>
+        <p class="cn-sub">既存データ・既存処理を壊さない</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">移行・テスト・リリース</p>
+        <p class="cn-sub">データ移行と段階的な切替</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 保守・改修では「直したい部分」だけでなく、その変更が他にどう
+      影響するかを調査するプロセスが、実装そのものより重要になることが多い。
+    </p>
+  </div>
+
+  <!-- Section 1: 既存コードの影響調査 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔍</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">既存コードの影響調査</span>
+    </div>
+    <p class="section-desc">
+      改修対象のテーブル・カラム・関数が、システム内のどこで使われているかを
+      把握しないまま変更すると、想定していなかった画面やバッチが壊れることがある。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">テーブル・カラムの利用箇所調査</p>
+        <p class="card-desc">変更したいカラムを参照・更新している箇所をコード全体から検索し、画面・API・バッチ・レポートを洗い出す</p>
+      </div>
+      <div class="card">
+        <p class="card-title">データの意味・前提の確認</p>
+        <p class="card-desc">「このカラムはNULLになりうるか」「このステータス値は他にどこで使われるか」など、データの前提条件を確認する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">外部システム連携への影響</p>
+        <p class="card-desc">在庫管理・会計・ERPなど周辺システム連携（Phase 1 参照）にデータを渡している場合、フォーマット変更が連携先に影響しないか確認する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「この項目は使われていないはず」という思い込みで
+      削除・変更すると、バッチ処理や帳票出力など、画面からは見えない場所で
+      使われていて障害になることがある。検索による調査を必ず行う。
+    </div>
+  </div>
+
+  <!-- Section 2: 後方互換性の保ち方 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔗</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">後方互換性の保ち方</span>
+    </div>
+    <p class="section-desc">
+      既存の画面・バッチ・連携先が動き続けられるように、変更を加える際は
+      「壊さない」ための工夫が必要になる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">後方互換を保つための代表的な工夫</div>
+      <table>
+        <tr><th>状況</th><th>対応の考え方</th></tr>
+        <tr><td class="col-main">カラムの型・桁数を変更したい</td><td>既存データを変換可能か確認し、移行手順とセットで計画する。安易な変更は既存データの破損につながる</td></tr>
+        <tr><td class="col-main">ステータス値の意味を変えたい</td><td>既存のステータス値をそのまま使う処理が残っていないか確認し、必要なら新しい値を追加する形で対応する</td></tr>
+        <tr><td class="col-main">APIのレスポンス形式を変えたい</td><td>既存の項目は残したまま新しい項目を追加する、またはバージョンを分けて新旧両方を一定期間提供する</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「既存の値や項目を削除・変更する」のではなく、
+      「新しい値や項目を追加し、既存のものはそのまま残す」という考え方を
+      基本にすると、既存処理への影響を最小限にできる。
+    </div>
+  </div>
+
+  <!-- Section 3: データマイグレーションの注意点 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">データマイグレーションの注意点</span>
+    </div>
+    <p class="section-desc">
+      テーブル構造の変更に伴い、既存データを新しい形式に変換する
+      「データマイグレーション」は、本番データを扱うため特に慎重な対応が必要。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">事前のバックアップ</p>
+        <p class="card-desc">マイグレーション実行前に必ずバックアップを取得し、問題発生時に元のデータへ戻せるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">本番相当データでのリハーサル</p>
+        <p class="card-desc">本番データ量・パターンに近いデータで事前にマイグレーションを試し、想定外のデータ（NULLや異常値）がないか確認する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">移行中のサービス停止時間</p>
+        <p class="card-desc">大量データの変換には時間がかかることがあるため、業務影響の少ない時間帯を選び、必要なら段階的に移行する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> マイグレーションスクリプトは「一度しか実行しない」
+      前提で書くと、途中で失敗した際に再実行できず復旧が困難になる。
+      何度実行しても同じ結果になる（再実行可能な）スクリプトにしておくと安全。
+    </div>
+  </div>
+
+  <!-- Section 4: テスト・リリース時の注意点 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🚦</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">テスト・リリース時の注意点</span>
+    </div>
+    <p class="section-desc">
+      改修内容そのものが正しいだけでなく、「既存機能が壊れていないか」を
+      確認する観点（リグレッションテスト）が保守・改修では特に重要になる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">既存機能のリグレッションテスト</p>
+        <p class="card-desc">影響調査で洗い出した画面・バッチ・連携先について、改修前と同じ動作をすることを確認する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">締め後データ・確定済み伝票への配慮</p>
+        <p class="card-desc">月次締め後のデータなど、過去の確定済みデータに対して改修内容がどう影響するかを確認する（バッチ処理参照）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">リリース手順・切替方法</p>
+        <p class="card-desc">リリース時の作業手順、問題発生時に元の状態へ戻す手順（ロールバック手順）を事前に準備しておく</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 改修した機能のテストだけに集中すると、
+      関係ないと思っていた部分に影響が出ていることに気づけない。
+      影響調査で洗い出した範囲を含めたテスト計画を立てることが重要。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">変更前に影響範囲を調査する</p>
+        <p class="point-body">画面・バッチ・連携先など、見えない箇所での
+        利用も含めて検索により影響範囲を洗い出す。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">削除より追加で対応する</p>
+        <p class="point-body">既存の項目・値を削除・変更するのではなく、
+        新しい項目・値を追加する形で後方互換性を保つ。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">リグレッションテストとロールバック手順</p>
+        <p class="point-body">改修箇所だけでなく既存機能の動作確認を行い、
+        問題発生時に戻せる手順を事前に準備しておく。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 保守・改修のコツ 学習資料 ／ Phase 04
+</footer>
+
+</body>
+</html>

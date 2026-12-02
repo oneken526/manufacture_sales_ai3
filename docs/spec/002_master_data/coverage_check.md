@@ -2,9 +2,9 @@
 
 ### 参照学習資料
 
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase1\master_data\index.html` / `drill.html`
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase1\characters_and_data\index.html` / `drill.html`
-- `C:\Users\oneke\OneDrive\ドキュメント\販売管理2\phase4\multi_company_site\index.html` / `drill.html`（Pattern 01・02＝テナント分離とマスタ共有範囲を照合対象とする。Pattern 03の会社間取引本体・Pattern 04の拠点別集計は008・010の対象範囲であり002の非対象）
+- `docs/learning_materials/phase1/master_data/index.html` / `drill.html`
+- `docs/learning_materials/phase1/characters_and_data/index.html` / `drill.html`
+- `docs/learning_materials/phase4/multi_company_site/index.html` / `drill.html`（Pattern 01・02＝テナント分離とマスタ共有範囲を照合対象とする。Pattern 03の会社間取引本体・Pattern 04の拠点別集計は008・010の対象範囲であり002の非対象）
 
 ### master_data（マスタとは何か）
 

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帳票出力 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ 開発・実装の共通パターン</p>
+  <h1>帳票出力<br><span>受注確認書・納品書・請求書の生成パターン</span></h1>
+  <p class="header-desc">
+    販売管理システムでは、見積から入金までの各ステップで取引先に渡す「紙（PDF）の帳票」が
+    発生する。帳票出力の基本フローと、業務帳票ごとの構成要素、テンプレート設計の考え方を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 03 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 基本業務フロー・金額計算ロジック</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">対象データ取得</p>
+        <p class="cn-sub">受注ヘッダ＋明細</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">テンプレートに差し込み</p>
+        <p class="cn-sub">ヘッダ/明細/フッタ</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">レイアウト・改ページ計算</p>
+        <p class="cn-sub">明細行数に応じた分割</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">PDF生成</p>
+        <p class="cn-sub">プレビュー・印刷</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-1">
+        <p class="cn-title">出力履歴登録</p>
+        <p class="cn-sub">再発行のための記録</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 帳票出力は「データ取得 → レイアウト適用 → PDF化 → 履歴管理」という流れで実装する。
+    </p>
+  </div>
+
+  <!-- Section 1: 帳票出力の基本フロー -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📄</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">帳票出力の基本フロー</span>
+    </div>
+    <p class="section-desc">
+      帳票出力は「対象データを取得する」「テンプレートに値を差し込む」「PDFなどの形式に変換する」
+      という3段階で実装されることが多い。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">対象データ取得</p>
+        <p class="card-desc">受注ヘッダ・明細・得意先情報・自社情報など、帳票に表示する全データをまとめて取得する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">テンプレートエンジン</p>
+        <p class="card-desc">HTML/PDFテンプレートにデータを差し込み、帳票レイアウトを組み立てる</p>
+      </div>
+      <div class="card">
+        <p class="card-title">PDF変換・出力</p>
+        <p class="card-desc">画面でのプレビュー表示、印刷、PDFファイルとしての保存・メール添付などに対応する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 帳票で表示する金額・日付などの値は、表示時に計算するのではなく
+      受注確定時に確定した値（Phase 02「金額計算ロジック」参照）をそのまま表示する。
+      後から計算ロジックが変わっても、過去に発行した帳票の内容が変わらないようにする。
+    </div>
+  </div>
+
+  <!-- Section 2: 業務帳票の構成要素 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🧾</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">受注確認書・納品書・請求書の構成要素</span>
+    </div>
+    <p class="section-desc">
+      販売管理の主要な帳票は、業務フロー（Phase 01）の各ステップに対応している。
+      帳票ごとに表示する項目や宛先が異なるため、それぞれの目的を理解しておく。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">主要帳票と発行タイミング</div>
+      <table>
+        <tr><th>帳票名</th><th>発行タイミング</th><th>主な記載項目</th></tr>
+        <tr><td class="col-main">見積書</td><td>見積回答時</td><td>商品・数量・単価・見積金額・有効期限</td></tr>
+        <tr><td class="col-main">受注確認書</td><td>受注確定時</td><td>受注番号・商品・数量・金額・納期</td></tr>
+        <tr><td class="col-main">納品書</td><td>出荷時</td><td>出荷した商品・数量・出荷日・届け先</td></tr>
+        <tr><td class="col-main">請求書</td><td>請求確定時（月締めなど）</td><td>請求対象期間の取引明細・合計金額・支払期日</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「納品書」は出荷した内容（実際に届いた数量）を、
+      「請求書」は一定期間分の取引を集計した金額を表示する。
+      受注時の数量と出荷時の数量が異なる場合（一部出荷など）は、納品書と請求書で
+      表示される数量・金額が一致しないことがあるため、帳票ごとに参照元データを明確にする。
+    </div>
+  </div>
+
+  <!-- Section 3: テンプレート設計 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🧱</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">帳票テンプレート設計（ヘッダ/明細/フッタ・改ページ）</span>
+    </div>
+    <p class="section-desc">
+      帳票のレイアウトは「ヘッダ（固定情報）」「明細（繰り返し行）」「フッタ（合計・注記）」の
+      3領域に分けて設計するのが基本。明細行数が多い場合の改ページ処理も考慮する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ヘッダ領域</p>
+        <p class="card-desc">発行日・宛先・自社情報・伝票番号など、ページ共通で表示する情報</p>
+      </div>
+      <div class="card">
+        <p class="card-title">明細領域</p>
+        <p class="card-desc">商品・数量・単価・金額などを行ごとに繰り返し表示する領域。1ページに収まらない場合は改ページする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">フッタ領域</p>
+        <p class="card-desc">小計・消費税・合計金額、注記事項などを表示。複数ページの場合は最終ページにのみ表示することが多い</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 改ページが発生する帳票では、各ページに「ヘッダ（共通情報）」を
+      繰り返し表示し、「フッタ（合計金額）」は最終ページのみに表示するなど、
+      ページをまたいでも内容が把握できるレイアウトにする。
+    </div>
+  </div>
+
+  <!-- Section 4: 出力形式と運用 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📤</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">出力形式と運用（再発行・履行履歴）</span>
+    </div>
+    <p class="section-desc">
+      帳票は「画面プレビュー」「印刷」「PDF保存」「メール添付」など複数の出力形式に対応することが多い。
+      また、発行後に再発行が必要になるケースに備えて、出力履歴を管理する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">出力形式の対応</p>
+        <p class="card-desc">同じテンプレートから画面表示・印刷・PDFダウンロード・メール添付に対応できる設計にする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">出力履歴の管理</p>
+        <p class="card-desc">いつ・誰が・どの帳票を出力したかを記録し、再発行時に同じ内容を再現できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">再発行時の表示</p>
+        <p class="card-desc">「再発行」であることを帳票上に明示し、正式な帳票と区別できるようにする運用もある</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 請求書を再発行する際、発行後にマスタの単価や得意先情報が
+      変更されていると、初回発行時と内容が変わってしまう可能性がある。
+      帳票に表示した内容のスナップショット（出力履歴）を保持しておくと、
+      再発行時も同じ内容を再現できる。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">確定済みの値を表示する</p>
+        <p class="point-body">帳票には、受注確定時などに確定した金額・数量をそのまま表示し、
+        後から計算ロジックが変わっても過去の帳票内容が変化しないようにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">ヘッダ/明細/フッタで設計する</p>
+        <p class="point-body">繰り返し表示される明細領域と、固定情報を表示するヘッダ・フッタを
+        分けて設計し、改ページ時にも内容を把握できるレイアウトにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">出力履歴で再発行に備える</p>
+        <p class="point-body">いつ・どの内容で帳票を出力したかを記録しておくことで、
+        マスタ変更後でも再発行時に同じ内容を再現できるようにする。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 帳票出力 学習資料 ／ Phase 03
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周辺システム連携 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #0D9488;
+    --ent2: #2563EB;
+    --ent3: #7C3AED;
+    --ent4: #DB2777;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Relation diagram (system map) ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .relation-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    min-width: 640px;
+    align-items: center;
+  }
+
+  .relation-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .relation-node .rel-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .relation-node .rel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .relation-node .rel-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .relation-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .relation-center {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .relation-center .relation-node {
+    width: 220px;
+    border-top: 2px solid var(--accent);
+    padding: 16px 14px;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: repeat(2, 1fr); }
+    .relation-center .relation-node { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ 業務知識</p>
+  <h1>周辺システム連携<br><span>在庫・会計・仕入・ERPとのつながり</span></h1>
+  <p class="header-desc">
+    販売管理システムは単独で動くものではなく、在庫管理・会計（財務）・仕入・ERP（基幹システム）など
+    複数の周辺システムとデータを連携して動いている。
+    どのタイミングで、どんなデータが、どちらからどちらへ流れるのかを理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>連携先数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 01 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 基本業務フロー・登場人物とデータ</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Relation diagram -->
+  <div class="relation-diagram">
+    <div class="relation-grid">
+      <div class="relation-node ent-1">
+        <span class="rel-icon">🏬</span>
+        <p class="rel-title">在庫管理システム</p>
+        <p class="rel-sub">INVENTORY SYS</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">💰</span>
+        <p class="rel-title">会計システム</p>
+        <p class="rel-sub">ACCOUNTING SYS</p>
+      </div>
+      <div class="relation-node ent-3">
+        <span class="rel-icon">🚚</span>
+        <p class="rel-title">仕入システム</p>
+        <p class="rel-sub">PURCHASING SYS</p>
+      </div>
+      <div class="relation-node ent-4">
+        <span class="rel-icon">🏭</span>
+        <p class="rel-title">ERP（基幹システム）</p>
+        <p class="rel-sub">ERP</p>
+      </div>
+      <div class="relation-node">
+        <span class="rel-icon">🌐</span>
+        <p class="rel-title">EDI・外部連携</p>
+        <p class="rel-sub">EDI / API</p>
+      </div>
+
+      <div class="relation-center">
+        <div class="relation-node">
+          <span class="rel-icon">🧾</span>
+          <p class="rel-title">販売管理システム</p>
+          <p class="rel-sub">見積・受注・出荷・請求・入金</p>
+        </div>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 販売管理システムは、各業務イベント（受注・出荷・請求・入金）の発生時に
+      関連する周辺システムへデータを連携（または周辺システムからデータを受領）する。
+    </p>
+  </div>
+
+  <!-- Section 1: 在庫管理システム -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏬</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ System 01</span>
+      <span class="section-title">在庫管理システム</span>
+    </div>
+    <p class="section-desc">
+      商品の在庫数量を一元管理するシステム。販売管理側の受注・出荷イベントと、
+      在庫管理側の引当・出庫処理がリアルタイム、または一定間隔で同期される。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">連携データの例</div>
+      <table>
+        <tr><th>タイミング</th><th>連携方向</th><th>主なデータ</th></tr>
+        <tr><td class="col-main">受注確定時</td><td>販売管理 → 在庫管理</td><td>商品コード・倉庫コード・受注数量（在庫引当の依頼）</td></tr>
+        <tr><td class="col-main">出荷確定時</td><td>販売管理 → 在庫管理</td><td>出荷数量（実在庫・引当残数の減算依頼）</td></tr>
+        <tr><td class="col-main">入庫・棚卸時</td><td>在庫管理 → 販売管理</td><td>最新の在庫数量・有効在庫数（受注可否判定に利用）</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 販売管理システムが在庫数量を「自前で」二重管理してしまうと、
+      在庫管理システムとの不整合（売れたのに在庫が減らない等）が発生しやすい。
+      在庫数量はあくまで在庫管理システム側を正とし、販売管理は「引当・出荷イベントの通知」を行う関係が基本となる。
+    </div>
+  </div>
+
+  <!-- Section 2: 会計システム -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">💰</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ System 02</span>
+      <span class="section-title">会計システム</span>
+    </div>
+    <p class="section-desc">
+      請求・入金などお金の動きを会計帳簿（売掛金元帳・仕訳）に反映するシステム。
+      販売管理側の請求・入金イベントが、会計側の仕訳データとして連携される。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">連携データの例</div>
+      <table>
+        <tr><th>タイミング</th><th>連携方向</th><th>主なデータ</th></tr>
+        <tr><td class="col-main">請求確定時</td><td>販売管理 → 会計</td><td>売上仕訳（売掛金／売上高）・得意先別請求金額</td></tr>
+        <tr><td class="col-main">入金登録時</td><td>販売管理 → 会計</td><td>入金仕訳（現金・預金／売掛金）・消込結果</td></tr>
+        <tr><td class="col-main">月次締め後</td><td>会計 → 販売管理</td><td>確定済み売掛金残高（与信判定に利用する場合）</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 販売管理側で計算した金額（税抜・税込・消費税額など）が、
+      会計システム側の仕訳金額と1円単位で一致することが重要。
+      端数処理の方式（四捨五入・切り捨てなど）が両システムで異なると、月末の帳簿が合わなくなる。
+    </div>
+  </div>
+
+  <!-- Section 3: 仕入システム -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🚚</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ System 03</span>
+      <span class="section-title">仕入システム</span>
+    </div>
+    <p class="section-desc">
+      仕入先からの商品調達（発注・入荷・仕入請求）を管理するシステム。
+      在庫を補充する側であり、販売管理の「在庫切れ」「受注に対する発注」と密接に関わる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">連携データの例</div>
+      <table>
+        <tr><th>タイミング</th><th>連携方向</th><th>主なデータ</th></tr>
+        <tr><td class="col-main">受注時（受注発注）</td><td>販売管理 → 仕入</td><td>受注に紐づく発注依頼（商品コード・数量・希望納期）</td></tr>
+        <tr><td class="col-main">入荷時</td><td>仕入 → 販売管理／在庫管理</td><td>入荷数量・仕入単価（在庫数量・原価情報の更新）</td></tr>
+        <tr><td class="col-main">仕入請求時</td><td>仕入 → 会計</td><td>仕入仕訳（仕入高／買掛金）</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「受注を受けてから仕入先に発注する（受注発注／受注生産）」運用の場合、
+      受注データと発注データを1対1または1対多で紐付けて管理する必要があり、
+      販売管理と仕入システムの間で「どの受注のための発注か」を追跡できる設計が求められる。
+    </div>
+  </div>
+
+  <!-- Section 4: ERP（基幹システム） -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🏭</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ System 04</span>
+      <span class="section-title">ERP（基幹システム）・EDI連携</span>
+    </div>
+    <p class="section-desc">
+      会計・在庫・人事・生産など複数の業務機能を統合したERP（基幹システム）が中心に存在し、
+      販売管理がそのサブシステムとして組み込まれているケースも多い。
+      また、得意先・仕入先との間でEDI（電子データ交換）による受発注連携を行うこともある。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">マスタの一元管理</p>
+        <p class="card-desc">得意先マスタ・商品マスタ・組織マスタなどをERP側で一元管理し、販売管理はそれを参照する構成が多い</p>
+      </div>
+      <div class="card">
+        <p class="card-title">EDI受注</p>
+        <p class="card-desc">得意先システムから注文データを電子的に受信し、自動で受注データとして取り込む</p>
+      </div>
+      <div class="card">
+        <p class="card-title">API・バッチ連携</p>
+        <p class="card-desc">リアルタイム連携にはAPI、大量データの定期連携には夜間バッチによるファイル連携が使われることが多い</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 複数システムが同じマスタ（得意先・商品など）を持つ場合、
+      「どのシステムが正（マスタ管理の主管）か」を明確にしておかないと、
+      システム間でコード体系や名称が食い違う「名寄せ」問題が発生しやすい。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">販売管理は連携の「起点」になりやすい</p>
+        <p class="point-body">受注・出荷・請求・入金といった業務イベントは、在庫管理・会計・仕入の各システムにとっての
+        重要な入力データとなることが多い。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">「正のシステム」を意識する</p>
+        <p class="point-body">在庫数量は在庫管理システム、仕訳・残高は会計システムが正となるなど、
+        各データについて「どのシステムが正の値を持つか」を整理しておくと連携設計が分かりやすくなる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">連携タイミングと整合性</p>
+        <p class="point-body">リアルタイム連携かバッチ連携かによって、システム間でデータが一時的に
+        ズレる時間帯が発生する。画面表示や金額計算でどの時点のデータを使うかを意識する必要がある。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 周辺システム連携 学習資料 ／ Phase 01
+</footer>
+
+</body>
+</html>

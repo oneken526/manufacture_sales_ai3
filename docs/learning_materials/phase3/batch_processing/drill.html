@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バッチ処理 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ ドリル</p>
+  <h1>バッチ処理<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    バッチ処理の基本構造、月次締め処理、在庫引当バッチ、入金消込バッチについて、
+    理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">バッチ処理学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: バッチ処理の基本構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">⏰</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">バッチ処理の基本構造</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> バッチ処理の実行ログに記録すべき項目として適切でないものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 開始時刻・終了時刻</li>
+          <li><span class="choice-label">B</span> 処理件数・正常/異常件数</li>
+          <li><span class="choice-label">C</span> 実行したユーザーのパスワード</li>
+          <li><span class="choice-label">D</span> エラーが発生した場合のエラー内容</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            パスワードなどの機密情報をログに記録するのは情報セキュリティ上不適切。
+            開始/終了時刻、処理件数、エラー内容などを記録するのが基本。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 同じバッチが二重に起動されることを防ぐための工夫を一つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            バッチの実行中であることを示す「実行中フラグ」をテーブルやファイルに記録し、
+            既に実行中の場合は新たな起動を行わないようにする。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 月次締め処理 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📅</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">月次締め処理</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 月次締め処理の目的として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 1ヶ月分の取引を確定し、請求データ作成の基準を作ること</li>
+          <li><span class="choice-label">B</span> 在庫数量をゼロにリセットすること</li>
+          <li><span class="choice-label">C</span> すべての得意先マスタを削除すること</li>
+          <li><span class="choice-label">D</span> 検索条件を初期化すること</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            月次締めは、1ヶ月分の取引を確定して編集をロックし、請求データ作成の
+            基準とする処理。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 月次締め後に過去の受注データの誤りが見つかった場合、どう対応するのが基本か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 締め後のデータを直接書き換えて修正する</li>
+          <li><span class="choice-label">B</span> 訂正データ（マイナスの取引など）を翌月以降に追加して反映する</li>
+          <li><span class="choice-label">C</span> 修正は行わず、そのまま放置する</li>
+          <li><span class="choice-label">D</span> 締め処理自体を取り消し、最初から再実行する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            締め後のデータを直接書き換えると過去に発行した請求書と帳簿が
+            一致しなくなるため、訂正データを翌月以降に追加して対応するのが基本。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 月次締め処理後にデータを直接修正してはいけない理由を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            締め後のデータは請求書発行や帳簿の基準になっているため、直接書き換えると
+            既に発行した請求書や会計システム側のデータと不一致が生じてしまうため。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 在庫引当バッチ -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">在庫引当バッチ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 在庫が不足していて全ての受注を引当できない場合、何によって引当順序が決まることが多いか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 受注日や優先得意先など、業務上のルール</li>
+          <li><span class="choice-label">B</span> 画面の表示順</li>
+          <li><span class="choice-label">C</span> 受注番号の文字数</li>
+          <li><span class="choice-label">D</span> プログラムのファイル名</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            「受注日が早い順」「優先得意先を先に」など、業務上のルールに従って
+            引当順序を決める必要がある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          在庫引当バッチが在庫数量を確認・更新する際は、複数の受注が同じ商品を
+          同時に引当しようとする<span class="blank">①</span>を防ぐため、
+          <span class="blank">②</span>管理（前章参照）の仕組みを利用する必要がある。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 競合状態　② トランザクション<br><br>
+            複数の受注が同じ商品を同時に引当する競合状態を防ぐため、
+            トランザクション管理（ロックや確認・更新を同一トランザクションにする等）の
+            仕組みを利用する。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 入金消込バッチ -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">💰</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">入金消込バッチ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 入金消込バッチの基本的な処理として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 入金データを受け取らずに請求データのみを削除する</li>
+          <li><span class="choice-label">B</span> すべての請求を自動的に「未消込」にする</li>
+          <li><span class="choice-label">C</span> 得意先マスタを毎回新規作成する</li>
+          <li><span class="choice-label">D</span> 入金データと請求データを照合し、一致する請求を「消込済み」に更新する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            銀行からの入金データと請求データを照合し、金額などが一致する請求を
+            「消込済み」に更新するのが入金消込バッチの基本的な処理。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 入金額と請求金額が一致しない、または該当する請求が見つからない場合、バッチはどう扱うのが現実的か。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> エラーとしてバッチ全体を停止する</li>
+          <li><span class="choice-label">B</span> 適当な請求に強制的に割り当てる</li>
+          <li><span class="choice-label">C</span> 「未消込」として保留扱いにし、一覧化して担当者が確認できるようにする</li>
+          <li><span class="choice-label">D</span> 入金データそのものを削除する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            自動で照合できないケースは「未消込」として保留し、一覧化して
+            担当者が手動で確認・対応できるようにするのが現実的。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 入金消込バッチを「全件自動で完結させる」ことが難しい理由を、具体的なケースを挙げて説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            例えば、得意先が複数の請求をまとめて一括振込した場合や、
+            金額に過不足がある入金（過払い・一部払い）の場合、
+            機械的な金額一致だけでは対応する請求を特定できないため、
+            人による確認が必要になる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ バッチ処理 ドリル ／ Phase 03
+</footer>
+
+</body>
+</html>

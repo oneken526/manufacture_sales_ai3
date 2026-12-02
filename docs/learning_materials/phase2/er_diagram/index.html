@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ER図・テーブル設計 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Relation diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .relation-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    min-width: 560px;
+    align-items: center;
+  }
+
+  .relation-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .relation-node .rel-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .relation-node .rel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .relation-node .rel-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .relation-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .relation-center {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .relation-center .relation-node {
+    width: 240px;
+    border-top: 2px solid var(--accent);
+    padding: 16px 14px;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Table relation (header/detail) ── */
+  .table-rel {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .table-box {
+    flex: 1;
+    min-width: 220px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--ent-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .table-box .tb-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .table-box ul {
+    list-style: none;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.9;
+  }
+
+  .table-box ul li .pk {
+    color: var(--ent-color, var(--accent));
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 4px;
+  }
+
+  .table-rel-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    flex: 0 0 auto;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: repeat(2, 1fr); }
+    .relation-center .relation-node { width: 100%; }
+    .table-rel { flex-direction: column; }
+    .table-rel-arrow { padding: 8px 0; transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ データモデルと画面仕様</p>
+  <h1>ER図・テーブル設計<br><span>受注ヘッダ/明細と外部キー設計</span></h1>
+  <p class="header-desc">
+    販売管理システムのテーブル設計に共通する「ヘッダ／明細の1対多構造」と、
+    マスタテーブルへの外部キー参照によるデータ連携の仕組みを理解する。
+    Phase 01で学んだ業務知識が、テーブル設計にどう反映されるかを掴む。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーブル区分 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 02 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 登場人物とデータ・マスタとは何か</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Relation diagram -->
+  <div class="relation-diagram">
+    <div class="relation-grid">
+      <div class="relation-node ent-2">
+        <span class="rel-icon">🏢</span>
+        <p class="rel-title">得意先マスタ</p>
+        <p class="rel-sub">CUSTOMER</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">📦</span>
+        <p class="rel-title">商品マスタ</p>
+        <p class="rel-sub">PRODUCT</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">🧑‍💼</span>
+        <p class="rel-title">担当者マスタ</p>
+        <p class="rel-sub">STAFF</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">🏬</span>
+        <p class="rel-title">在庫マスタ</p>
+        <p class="rel-sub">INVENTORY</p>
+      </div>
+
+      <div class="relation-center">
+        <div class="relation-node ent-1">
+          <span class="rel-icon">📑</span>
+          <p class="rel-title">受注ヘッダ（ORDER_HEADER）</p>
+          <p class="rel-sub">各マスタを外部キーで参照</p>
+        </div>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 受注ヘッダは得意先・担当者などのマスタを参照し、受注明細はさらに受注ヘッダ・商品マスタを参照する。
+    </p>
+  </div>
+
+  <!-- Section 1: ヘッダ/明細の1対多構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🧩</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">受注ヘッダ／明細の1対多構造</span>
+    </div>
+    <p class="section-desc">
+      1件の受注には、伝票全体に関わる情報（ヘッダ）と、商品ごとに繰り返される行データ（明細）がある。
+      これをテーブル設計では「ヘッダテーブル」と「明細テーブル」の1対多（親子）構造で表現する。
+    </p>
+    <div class="table-rel">
+      <div class="table-box ent-1">
+        <p class="tb-title">受注ヘッダ (ORDER_HEADER)</p>
+        <ul>
+          <li><span class="pk">PK</span>受注番号</li>
+          <li>受注日</li>
+          <li>得意先コード (FK)</li>
+          <li>担当者コード (FK)</li>
+          <li>ステータス</li>
+          <li>合計金額</li>
+        </ul>
+      </div>
+      <div class="table-rel-arrow">1 ── n</div>
+      <div class="table-box ent-3">
+        <p class="tb-title">受注明細 (ORDER_DETAIL)</p>
+        <ul>
+          <li><span class="pk">PK</span>受注番号 (FK) + 行番号</li>
+          <li>商品コード (FK)</li>
+          <li>数量</li>
+          <li>単価</li>
+          <li>金額</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 受注明細の主キーは「受注番号＋行番号」のような複合キーになることが多い。
+      受注番号だけでは、同じ受注内の複数商品を区別できないため。
+    </div>
+  </div>
+
+  <!-- Section 2: 外部キー設計 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔑</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">外部キー設計とマスタ参照</span>
+    </div>
+    <p class="section-desc">
+      受注ヘッダ・明細は、得意先マスタ・商品マスタ・担当者マスタなどのコードを外部キーとして持ち、
+      関連するマスタデータを参照する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">受注ヘッダの外部キー</p>
+        <p class="card-desc">得意先コード（得意先マスタ）・担当者コード（担当者マスタ）など、ヘッダ全体に関わる参照</p>
+      </div>
+      <div class="card">
+        <p class="card-title">受注明細の外部キー</p>
+        <p class="card-desc">受注番号（受注ヘッダ・親テーブル）・商品コード（商品マスタ）など、行データに関わる参照</p>
+      </div>
+      <div class="card">
+        <p class="card-title">参照整合性</p>
+        <p class="card-desc">外部キー制約により、存在しない得意先コード・商品コードを持つ受注データが作られないようにする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 受注明細から商品マスタを参照するのは「商品名や単価の最新値を取得するため」ではなく、
+      「どの商品の取引かを識別するため」。実際の金額計算に使う単価・商品名は、受注時点の値を明細側にコピーして保持する。
+    </div>
+  </div>
+
+  <!-- Section 3: 正規化と非正規化 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📐</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">正規化と非正規化（金額の冗長保持）</span>
+    </div>
+    <p class="section-desc">
+      正規化の原則では「商品名・単価」は商品マスタから取得すべきだが、伝票データでは
+      意図的に非正規化（冗長保持）し、明細側に発生時点の値をコピーして持たせる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">受注明細に冗長保持する項目の例</div>
+      <table>
+        <tr><th>項目</th><th>マスタ側</th><th>冗長保持する理由</th></tr>
+        <tr><td class="col-main">商品名</td><td>商品マスタ.商品名</td><td>商品名変更後も、過去の受注内容を当時の名称で表示するため</td></tr>
+        <tr><td class="col-main">単価</td><td>商品マスタ.標準単価 / 価格マスタ</td><td>マスタの単価変更が過去の受注金額に影響しないようにするため</td></tr>
+        <tr><td class="col-main">金額</td><td>（計算値）</td><td>数量×単価の計算結果を保持し、再計算による値のブレを防ぐため</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「正規化すればテーブルは綺麗になるが、業務データとしては破綻する」ケースがある。
+      販売管理のように「過去の事実を変えてはいけない」データには、意図的な非正規化が必要になる。
+    </div>
+  </div>
+
+  <!-- Section 4: 伝票間の連鎖構造 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🔗</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">伝票間の連鎖構造（見積→受注→出荷→請求）</span>
+    </div>
+    <p class="section-desc">
+      見積・受注・出荷・請求は、それぞれ独立したヘッダ/明細テーブルを持ちながら、
+      「元伝票番号」を外部キーとして持つことで一連の流れを表現する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">受注ヘッダ → 見積ヘッダ</p>
+        <p class="card-desc">受注ヘッダに「元見積番号」を持たせ、どの見積から成約したかを追跡できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">出荷明細 → 受注明細</p>
+        <p class="card-desc">出荷明細に「受注番号＋受注行番号」を持たせ、どの受注行に対する出荷かを明確にする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">請求ヘッダ → 出荷ヘッダ（複数）</p>
+        <p class="card-desc">1回の請求が複数の出荷をまとめる場合、請求明細側で複数の出荷データを参照する1対多の関係になる</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「受注：出荷：請求」は必ずしも1：1：1ではない。
+      1受注に対する複数回出荷（一部出荷）や、複数出荷の請求一括化（まとめ請求）など、
+      実際のテーブル設計では1対多の関係を前提に考える必要がある。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">ヘッダ／明細は基本パターン</p>
+        <p class="point-body">見積・受注・出荷・請求のすべてが「ヘッダテーブル＋明細テーブル」の1対多構造で
+        表現される。まずこの型を覚えると、各テーブルの役割が理解しやすくなる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">マスタ参照と値のコピーを区別する</p>
+        <p class="point-body">外部キーで「どのマスタか」を識別する一方、商品名・単価などの値は
+        発生時点のものを明細側にコピーして保持するという2つの役割を区別する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">伝票間は1対多を前提に設計する</p>
+        <p class="point-body">受注→出荷→請求の関係は、一部出荷・まとめ請求などにより1対1にならない
+        ケースが多く、テーブル設計では1対多の関係を前提に考える。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ ER図・テーブル設計 学習資料 ／ Phase 02
+</footer>
+
+</body>
+</html>

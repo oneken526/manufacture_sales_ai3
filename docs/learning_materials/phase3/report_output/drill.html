@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帳票出力 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ ドリル</p>
+  <h1>帳票出力<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    帳票出力の基本フロー、業務帳票の構成要素、テンプレート設計、出力形式と運用について、
+    理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">帳票出力学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 帳票出力の基本フロー -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📄</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">帳票出力の基本フロー</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 帳票出力の基本的な3段階のフローとして正しい順序はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> PDF変換 → データ取得 → テンプレート差し込み</li>
+          <li><span class="choice-label">B</span> データ取得 → テンプレートへの差し込み → PDFなどへの変換</li>
+          <li><span class="choice-label">C</span> テンプレート差し込み → 出力履歴登録 → データ取得</li>
+          <li><span class="choice-label">D</span> 出力履歴登録 → PDF変換 → データ取得</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            「対象データの取得 → テンプレートへの差し込み → PDFなど形式への変換」の
+            3段階で実装するのが基本的なフロー。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 帳票に表示する金額・数量は、表示時に再計算するべきか、確定時の値を保持するべきか。理由とともに説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            確定時（受注確定時など）に確定した値を保持し、帳票にはその値を表示するべき。
+            計算ロジックが後から変更された場合でも、過去に発行した帳票の内容が
+            変わらないようにするため。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 業務帳票の構成要素 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🧾</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">業務帳票の構成要素</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 「出荷時」に発行される帳票はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 見積書</li>
+          <li><span class="choice-label">B</span> 受注確認書</li>
+          <li><span class="choice-label">C</span> 納品書</li>
+          <li><span class="choice-label">D</span> 請求書</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            納品書は出荷時に、実際に出荷した商品・数量・出荷日・届け先を記載して発行する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 受注時の数量と出荷時の数量が異なる場合（一部出荷など）に起こりうることとして正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 納品書と請求書の数量・金額は常に一致する</li>
+          <li><span class="choice-label">B</span> 受注確認書は発行できなくなる</li>
+          <li><span class="choice-label">C</span> 納品書（出荷数量）と請求書（取引集計）の表示内容が一致しないことがある</li>
+          <li><span class="choice-label">D</span> 見積書の内容が自動的に変更される</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            納品書は出荷した内容、請求書は一定期間の取引を集計した内容を表示するため、
+            一部出荷などの場合は両者の数量・金額が一致しないことがある。
+            帳票ごとに参照元データを明確にしておく必要がある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          見積書は<span class="blank">①</span>回答時に発行され、見積金額や
+          <span class="blank">②</span>などが記載される。一方、請求書は
+          請求対象期間の取引明細を集計し、<span class="blank">③</span>を記載して発行される。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 見積　② 有効期限　③ 合計金額・支払期日<br><br>
+            見積書は見積回答時に発行され、商品・数量・単価・見積金額・有効期限などを記載する。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: テンプレート設計 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🧱</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">帳票テンプレート設計</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 帳票レイアウトを構成する3つの領域として正しい組み合わせはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> ヘッダ・明細・フッタ</li>
+          <li><span class="choice-label">B</span> ログイン・メニュー・検索</li>
+          <li><span class="choice-label">C</span> マスタ・トランザクション・ログ</li>
+          <li><span class="choice-label">D</span> 見積・受注・請求</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            帳票レイアウトは「ヘッダ（固定情報）」「明細（繰り返し行）」「フッタ（合計・注記）」の
+            3領域で設計するのが基本。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 明細行数が多く複数ページにわたる帳票で、各ページに繰り返し表示するべき領域と、最終ページのみに表示することが多い領域はそれぞれどれか説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            各ページに繰り返し表示するのは「ヘッダ」（発行日・宛先・伝票番号など共通情報）。
+            「フッタ」（小計・消費税・合計金額などの集計情報）は最終ページのみに表示することが多い。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 出力形式と運用 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📤</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">出力形式と運用</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 帳票の出力履歴を管理する主な目的として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> マスタの単価変更後でも、再発行時に発行当時と同じ内容を再現できるようにするため</li>
+          <li><span class="choice-label">B</span> データベースの容量を増やすため</li>
+          <li><span class="choice-label">C</span> 帳票のデザインを毎回変更するため</li>
+          <li><span class="choice-label">D</span> 検索条件を保存するため</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            出力履歴（スナップショット）を保持することで、発行後にマスタの単価や
+            得意先情報が変更されても、再発行時に発行当時と同じ内容を再現できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 同じ受注データから「画面プレビュー」「印刷」「PDFダウンロード」「メール添付」に対応する場合、設計上望ましいアプローチはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 出力形式ごとにまったく別のテンプレート・ロジックを個別に作成する</li>
+          <li><span class="choice-label">B</span> 印刷機能のみ実装し、他の形式は対応しない</li>
+          <li><span class="choice-label">C</span> 出力形式ごとにデータベースを分ける</li>
+          <li><span class="choice-label">D</span> 同じテンプレート・データ取得処理を共通化し、出力形式の変換部分だけを切り替える</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            データ取得・テンプレートの部分を共通化し、最終的な出力形式（画面表示・印刷・PDF・
+            メール添付）への変換部分だけを切り替える設計にすることで、保守性が高まる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 再発行された帳票であることを示す工夫の例を一つ挙げ、その必要性を簡潔に説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            帳票上に「再発行」の文字や発行履歴番号を表示する。
+            正式に最初に発行された帳票と区別できるようにすることで、
+            取引先や社内での誤解（二重請求の疑い等）を防ぐことができる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 帳票出力 ドリル ／ Phase 03
+</footer>
+
+</body>
+</html>

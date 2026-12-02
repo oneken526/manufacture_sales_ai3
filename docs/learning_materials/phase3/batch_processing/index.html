@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バッチ処理 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ 開発・実装の共通パターン</p>
+  <h1>バッチ処理<br><span>月次締め・在庫引当・入金消込の設計パターン</span></h1>
+  <p class="header-desc">
+    販売管理システムには、日々の操作とは別に「定期的に・大量データを一括処理する」
+    バッチ処理が存在する。バッチ処理の基本構造と、代表的な3つのバッチ
+    （月次締め・在庫引当・入金消込）の考え方を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 03 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> トランザクション管理・基本業務フロー</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">起動</p>
+        <p class="cn-sub">スケジューラ／手動実行</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">対象データ抽出</p>
+        <p class="cn-sub">条件に合う伝票・在庫</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">一件ずつ処理</p>
+        <p class="cn-sub">エラー時はログに記録</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">実行結果・ログ出力</p>
+        <p class="cn-sub">正常/異常件数の集計</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ バッチ処理は「対象抽出 → 1件ずつ処理 → 結果ログ」という流れで、
+      途中で異常が起きても全体が止まらない設計にすることが多い。
+    </p>
+  </div>
+
+  <!-- Section 1: バッチ処理の基本構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">⏰</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">バッチ処理の基本構造（起動方式・実行ログ）</span>
+    </div>
+    <p class="section-desc">
+      バッチ処理は、深夜などにスケジューラから自動起動されることが多いが、
+      運用担当者が手動で再実行できる仕組みも必要。実行結果はログとして必ず記録する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">起動方式</p>
+        <p class="card-desc">OSのスケジューラやジョブ管理ツールから定時起動するほか、管理画面から手動実行できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">実行ログ</p>
+        <p class="card-desc">開始・終了時刻、処理件数、正常/異常件数をログテーブルやファイルに記録する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">多重起動の防止</p>
+        <p class="card-desc">同じバッチが二重に起動されないよう、実行中フラグなどでロックする</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> バッチが「いつ・何件処理し・何件失敗したか」を後から
+      確認できないと、異常があってもユーザーが気づくまで放置されてしまう。
+      実行ログとエラー通知の仕組みは必須。
+    </div>
+  </div>
+
+  <!-- Section 2: 月次締め処理 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📅</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">月次締め処理</span>
+    </div>
+    <p class="section-desc">
+      月次締めは「1ヶ月分の取引を確定し、以降は原則修正不可とする」処理。
+      請求書発行や売上集計の基準になるため、締め後のデータ変更には特別な扱いが必要になる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">月次締め処理の主な内容</div>
+      <table>
+        <tr><th>処理内容</th><th>目的</th></tr>
+        <tr><td class="col-main">対象期間の取引を確定</td><td>締め日までの受注・出荷データを「確定」ステータスに変更し、編集をロックする</td></tr>
+        <tr><td class="col-main">請求データの作成</td><td>確定した取引を得意先ごとに集計し、請求書発行の元データを作成する</td></tr>
+        <tr><td class="col-main">締め後の修正対応</td><td>締め後に誤りが見つかった場合は、過去データを直接修正せず、翌月以降に訂正を反映する</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 締め後のデータを直接書き換えると、過去に発行した請求書の
+      金額と帳簿が一致しなくなる。修正は「訂正データ（マイナスの取引など）を翌月以降に追加する」
+      形で対応するのが基本。
+    </div>
+  </div>
+
+  <!-- Section 3: 在庫引当バッチ -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">在庫引当バッチ</span>
+    </div>
+    <p class="section-desc">
+      受注時に即座に在庫を引当できない運用（入荷待ちなど）では、未引当の受注を対象に
+      バッチで在庫引当を試みる処理が必要になる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">対象の抽出</p>
+        <p class="card-desc">未引当または一部引当の受注明細を抽出し、受注日や優先度の順に処理する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">在庫の引当判定</p>
+        <p class="card-desc">商品ごとの在庫数量と必要数量を比較し、引当可能であれば在庫を確保（トランザクション管理参照）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">引当順序のルール</p>
+        <p class="card-desc">「受注日が早い順」「優先得意先を先に」など、業務上のルールに従って引当順序を決める</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 在庫が不足している場合、どの受注を優先して引当するかは
+      業務上のルール（先入れ先出し、優先得意先など）に依存する。バッチの処理順序が
+      そのまま「誰の注文が優先されるか」に直結するため、業務側と仕様を確認する必要がある。
+    </div>
+  </div>
+
+  <!-- Section 4: 入金消込バッチ -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">💰</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">入金消込バッチ</span>
+    </div>
+    <p class="section-desc">
+      銀行の入金データと、得意先ごとの請求データを照合し、入金済みの請求を「消込済み」にする処理。
+      金額や名義の不一致など、自動で照合できないケースの扱いも考慮する。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">入金データの取り込み</p>
+        <p class="card-desc">銀行から受け取ったCSV等の入金データを取り込み、得意先・金額・入金日を読み取る</p>
+      </div>
+      <div class="card">
+        <p class="card-title">請求データとの照合</p>
+        <p class="card-desc">入金額と請求金額が一致する請求データを検索し、一致すれば「消込済み」に更新する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">不一致時の保留</p>
+        <p class="card-desc">金額が一致しない・該当する請求が見つからない場合は「未消込」として保留し、担当者が手動で確認する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 入金消込は全件を自動で完結させるのが理想だが、
+      過不足払いや複数請求の一括振込など、自動照合できないケースは必ず発生する。
+      バッチは「自動で照合できるものを処理し、できないものは一覧化して人が確認する」
+      設計にするのが現実的。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">実行ログを必ず残す</p>
+        <p class="point-body">バッチの開始・終了・処理件数・エラー件数を記録し、
+        異常があれば運用担当者が早期に気づける仕組みにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">締め後のデータは直接修正しない</p>
+        <p class="point-body">月次締め後のデータ修正は、過去データの書き換えではなく
+        訂正データの追加で対応し、帳簿との整合性を保つ。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">自動化できない例外は人手に渡す</p>
+        <p class="point-body">在庫引当の優先順位や入金消込の不一致など、業務判断が
+        必要なケースは、バッチで無理に処理せず一覧化して担当者に委ねる。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ バッチ処理 学習資料 ／ Phase 03
+</footer>
+
+</body>
+</html>

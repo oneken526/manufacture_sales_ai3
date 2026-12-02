@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金額計算ロジック 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Calculation flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 02 ／ データモデルと画面仕様</p>
+  <h1>金額計算ロジック<br><span>消費税・値引き・端数処理の注意点</span></h1>
+  <p class="header-desc">
+    受注・請求の金額計算は、数量×単価という単純な式の積み重ねに見えるが、
+    消費税・値引き・端数処理の組み合わせ次第で結果が変わる。
+    実装時に「どの順番で・どの単位で」計算するかを明確にしておく必要がある。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 02 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ER図・テーブル設計・周辺システム連携</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Calculation flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">数量 × 単価</p>
+        <p class="cn-sub">行金額（税抜）</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">値引き適用</p>
+        <p class="cn-sub">行値引き・合計値引き</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">消費税計算</p>
+        <p class="cn-sub">税率ごとに集計</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">端数処理</p>
+        <p class="cn-sub">四捨五入／切り捨て</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-1">
+        <p class="cn-title">合計金額（税込）</p>
+        <p class="cn-sub">請求金額</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ 各ステップの「計算順序」と「丸めのタイミング」が、最終的な合計金額に影響する。
+    </p>
+  </div>
+
+  <!-- Section 1: 金額計算の基本構造 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🧮</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">金額計算の基本構造</span>
+    </div>
+    <p class="section-desc">
+      受注明細の各行は「数量 × 単価 ＝ 行金額」で計算され、ヘッダの合計金額は
+      全行の行金額を合算したものになる。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">受注明細の計算例</div>
+      <table>
+        <tr><th>商品</th><th>数量</th><th>単価（税抜）</th><th>行金額（税抜）</th></tr>
+        <tr><td class="col-main">商品A</td><td>3</td><td>1,000円</td><td>3,000円</td></tr>
+        <tr><td class="col-main">商品B</td><td>2</td><td>1,500円</td><td>3,000円</td></tr>
+        <tr><td class="col-main">合計（税抜）</td><td colspan="2"></td><td>6,000円</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「行金額」は数量×単価の計算結果を保持する（テーブル設計の非正規化）。
+      合計金額は行金額の合計として保持し、表示のたびに再計算しない設計が一般的。
+    </div>
+  </div>
+
+  <!-- Section 2: 消費税計算 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">消費税計算（内税・外税・税率混在）</span>
+    </div>
+    <p class="section-desc">
+      消費税には「外税（税抜価格＋税額を別に表示）」と「内税（税込価格に税額が含まれる）」がある。
+      また、商品ごとに標準税率・軽減税率が混在するケースもある。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">外税方式</p>
+        <p class="card-desc">税抜の行金額を合計し、税率ごとにグルーピングしてから消費税額を計算する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">内税方式</p>
+        <p class="card-desc">単価に消費税が含まれており、税抜金額は「税込金額 ÷ (1＋税率)」で逆算する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">税率混在</p>
+        <p class="card-desc">標準税率（10%）と軽減税率（8%）の商品が同じ伝票に混在する場合、税率ごとに行を分けて税額を計算する</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 消費税額は「明細行ごとに計算して合算」ではなく、
+      「税率ごとに行金額を合計してから、その合計に対して税額を計算する」のが
+      インボイス制度に対応した一般的な方式（税率ごとの一括計算）。
+    </div>
+  </div>
+
+  <!-- Section 3: 値引き -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🏷️</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">値引きと計算順序</span>
+    </div>
+    <p class="section-desc">
+      値引きには「明細行ごとの値引き」と「合計に対する値引き」があり、
+      値引きを適用するタイミングによって消費税額が変わる場合がある。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">値引き適用順序の例</div>
+      <table>
+        <tr><th>パターン</th><th>計算順序</th><th>注意点</th></tr>
+        <tr><td class="col-main">行値引き</td><td>数量×単価 → 値引き適用 → 行金額確定</td><td>行ごとに値引額・値引率を保持する</td></tr>
+        <tr><td class="col-main">合計値引き</td><td>行金額合計 → 合計値引き適用 → 税計算</td><td>値引き後の金額に対して消費税を計算する</td></tr>
+        <tr><td class="col-main">税込/税抜の影響</td><td>値引き対象が税込か税抜かで税額が変わる</td><td>得意先との取引条件でどちらを基準にするか確認する</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「値引き → 税計算」の順序を逆にする（税計算後に値引き）と、
+      税額の計算結果が変わってしまう。値引きは税計算より前に適用するのが基本。
+    </div>
+  </div>
+
+  <!-- Section 4: 端数処理 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🔢</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">端数処理（四捨五入・切り捨て・切り上げ）</span>
+    </div>
+    <p class="section-desc">
+      消費税額や値引き計算で生じる小数部分（円未満）をどう処理するかは、
+      得意先ごと・税率ごとに異なるルールが定められていることがある。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">代表的な端数処理方式</p>
+        <p class="card-desc">四捨五入・切り捨て・切り上げの3方式があり、消費税法上は事業者が選択できる（インボイスでは税率ごとに1回の丸めが原則）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">丸めのタイミング</p>
+        <p class="card-desc">明細行ごとに丸める方式と、税率ごとの合計に対して1回だけ丸める方式があり、結果が異なる場合がある</p>
+      </div>
+      <div class="card">
+        <p class="card-title">得意先別の設定</p>
+        <p class="card-desc">得意先マスタに端数処理方式を保持し、得意先ごとに異なるルールを適用できるようにすることもある</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「明細行ごとに税額を丸めて合計」と「税率ごとの合計に税額をかけて1回丸める」では、
+      1円単位で結果が異なることがある。会計システムとの連携（Phase 01「周辺システム連携」）でも
+      この方式を統一しておく必要がある。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">計算順序を固定する</p>
+        <p class="point-body">「数量×単価 → 値引き → 税率ごとの集計 → 消費税計算 → 端数処理」という順序を
+        システム全体で統一し、画面・バッチ・他システム連携のすべてで同じ結果になるようにする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">税額は税率ごとに1回計算</p>
+        <p class="point-body">明細行ごとに税額を計算するのではなく、税率ごとに行金額を合計してから
+        消費税額を計算する方式が、インボイス制度にも対応した一般的な方式。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">端数処理ルールは連携先と統一する</p>
+        <p class="point-body">四捨五入・切り捨て・切り上げのどれを採用するかは、会計システムなど
+        周辺システムと統一しておかないと、月末の帳簿が1円単位で合わなくなる。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 金額計算ロジック 学習資料 ／ Phase 02
+</footer>
+
+</body>
+</html>

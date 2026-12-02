@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マルチ会社・拠点対応 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Flow diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .calc-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+    flex-wrap: nowrap;
+  }
+
+  .calc-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .calc-node .cn-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .calc-node .cn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .calc-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    flex: 0 0 auto;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ 業務要件の深堀りと応用</p>
+  <h1>マルチ会社・拠点対応<br><span>テナント分離・会社間取引・集計設計の注意点</span></h1>
+  <p class="header-desc">
+    複数の会社や拠点（事業所・店舗など）でシステムを共同利用する場合、
+    「どの会社のデータか」を常に意識した設計が必要になる。
+    データ分離の方法、マスタの共有範囲、会社間取引、拠点別集計の
+    考え方を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>テーマ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 04 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> ER図・テーブル設計・マスタとは何か</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="relation-diagram">
+    <div class="calc-flow">
+      <div class="calc-node ent-1">
+        <p class="cn-title">ログイン</p>
+        <p class="cn-sub">ユーザーに所属会社を紐付け</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-2">
+        <p class="cn-title">会社IDで絞り込み</p>
+        <p class="cn-sub">全テーブルに会社ID列</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-3">
+        <p class="cn-title">業務処理</p>
+        <p class="cn-sub">自社データのみ操作可能</p>
+      </div>
+      <div class="calc-arrow">──▶</div>
+      <div class="calc-node ent-4">
+        <p class="cn-title">拠点別/全社集計</p>
+        <p class="cn-sub">会社IDで集計範囲を切替</p>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ マルチ会社対応の基本は「すべてのデータに会社ID（拠点ID）を持たせ、
+      参照・更新時に必ず自社のデータだけに絞り込む」こと。
+    </p>
+  </div>
+
+  <!-- Section 1: テナント分離（マルチテナント設計） -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏢</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 01</span>
+      <span class="section-title">テナント分離（マルチテナント設計）</span>
+    </div>
+    <p class="section-desc">
+      複数の会社・拠点が同じシステムを利用する際、他社・他拠点のデータが
+      見えたり操作できたりしないように分離する仕組みを「テナント分離」と呼ぶ。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">会社ID列の付与</p>
+        <p class="card-desc">受注・得意先・商品など主要テーブルに「会社ID」列を持たせ、どの会社のデータかを常に識別できるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">検索・更新時の絞り込み</p>
+        <p class="card-desc">SQLの条件に必ず会社IDを含め、ログインユーザーの所属会社以外のデータにアクセスできないようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">DB分離との比較</p>
+        <p class="card-desc">会社ごとにデータベース自体を分ける方式もあるが、運用・保守コストが増えるため、中小規模では会社ID列による論理分離が一般的</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 会社IDによる絞り込みを一箇所でも漏らすと、
+      他社のデータが見えてしまう重大な不具合になる。共通の検索条件として
+      会社IDを必ず含める仕組み（共通処理化）を徹底することが重要。
+    </div>
+  </div>
+
+  <!-- Section 2: マスタの共有範囲 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🗂️</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 02</span>
+      <span class="section-title">マスタの共有範囲（全社共有 / 拠点別）</span>
+    </div>
+    <p class="section-desc">
+      マスタデータには「全社で共通のもの」と「拠点ごとに個別管理するもの」が
+      混在する。どのマスタをどの単位で管理するかを最初に整理する必要がある。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">マスタの共有範囲の例</div>
+      <table>
+        <tr><th>マスタ</th><th>管理単位の例</th></tr>
+        <tr><td class="col-main">商品マスタ</td><td>グループ全体で共通の商品を扱う場合は全社共有、拠点ごとに取扱商品が異なる場合は拠点別に管理</td></tr>
+        <tr><td class="col-main">得意先マスタ</td><td>拠点ごとに取引先が異なることが多いため拠点別管理が基本だが、グループ共通の大口顧客は全社共有とすることもある</td></tr>
+        <tr><td class="col-main">価格マスタ</td><td>同じ商品でも拠点や会社によって販売価格が異なる場合があるため、会社ID単位で価格を持てる構造にする</td></tr>
+        <tr><td class="col-main">担当者・組織マスタ</td><td>会社・拠点単位で組織構造が異なるため、会社IDに紐づけて管理する</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「全社共有か拠点別か」をテーブル設計の後から変更するのは
+      大規模な改修になる。要件定義の段階で、各マスタが「会社をまたいで
+      共通か」「会社ごとに異なるか」を業務側と確認しておく必要がある。
+    </div>
+  </div>
+
+  <!-- Section 3: 会社間取引（内部取引） -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🔄</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 03</span>
+      <span class="section-title">会社間取引（内部取引）</span>
+    </div>
+    <p class="section-desc">
+      グループ会社間で商品をやり取りする「内部取引」は、通常の得意先との
+      取引とは異なる扱いが必要になる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">内部取引の識別</p>
+        <p class="card-desc">取引先が「グループ会社」であることを得意先マスタ等で識別できるようにし、内部取引かどうかをフラグで管理する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">2つの伝票が連動して発生</p>
+        <p class="card-desc">A社の出荷（売上）とB社の受入（仕入）のように、一つの取引が両社それぞれの伝票として記録される</p>
+      </div>
+      <div class="card">
+        <p class="card-title">グループ全体集計時の連結消去</p>
+        <p class="card-desc">グループ全体の売上を集計する際は、内部取引による売上・仕入を相殺（連結消去）しないと売上が二重に計上されてしまう</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 内部取引を通常の取引と同じ扱いで集計すると、
+      グループ全体の売上が実態より大きく見えてしまう。会計の「連結消去」の
+      考え方を理解し、内部取引を識別できる設計にしておくことが重要。
+    </div>
+  </div>
+
+  <!-- Section 4: 拠点別集計・全社集計 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📊</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Pattern 04</span>
+      <span class="section-title">拠点別集計・全社集計</span>
+    </div>
+    <p class="section-desc">
+      経営層は「拠点ごとの実績」と「全社合計の実績」の両方を確認したい
+      ことが多く、集計設計では両方の視点に対応できる構造が求められる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">会社ID・拠点IDによる集計軸</p>
+        <p class="card-desc">売上データに会社ID・拠点IDを持たせておき、GROUP BYの軸を切り替えるだけで拠点別/全社の集計を切り替えられるようにする</p>
+      </div>
+      <div class="card">
+        <p class="card-title">権限による集計範囲の制御</p>
+        <p class="card-desc">一般ユーザーは自拠点のみ、本社の経営層は全拠点の集計を見られるよう、権限（権限・承認フロー参照）と組み合わせて制御する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">集計時の内部取引除外</p>
+        <p class="card-desc">全社集計を行う際は、前項の内部取引を除外（または相殺）したうえで集計するロジックを組み込む</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 拠点別集計と全社集計を別々のテーブル・別々のロジックで
+      作ると、データの整合性が崩れやすい。同じ売上データに対して
+      「会社ID・拠点IDでの絞り込み有無」を切り替えるだけで両方の集計を
+      出せる構造にするのが理想。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">全テーブルに会社IDを持たせる</p>
+        <p class="point-body">テナント分離は会社ID列による絞り込みが基本。
+        絞り込み漏れは他社データの漏洩に直結するため共通処理で徹底する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">マスタの共有範囲は要件定義で確定</p>
+        <p class="point-body">商品・得意先・価格などのマスタが全社共有か拠点別かは
+        後から変更しづらいため、初期段階で業務側と確認する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">内部取引は識別して連結消去</p>
+        <p class="point-body">グループ会社間の取引は通常取引と区別して識別し、
+        全社集計時には連結消去して売上の二重計上を防ぐ。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ マルチ会社・拠点対応 学習資料 ／ Phase 04
+</footer>
+
+</body>
+</html>

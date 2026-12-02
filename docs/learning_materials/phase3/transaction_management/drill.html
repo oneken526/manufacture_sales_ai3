@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トランザクション管理 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 03 ／ ドリル</p>
+  <h1>トランザクション管理<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    トランザクションの基本、排他制御、整合性保持パターン、異常時のリカバリについて、
+    理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">トランザクション管理学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: トランザクションの基本 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🔒</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">トランザクションの基本</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> トランザクションの目的として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> SQLの実行速度を向上させること</li>
+          <li><span class="choice-label">B</span> 検索結果の件数を制限すること</li>
+          <li><span class="choice-label">C</span> 画面のレイアウトを統一すること</li>
+          <li><span class="choice-label">D</span> 複数の更新処理を「すべて成功」または「すべて失敗（元に戻す）」のいずれかにまとめること</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            トランザクションは、複数の更新処理をひとまとまりとして扱い、
+            「すべて成功」または「すべて失敗して元に戻す」のいずれかにする仕組み。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 受注確定処理で「受注ヘッダの更新は成功したが在庫の更新は失敗した」という状態が望ましくない理由を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            受注は確定済みなのに在庫が引当されていない、というデータ間の不整合が生じてしまい、
+            在庫の過剰販売や帳簿の不一致につながるため。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 排他制御 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">🔐</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">排他制御</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 楽観ロックの仕組みとして正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> データ取得時に行ロックをかけ、他の更新を待たせる</li>
+          <li><span class="choice-label">B</span> トランザクションを使用せずに更新する</li>
+          <li><span class="choice-label">C</span> 更新時に更新日時やバージョン番号が一致するかを確認し、不一致ならエラーにする</li>
+          <li><span class="choice-label">D</span> 常に最後に保存した内容で上書きする</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            楽観ロックは、更新時に更新日時やバージョン番号などを確認し、
+            取得時と異なっていれば「他の人が先に更新した」としてエラーにする方式。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 悲観ロック（SELECT ... FOR UPDATE）の特徴として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> ロックを取得しないため、性能面で常に最も有利</li>
+          <li><span class="choice-label">B</span> データ取得時に行ロックをかけ、他のユーザーの更新を待たせる</li>
+          <li><span class="choice-label">C</span> バージョン番号を比較してエラーを検出する</li>
+          <li><span class="choice-label">D</span> 画面の表示速度のみに影響する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            悲観ロックは、データ取得時に行ロックをかけ、ロックが解放されるまで
+            他のユーザーの更新処理を待たせる方式。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 画面入力中の編集競合（Aさんが編集中にBさんが上書き保存する）対策として一般的に使われるのは、楽観ロック・悲観ロックのどちらか、理由とともに述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            楽観ロック。画面編集中はロックを保持し続けると他のユーザーが長時間待たされるため、
+            保存時にバージョン番号や更新日時を確認する楽観ロックが一般的に使われる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 整合性保持パターン -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🧷</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">整合性保持パターン</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 在庫引当処理において、「在庫数量の確認」と「在庫数量の更新」を別々のトランザクションで行うとどのような問題が起こりうるか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 確認と更新の間に別の注文が在庫を使ってしまい、結果的に在庫が不足する可能性がある</li>
+          <li><span class="choice-label">B</span> SQLの実行速度が向上する</li>
+          <li><span class="choice-label">C</span> 受注確認書が自動的に再発行される</li>
+          <li><span class="choice-label">D</span> 特に問題は起こらない</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            確認と更新の間に時間差があると、その間に別の処理が在庫を使ってしまう
+            「競合状態」が発生し、在庫が不足する可能性がある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          受注明細の一部だけが確定し、残りが失敗するという状態を避けるため、
+          全明細の更新を<span class="blank">①</span>の<span class="blank">②</span>に
+          まとめて実行する。これにより、処理が中断しても全体が
+          <span class="blank">③</span>される。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 1つ　② トランザクション　③ ロールバック<br><br>
+            全明細の更新を1つのトランザクションにまとめることで、処理が中断しても
+            全体がロールバックされ、一部だけ確定した状態を防ぐ。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 異常時のリカバリ -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">🛟</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">異常時のリカバリ</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 「在庫不足」のようなエラーと「DB接続断」のようなエラーを区別する理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> どちらもユーザーには通知しなくてよいから</li>
+          <li><span class="choice-label">B</span> システムエラーは常にロールバック不要だから</li>
+          <li><span class="choice-label">C</span> 業務エラーはログに記録しなくてよいから</li>
+          <li><span class="choice-label">D</span> 業務エラーとシステムエラーでは原因や対処方法が異なり、ユーザーへの伝え方を変える必要があるから</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            「在庫不足」は業務上の問題でユーザーが対処できるが、「DB接続断」は
+            システム側の問題でユーザーには対処できない。原因に応じてメッセージや
+            対応方法を変える必要がある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> トランザクション処理中にエラーが発生した場合、プログラム側で確実に行うべき処理はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 例外を捕捉し、必ずROLLBACKを実行してから処理を終了する</li>
+          <li><span class="choice-label">B</span> エラーを無視して処理を継続する</li>
+          <li><span class="choice-label">C</span> COMMITを実行してからエラーメッセージを表示する</li>
+          <li><span class="choice-label">D</span> 別のトランザクションを新たに開始して処理を続ける</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            例外処理（try-catchなど）でエラーを捕捉し、必ずROLLBACKを実行してから
+            処理を終了することで、データの整合性を保つ。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 処理が失敗してロールバックされた場合、ユーザーへの画面表示でどのような点に注意すべきか説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            「何も更新されていない」というシステム内部の状態をユーザーにも明確に伝え、
+            処理が成功したのか失敗したのかが分からない状態にならないよう、
+            エラーメッセージで結果をはっきり示す必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ トランザクション管理 ドリル ／ Phase 03
+</footer>
+
+</body>
+</html>

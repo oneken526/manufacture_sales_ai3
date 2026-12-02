@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登場人物とデータ ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #0D9488;
+    --ent2: #2563EB;
+    --ent3: #7C3AED;
+    --ent4: #DB2777;
+    --ent5: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+  .ent-5 { --ent-color: var(--ent5); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ ドリル</p>
+  <h1>登場人物とデータ<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    得意先・商品・在庫・伝票・担当者という5つの主要エンティティについて、
+    保持項目や関係性の理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">登場人物とデータ学習資料</a> の該当エンティティを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 得意先 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏢</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">得意先</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 1つの得意先に対して「請求先」と「納品先」が異なるケースに対応するために、得意先マスタの設計上必要となる考え方はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 得意先コードを毎回新規発行する</li>
+          <li><span class="choice-label">B</span> 1得意先に対して複数の納品先を持てる構造にする</li>
+          <li><span class="choice-label">C</span> 請求先と納品先を同じ住所に統一する</li>
+          <li><span class="choice-label">D</span> 納品先情報は商品マスタに持たせる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: B</span><br>
+            本社で請求を受け、各店舗に納品するといった運用があるため、得意先（請求先）に対して
+            複数の納品先を紐付けられる構造にする必要がある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 与信限度額と売掛金残高の関係について、正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 与信限度額は売掛金残高が増えるほど自動的に増加する</li>
+          <li><span class="choice-label">B</span> 与信限度額は商品マスタに設定する項目である</li>
+          <li><span class="choice-label">C</span> 売掛金残高は入金処理とは無関係に一定である</li>
+          <li><span class="choice-label">D</span> 与信限度額と売掛金残高を比較し、新規受注の可否判断に利用する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            得意先マスタに設定された与信限度額と、現在の売掛金残高（未回収金額）を比較することで、
+            新規の受注を許可してよいかどうかを判断する与信管理に利用される。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 商品 -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">商品</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 商品マスタの「標準単価」と価格マスタの関係について、正しい説明はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 標準単価が常に最終的な販売価格として使われる</li>
+          <li><span class="choice-label">B</span> 価格マスタは在庫マスタの一部として管理される</li>
+          <li><span class="choice-label">C</span> 得意先別・数量別の価格マスタが、商品マスタの標準単価より優先して適用される</li>
+          <li><span class="choice-label">D</span> 標準単価は出荷時にのみ参照される</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            商品マスタの標準単価はあくまで基準値であり、実際の販売価格は得意先・数量・期間によって
+            変動する価格マスタが優先して適用される。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 商品マスタが持つ「消費税区分」はどのような目的で使われるか、簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            商品ごとに適用される消費税率（標準税率・軽減税率など）を判定し、見積・受注・請求時の
+            金額計算（消費税額の算出）に利用するため。税率混在のケースに対応する基盤となる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 在庫 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">🏬</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">在庫</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> 「実在庫数」と「有効在庫数」の違いを説明したものとして正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 実在庫数は倉庫にある総数量、有効在庫数は実在庫数から引当残数を引いた「販売可能数」</li>
+          <li><span class="choice-label">B</span> 実在庫数は仕入予定数を含み、有効在庫数は含まない</li>
+          <li><span class="choice-label">C</span> 実在庫数と有効在庫数は常に同じ値になる</li>
+          <li><span class="choice-label">D</span> 有効在庫数は得意先ごとに異なるマスタで管理される数値である</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            実在庫数は倉庫に物理的に存在する総数量。引当済みの数量は実在庫としては存在するが
+            新たな受注には使えないため、有効在庫数（実在庫数－引当残数）を見て受注可否を判定する。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          在庫マスタは一般的に、商品コードと<span class="blank">①</span>コードの組み合わせで在庫数量を管理する。
+          受注確定時には在庫が<span class="blank">②</span>され、出荷時には実在庫数と<span class="blank">②</span>残数の両方が
+          <span class="blank">③</span>される。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 倉庫　② 引当　③ 減算（減少）<br><br>
+            複数倉庫対応の場合、在庫は「商品コード × 倉庫コード」の組み合わせで管理されるのが基本。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 伝票 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">📑</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">伝票</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> 「この出荷データはどの受注から作られたものか」を追跡できるようにするための一般的な設計方法はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 出荷データに受注番号などの「元伝票番号」を参照カラムとして持たせる</li>
+          <li><span class="choice-label">B</span> 受注データを出荷時に削除し、出荷データに置き換える</li>
+          <li><span class="choice-label">C</span> 得意先マスタに出荷履歴を直接記録する</li>
+          <li><span class="choice-label">D</span> 受注番号と出荷番号を必ず同じ値にする</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            各伝票は独立したテーブルだが、「元伝票番号」のような参照カラムを持つことで、
+            見積→受注→出荷→請求の一連の流れを後から追跡できるようにする。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 伝票のヘッダと明細について、明細側に主に保持される情報はどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 伝票番号・伝票日・得意先・担当者</li>
+          <li><span class="choice-label">B</span> 与信限度額・締め日</li>
+          <li><span class="choice-label">C</span> 商品コード・数量・単価・金額</li>
+          <li><span class="choice-label">D</span> ステータス・合計金額</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            ヘッダには伝票全体に関わる情報（伝票番号・得意先・担当者・ステータス・合計金額など）、
+            明細には商品ごとに繰り返される行データ（商品コード・数量・単価・金額）が保持される。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 5: 担当者 -->
+  <div class="section ent-5">
+    <div class="section-dot">
+      <span class="dot-icon">🧑‍💼</span>
+      <span class="dot-num">05</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 05</span>
+      <span class="section-title">担当者</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 退職した担当者のマスタデータを物理削除しない方が良い理由として最も適切なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> マスタデータは法律上削除が禁止されているため</li>
+          <li><span class="choice-label">B</span> データベースの容量を増やすため</li>
+          <li><span class="choice-label">C</span> 担当者コードは商品コードと共有されているため</li>
+          <li><span class="choice-label">D</span> 過去の伝票データが担当者マスタを参照しているため、削除すると参照が壊れる</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            過去の伝票は「誰が作成・承認したか」を担当者マスタへの参照として保持しているため、
+            物理削除すると過去データの整合性が崩れる。そのため「有効/無効フラグ」による論理削除が一般的。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 「論理削除」という考え方について、次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          論理削除とは、データを実際にはデータベースから<span class="blank">①</span>せず、
+          「有効／<span class="blank">②</span>」のような<span class="blank">③</span>を持たせることで、
+          見かけ上削除されたように扱う方法である。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 削除　② 無効　③ フラグ（カラム）<br><br>
+            マスタデータは過去の伝票から参照され続けるため、原則として物理削除せず、
+            フラグによって論理的に「使用しない」状態にする。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ 登場人物とデータ ドリル ／ Phase 01
+</footer>
+
+</body>
+</html>

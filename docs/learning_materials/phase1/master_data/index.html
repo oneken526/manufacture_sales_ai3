@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マスタとは何か 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #0D9488;
+    --ent2: #2563EB;
+    --ent3: #7C3AED;
+    --ent4: #DB2777;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Relation diagram ── */
+  .relation-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+
+  .relation-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    min-width: 560px;
+    align-items: center;
+  }
+
+  .relation-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .relation-node .rel-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .relation-node .rel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .relation-node .rel-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .relation-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .relation-center {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .relation-center .relation-node {
+    width: 220px;
+    border-top: 2px solid var(--accent);
+    padding: 16px 14px;
+  }
+
+  .relation-legend {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--ent-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); --node-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); --node-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); --node-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); --node-color: var(--ent4); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: repeat(2, 1fr); }
+    .relation-center .relation-node { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ 業務知識</p>
+  <h1>マスタとは何か<br><span>業務の基盤となるデータの役割</span></h1>
+  <p class="header-desc">
+    得意先マスタ・商品マスタ・価格マスタなど「マスタ」と呼ばれるデータは、
+    伝票（受注・出荷・請求など）から繰り返し参照される「基準データ」である。
+    マスタの役割と、伝票データとの関係、保守運用上の注意点を理解する。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>マスタ数 ／</strong> 4</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 01 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 登場人物とデータ・周辺システム連携</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Relation diagram -->
+  <div class="relation-diagram">
+    <div class="relation-grid">
+      <div class="relation-node ent-1">
+        <span class="rel-icon">🏢</span>
+        <p class="rel-title">得意先マスタ</p>
+        <p class="rel-sub">CUSTOMER MASTER</p>
+      </div>
+      <div class="relation-node ent-2">
+        <span class="rel-icon">📦</span>
+        <p class="rel-title">商品マスタ</p>
+        <p class="rel-sub">PRODUCT MASTER</p>
+      </div>
+      <div class="relation-node ent-3">
+        <span class="rel-icon">💴</span>
+        <p class="rel-title">価格マスタ</p>
+        <p class="rel-sub">PRICE MASTER</p>
+      </div>
+      <div class="relation-node ent-4">
+        <span class="rel-icon">🧑‍💼</span>
+        <p class="rel-title">担当者・組織マスタ</p>
+        <p class="rel-sub">STAFF / ORG MASTER</p>
+      </div>
+
+      <div class="relation-center">
+        <div class="relation-node">
+          <span class="rel-icon">📑</span>
+          <p class="rel-title">伝票（見積・受注・出荷・請求）</p>
+          <p class="rel-sub">マスタを参照して都度作られる「事実の記録」</p>
+        </div>
+      </div>
+    </div>
+    <p class="relation-legend">
+      ※ マスタは「基準データ」、伝票は「ある時点の事実をコピーして記録したデータ」という関係になる。
+    </p>
+  </div>
+
+  <!-- Section 1: マスタの考え方 -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📌</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Concept 01</span>
+      <span class="section-title">マスタとトランザクションの違い</span>
+    </div>
+    <p class="section-desc">
+      システムが扱うデータは大きく「マスタ（基準データ）」と「トランザクション（伝票・履歴データ）」に分けられる。
+      マスタは比較的更新頻度が低く、伝票から繰り返し参照される。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">マスタの特徴</p>
+        <p class="card-desc">更新頻度が低い・1件のデータが多数の伝票から参照される・コード（一意な識別子）を持つ</p>
+      </div>
+      <div class="card">
+        <p class="card-title">トランザクションの特徴</p>
+        <p class="card-desc">日々発生・件数が多い・マスタのコードを外部キーとして参照し、その時点の値をコピーして保持する</p>
+      </div>
+      <div class="card">
+        <p class="card-title">なぜコピーするのか</p>
+        <p class="card-desc">マスタが将来変更されても、過去の伝票内容（発生時点の単価・名称など）が変わらないようにするため</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「マスタの単価を変更したら、過去の受注データの金額まで変わってしまった」は
+      設計ミスの典型例。伝票には発生時点のマスタ値を「スナップショット」として持たせる必要がある。
+    </div>
+  </div>
+
+  <!-- Section 2: 得意先マスタ -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">🏢</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Master 02</span>
+      <span class="section-title">得意先マスタ</span>
+    </div>
+    <p class="section-desc">
+      取引相手を一意に識別するための基準データ。住所・連絡先のほか、取引条件（締め日・支払条件・与信限度額）を保持する。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">主な項目</div>
+      <table>
+        <tr><th>項目</th><th>役割</th></tr>
+        <tr><td class="col-main">得意先コード</td><td>システム内で得意先を一意に識別するキー</td></tr>
+        <tr><td class="col-main">正式名称・略称</td><td>伝票の宛先・画面表示に利用</td></tr>
+        <tr><td class="col-main">締め日・支払条件</td><td>請求書の発行タイミング・回収予定日の算出に利用</td></tr>
+        <tr><td class="col-main">与信限度額</td><td>新規受注時の与信チェックに利用</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 得意先コードは、社内のあらゆる伝票・集計から参照される「中心的なキー」。
+      コードの体系変更（桁数変更など）は影響範囲が非常に広いため、安易に行わない。
+    </div>
+  </div>
+
+  <!-- Section 3: 商品マスタ -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Master 03</span>
+      <span class="section-title">商品マスタ</span>
+    </div>
+    <p class="section-desc">
+      売買対象となる商品・サービスを識別する基準データ。標準単価・税区分・分類などを保持し、
+      伝票明細から商品コードで参照される。
+    </p>
+    <div class="data-table-wrap">
+      <div class="data-table-head">主な項目</div>
+      <table>
+        <tr><th>項目</th><th>役割</th></tr>
+        <tr><td class="col-main">商品コード</td><td>伝票明細から参照される一意な識別子</td></tr>
+        <tr><td class="col-main">商品名・規格</td><td>画面表示・帳票への印字に利用</td></tr>
+        <tr><td class="col-main">標準単価・消費税区分</td><td>見積・受注時の初期値、金額計算の基準</td></tr>
+        <tr><td class="col-main">商品分類・メーカー</td><td>検索条件・売上集計の切り口として利用</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 商品マスタを廃止（販売終了）する場合も、過去の伝票が参照しているため
+      物理削除はできない。「販売終了フラグ」などで論理的に無効化するのが基本。
+    </div>
+  </div>
+
+  <!-- Section 4: 価格マスタ -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">💴</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Master 04</span>
+      <span class="section-title">価格マスタ</span>
+    </div>
+    <p class="section-desc">
+      商品マスタの標準単価に対し、得意先別・数量別・期間限定などの条件で価格を上書きするためのマスタ。
+      見積・受注時の単価決定ロジックの中心となる。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な保持項目</p>
+        <p class="card-desc">得意先コード・商品コード・適用開始日・適用終了日・適用単価または掛け率</p>
+      </div>
+      <div class="card">
+        <p class="card-title">適用順位</p>
+        <p class="card-desc">一般的に「得意先別個別価格 ＞ 得意先グループ価格 ＞ 商品マスタの標準単価」の優先順位で適用される</p>
+      </div>
+      <div class="card">
+        <p class="card-title">期間管理</p>
+        <p class="card-desc">キャンペーン価格など、適用期間（開始日・終了日）を持つレコードを複数併存させられる構造が必要</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「同じ得意先・商品でも、期間によって異なる価格レコードが複数存在し得る」ため、
+      見積・受注時には「対象日時点で有効な価格レコード」を正しく1件に絞り込むロジックが重要になる。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">マスタは「基準」、伝票は「記録」</p>
+        <p class="point-body">マスタは常に最新の基準値を保持するのに対し、伝票はその時点の値をコピーして
+        記録する「スナップショット」である点を区別する。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">コードは安易に変更しない</p>
+        <p class="point-body">得意先コード・商品コードはシステム全体から参照される中心的なキーであり、
+        体系変更は影響範囲の調査だけで大きな作業になる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">論理削除と適用期間の管理</p>
+        <p class="point-body">マスタは物理削除せず有効/無効フラグで管理し、価格マスタなどは
+        適用期間（開始日・終了日）を持たせて複数レコードを併存させる。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた10問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ マスタとは何か 学習資料 ／ Phase 01
+</footer>
+
+</body>
+</html>

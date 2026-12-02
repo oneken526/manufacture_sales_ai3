@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基本業務フロー 学習資料</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --step1: #0D9488;
+    --step2: #2563EB;
+    --step3: #7C3AED;
+    --step4: #DB2777;
+    --step5: #D97706;
+  }
+
+  /* ── Flow diagram ── */
+  .flow-diagram {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 64px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .flow-node {
+    flex: 1 1 0;
+    min-width: 130px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--node-color, var(--accent));
+    border-radius: 8px;
+    padding: 18px 14px;
+    text-align: center;
+  }
+
+  .flow-node .flow-icon {
+    font-size: 24px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .flow-node .flow-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .flow-node .flow-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--node-color, var(--accent));
+    letter-spacing: 0.05em;
+  }
+
+  .flow-arrow {
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 18px;
+  }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--step-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--step-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  /* ── Detail cards (page-specific overrides) ── */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  /* ── Data table ── */
+  .data-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .data-table-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--step-color, var(--accent));
+    text-transform: uppercase;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 18px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  td {
+    color: var(--text-muted);
+  }
+
+  td.col-main {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ── Status flow ── */
+  .status-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .status-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--step-color, var(--accent));
+    color: var(--step-color, var(--accent));
+    background: var(--accent-dim);
+  }
+
+  .status-arrow {
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  /* ── Note ── */
+  .note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--step-color, var(--accent));
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    opacity: 0.9;
+  }
+
+  .note strong {
+    color: var(--text);
+  }
+
+  /* ── Step color overrides ── */
+  .step-1 { --step-color: var(--step1); --node-color: var(--step1); }
+  .step-2 { --step-color: var(--step2); --node-color: var(--step2); }
+  .step-3 { --step-color: var(--step3); --node-color: var(--step3); }
+  .step-4 { --step-color: var(--step4); --node-color: var(--step4); }
+  .step-5 { --step-color: var(--step5); --node-color: var(--step5); }
+
+  /* ── Points section (page-specific override) ── */
+  .points-section {
+    margin-top: 16px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .flow-diagram { flex-wrap: wrap; }
+    .flow-node { flex: 1 1 calc(33.33% - 8px); min-width: 100px; }
+    .flow-arrow { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .flow-node { flex: 1 1 calc(50% - 8px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 01 ／ 業務知識</p>
+  <h1>基本業務フロー<br><span>見積 → 受注 → 出荷 → 請求 → 入金</span></h1>
+  <p class="header-desc">
+    販売管理システムの中核となる一連の取引プロセスを学ぶ。<br>
+    各ステップで「誰が」「何を」「どんなデータとして」記録するのかを理解することが、
+    テーブル設計や画面仕様を読み解く土台になる。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>ステップ数 ／</strong> 5</span>
+    <span class="meta-item"><strong>対象 ／</strong> Phase 01 学習者</span>
+    <span class="meta-item"><strong>関連 ／</strong> 受注ヘッダ・明細構造</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Flow diagram -->
+  <div class="flow-diagram">
+    <div class="flow-node step-1">
+      <span class="flow-icon">📝</span>
+      <p class="flow-title">見積</p>
+      <p class="flow-sub">QUOTATION</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node step-2">
+      <span class="flow-icon">📦</span>
+      <p class="flow-title">受注</p>
+      <p class="flow-sub">SALES ORDER</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node step-3">
+      <span class="flow-icon">🚚</span>
+      <p class="flow-title">出荷</p>
+      <p class="flow-sub">SHIPPING</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node step-4">
+      <span class="flow-icon">🧾</span>
+      <p class="flow-title">請求</p>
+      <p class="flow-sub">INVOICE</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node step-5">
+      <span class="flow-icon">💰</span>
+      <p class="flow-title">入金</p>
+      <p class="flow-sub">PAYMENT</p>
+    </div>
+  </div>
+
+  <!-- Step 1: 見積 -->
+  <div class="section step-1">
+    <div class="section-dot">
+      <span class="dot-icon">📝</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Step 01</span>
+      <span class="section-title">見積（Quotation）</span>
+    </div>
+    <p class="section-desc">
+      得意先からの問い合わせに対し、商品・数量・価格を提示する段階。
+      この時点ではまだ「契約」は成立しておらず、確定情報は少ない。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な記録項目</p>
+        <p class="card-desc">見積番号・見積日・有効期限・得意先・商品明細・数量・単価・金額</p>
+      </div>
+      <div class="card">
+        <p class="card-title">登場するマスタ</p>
+        <p class="card-desc">得意先マスタ・商品マスタ・価格マスタ（得意先別/数量別の単価）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">よくある業務ルール</p>
+        <p class="card-desc">有効期限切れの見積は受注に変換できない、見積変更時は履歴(版数)を残す</p>
+      </div>
+    </div>
+    <div class="status-flow">
+      <span class="status-pill">作成中</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">提示済</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">受注確定 / 失注</span>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 見積は必須フローではない場合もある。スキップして直接受注から始まる業務もあるため、
+      「見積→受注」の関連はオプショナル（任意）として設計されることが多い。
+    </div>
+  </div>
+
+  <!-- Step 2: 受注 -->
+  <div class="section step-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Step 02</span>
+      <span class="section-title">受注（Sales Order）</span>
+    </div>
+    <p class="section-desc">
+      得意先からの正式な注文を確定し、社内の出荷・在庫引当・請求の起点となるデータを作成する段階。
+      販売管理システムの中で最も重要な伝票。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">ヘッダ情報</p>
+        <p class="card-desc">受注番号・受注日・得意先・納期・納品先・担当者・受注ステータス</p>
+      </div>
+      <div class="card">
+        <p class="card-title">明細情報</p>
+        <p class="card-desc">商品コード・数量・単価・値引・消費税区分・出荷予定数量・出荷済数量</p>
+      </div>
+      <div class="card">
+        <p class="card-title">在庫との連携</p>
+        <p class="card-desc">受注確定時に在庫を「引当」し、実在庫から出荷可能数を確保する</p>
+      </div>
+    </div>
+    <div class="data-table-wrap">
+      <div class="data-table-head">受注ヘッダ／明細の関係（1対多）</div>
+      <table>
+        <tr>
+          <th>テーブル</th>
+          <th>役割</th>
+          <th>主なキー</th>
+        </tr>
+        <tr>
+          <td class="col-main">受注ヘッダ (order_header)</td>
+          <td>1件の注文全体の情報（得意先・日付・合計金額など）</td>
+          <td>受注番号 (PK)</td>
+        </tr>
+        <tr>
+          <td class="col-main">受注明細 (order_detail)</td>
+          <td>注文に含まれる商品ごとの行データ（複数行）</td>
+          <td>受注番号 + 明細行番号 (PK)</td>
+        </tr>
+      </table>
+    </div>
+    <div class="status-flow">
+      <span class="status-pill">受注済</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">引当済</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">一部出荷</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">出荷完了</span>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 受注明細の「数量」は1つではなく、「受注数」「出荷済数」「請求済数」のように
+      段階ごとに別カラムで持つことが多い。1明細が複数回に分けて出荷されるケースに対応するため。
+    </div>
+  </div>
+
+  <!-- Step 3: 出荷 -->
+  <div class="section step-3">
+    <div class="section-dot">
+      <span class="dot-icon">🚚</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Step 03</span>
+      <span class="section-title">出荷（Shipping）</span>
+    </div>
+    <p class="section-desc">
+      実際に商品を倉庫から出庫し、得意先へ届ける段階。
+      在庫が減少し、納品書が発行される。受注内容を「実績」として確定する重要なポイント。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な記録項目</p>
+        <p class="card-desc">出荷番号・出荷日・出荷元倉庫・配送先・出荷数量（受注明細との紐付け）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">在庫への影響</p>
+        <p class="card-desc">引当在庫 → 実在庫を減算。在庫マスタの「実在庫数」「引当残数」を更新</p>
+      </div>
+      <div class="card">
+        <p class="card-title">発行帳票</p>
+        <p class="card-desc">納品書・出荷指示書・送り状（配送業者連携）</p>
+      </div>
+      <div class="card">
+        <p class="card-title">分割出荷</p>
+        <p class="card-desc">1つの受注を複数回に分けて出荷する場合、出荷データは受注明細に対して複数行ひも付く</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「受注」は契約上の約束、「出荷」は実際に動いた事実。
+      この2つを分けて記録することで、誤差（欠品・数量変更）が起きても履歴を追跡できる。
+    </div>
+  </div>
+
+  <!-- Step 4: 請求 -->
+  <div class="section step-4">
+    <div class="section-dot">
+      <span class="dot-icon">🧾</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Step 04</span>
+      <span class="section-title">請求（Invoice）</span>
+    </div>
+    <p class="section-desc">
+      出荷実績に基づいて代金を請求する段階。締め日ごとに複数の出荷分をまとめて
+      1枚の請求書にする「掛売り（締め請求）」が一般的。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な記録項目</p>
+        <p class="card-desc">請求番号・請求日・締め日・対象期間・対象出荷データ・請求金額・消費税</p>
+      </div>
+      <div class="card">
+        <p class="card-title">締め処理</p>
+        <p class="card-desc">得意先ごとに設定された締め日（例：月末締め）で未請求の出荷分を集計</p>
+      </div>
+      <div class="card">
+        <p class="card-title">金額計算</p>
+        <p class="card-desc">出荷明細の金額合計 → 値引き・消費税（税率混在に注意）→ 請求金額</p>
+      </div>
+      <div class="card">
+        <p class="card-title">発行帳票</p>
+        <p class="card-desc">請求書（出荷明細の内訳を含む場合が多い）</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 「出荷 = 売上計上」「請求 = 集金行為」と役割が分かれる。
+      売上計上のタイミング（出荷基準・検収基準・請求基準）は会計ルールに直結するため、
+      要件定義で必ず確認すべき項目。
+    </div>
+  </div>
+
+  <!-- Step 5: 入金 -->
+  <div class="section step-5">
+    <div class="section-dot">
+      <span class="dot-icon">💰</span>
+      <span class="dot-num">05</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Step 05</span>
+      <span class="section-title">入金（Payment）</span>
+    </div>
+    <p class="section-desc">
+      請求した代金が実際に振り込まれたことを記録し、未収金を消し込む（消去する）段階。
+      売掛金管理の最終ステップ。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-title">主な記録項目</p>
+        <p class="card-desc">入金日・入金額・入金方法（振込/現金/手形）・対象請求書</p>
+      </div>
+      <div class="card">
+        <p class="card-title">消込処理</p>
+        <p class="card-desc">入金額と請求額を突き合わせ、一致すれば「入金済」、差異があれば「未消込」として残す</p>
+      </div>
+      <div class="card">
+        <p class="card-title">売掛金残高</p>
+        <p class="card-desc">得意先ごとの未回収金額を常に把握できるようにする（与信管理にも利用）</p>
+      </div>
+    </div>
+    <div class="status-flow">
+      <span class="status-pill">請求済（未入金）</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">一部入金</span>
+      <span class="status-arrow">→</span>
+      <span class="status-pill">入金済（消込完了）</span>
+    </div>
+    <div class="note">
+      <strong>ポイント：</strong> 入金額が請求額と一致しない（端数・振込手数料差引・複数請求のまとめ入金など）
+      ケースが実務では頻繁に発生する。消込ロジックは「自動消込」と「手動消込」を併用する設計が多い。
+    </div>
+  </div>
+
+  <!-- Points -->
+  <div class="points-section">
+    <p class="points-eyebrow">Key Points</p>
+    <div class="points-grid">
+      <div class="point-card">
+        <div class="point-num">01</div>
+        <p class="point-title">「契約」と「実績」を分けて考える</p>
+        <p class="point-body">受注（契約）と出荷（実績）、請求（請求行為）と入金（実際の入金）は、それぞれ別の事実として記録される。
+        この分離が、数量や金額の差異を追跡可能にする。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">02</div>
+        <p class="point-title">1つのデータが複数回に分かれる</p>
+        <p class="point-body">受注明細1行に対して出荷が複数回、出荷に対して請求がまとめて1回など、
+        「1対多」の関係が連鎖する。各テーブルで「数量・金額の累計」を正しく管理する設計が重要。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">03</div>
+        <p class="point-title">ステータスで進捗を表現する</p>
+        <p class="point-body">各伝票には「未処理→一部処理→処理完了」のようなステータスがあり、
+        画面の表示・検索条件・バッチ処理の対象抽出に直結する重要な設計要素となる。</p>
+      </div>
+      <div class="point-card">
+        <div class="point-num">04</div>
+        <p class="point-title">マスタデータが土台になる</p>
+        <p class="point-body">得意先マスタ（与信限度額・締め日）、商品マスタ（単価・税区分）、
+        価格マスタ（得意先別単価）など、各ステップの計算・判定はマスタデータに依存する。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px;">
+    <a class="card" href="drill.html" target="_blank" style="display:inline-block; padding:14px 22px;">
+      <span class="card-title">📝 理解度チェックドリルへ進む</span>
+      <span class="card-desc">この資料の内容に基づいた12問のドリルで理解度を確認する</span>
+    </a>
+  </p>
+
+</main>
+
+<footer>
+  &gt;_ 基本業務フロー 学習資料 ／ Phase 01
+</footer>
+
+</body>
+</html>

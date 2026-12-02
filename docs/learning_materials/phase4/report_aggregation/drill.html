@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>レポート・集計 ドリル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="../../common.css" rel="stylesheet">
+<style>
+  :root {
+    --ent1: #2563EB;
+    --ent2: #0D9488;
+    --ent3: #7C3AED;
+    --ent4: #D97706;
+  }
+
+  /* ── Entity color overrides ── */
+  .ent-1 { --ent-color: var(--ent1); }
+  .ent-2 { --ent-color: var(--ent2); }
+  .ent-3 { --ent-color: var(--ent3); }
+  .ent-4 { --ent-color: var(--ent4); }
+
+  /* ── Section ── */
+  .section {
+    position: relative;
+    padding-left: 64px;
+    margin-bottom: 56px;
+  }
+
+  .section::before {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    bottom: -56px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .section:last-of-type::before {
+    display: none;
+  }
+
+  .section-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section-dot .dot-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .section-dot .dot-num {
+    color: var(--ent-color, var(--accent));
+    font-size: 9px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ent-color, var(--accent));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Quiz item ── */
+  .quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .quiz-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quiz-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--ent-color, var(--accent));
+  }
+
+  .quiz-q {
+    padding: 16px 20px 16px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ent-color, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0 20px 16px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choices li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .choices li .choice-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  details.answer {
+    border-top: 1px solid var(--border);
+  }
+
+  details.answer summary {
+    padding: 10px 20px 10px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ent-color, var(--accent));
+    cursor: pointer;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  details.answer summary::-webkit-details-marker {
+    color: var(--ent-color, var(--accent));
+  }
+
+  details.answer[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .answer-body {
+    padding: 14px 20px 18px 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  .answer-body .answer-correct {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* ── Fill-in-blank ── */
+  .fillblank {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  .fillblank .blank {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--ent-color, var(--accent));
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 4px;
+  }
+
+  /* ── Score note ── */
+  .score-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .section { padding-left: 52px; }
+    .section::before { left: 18px; }
+    .section-dot { width: 37px; height: 37px; }
+    .choices { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Phase 04 ／ ドリル</p>
+  <h1>レポート・集計<br><span>理解度チェック ドリル</span></h1>
+  <p class="header-desc">
+    売上分析レポート、在庫推移レポート、顧客別集計（ABC分析等）、
+    レポート実装のパフォーマンス設計について、理解度を確認する問題集。
+    各設問の「解答を見る」をクリックすると正解と解説が表示される。
+  </p>
+  <div class="header-meta">
+    <span class="meta-item"><strong>問題数 ／</strong> 10</span>
+    <span class="meta-item"><strong>形式 ／</strong> 選択式・穴埋め</span>
+    <span class="meta-item"><strong>関連資料 ／</strong> 本編 (index.html)</span>
+  </div>
+</header>
+
+<main>
+
+  <p class="score-note">
+    解答を確認する前に、まず自分の言葉で答えを考えてみること。
+    迷った設問は <a href="index.html" target="_blank">レポート・集計学習資料</a> の該当セクションを読み返すと理解が深まる。
+  </p>
+
+  <!-- Section 1: 売上分析レポート -->
+  <div class="section ent-1">
+    <div class="section-dot">
+      <span class="dot-icon">📈</span>
+      <span class="dot-num">01</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 01</span>
+      <span class="section-title">売上分析レポート</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q1.</span> 売上分析レポートで一般的に使われる集計軸として適切でないものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 期間（日次・月次・年次）</li>
+          <li><span class="choice-label">B</span> 商品</li>
+          <li><span class="choice-label">C</span> 得意先</li>
+          <li><span class="choice-label">D</span> プログラムのファイル名</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: D</span><br>
+            売上分析の代表的な集計軸は期間・商品・得意先など。
+            プログラムのファイル名は業務上の集計軸として使われない。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q2.</span> 「前年同期比較」のようなレポートを設計する際に注意すべき点を簡潔に述べよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            当年と前年それぞれの期間を正しく対応させて集計する必要があり、
+            集計クエリが複雑になりやすいため、期間の指定方法をできるだけ
+            シンプルに設計することが重要。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: 在庫推移レポート -->
+  <div class="section ent-2">
+    <div class="section-dot">
+      <span class="dot-icon">📦</span>
+      <span class="dot-num">02</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 02</span>
+      <span class="section-title">在庫推移レポート</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q3.</span> 過去の在庫推移をレポートで再現するために必要なものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 現在の在庫数量のみ</li>
+          <li><span class="choice-label">B</span> 商品マスタの商品名</li>
+          <li><span class="choice-label">C</span> 入出庫の履歴データ</li>
+          <li><span class="choice-label">D</span> 担当者のログイン履歴</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: C</span><br>
+            在庫の現在値だけでは過去の推移を再現できない。入出庫の履歴データを
+            記録しておき、それを集計することで過去の在庫推移を再現できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q4.</span> 「在庫回転率」とは何を評価する指標か、簡潔に説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            一定期間の出庫量と平均在庫量から、在庫がどのくらいの速さで
+            入れ替わっているかを評価する指標。回転率が低い商品は、
+            在庫が滞留している可能性を示す。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: 顧客別集計 -->
+  <div class="section ent-3">
+    <div class="section-dot">
+      <span class="dot-icon">👥</span>
+      <span class="dot-num">03</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 03</span>
+      <span class="section-title">顧客別集計（ABC分析など）</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q5.</span> ABC分析の基本的な考え方として正しいものはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 売上の累積比率に応じて顧客や商品をランク付けし、重要度に応じてリソースを配分する</li>
+          <li><span class="choice-label">B</span> 得意先名のアルファベット順に並べる</li>
+          <li><span class="choice-label">C</span> すべての得意先を均等に扱う</li>
+          <li><span class="choice-label">D</span> 在庫数量が多い商品ほど優先的に廃棄する</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            ABC分析は売上の累積比率に応じて得意先や商品をA・B・Cにランク付けし、
+            重要度の高いものに重点的にリソースを配分する考え方。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q6.</span> 次の文の空欄に当てはまる語句を考えよ。</p>
+        <div class="answer-body fillblank" style="padding-top:0;">
+          「最近取引がない得意先」を抽出するレポートは、得意先ごとの
+          <span class="blank">①</span>を集計し、一定期間以上取引が
+          ない得意先を<span class="blank">②</span>として営業活動に
+          活用できる。
+        </div>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解</span><br>
+            ① 最終取引日　② 休眠顧客<br><br>
+            得意先ごとの最終取引日を集計し、一定期間以上取引のない得意先を
+            「休眠顧客」として抽出することで、フォロー営業に活用できる。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q7.</span> ABC分析のような「累積比率によるランク付け」を実装する際に検討するとよい手段を一つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            SQLのウィンドウ関数（累積合計など）を使って計算する、または
+            バッチ処理で事前に計算しておき、結果を集計テーブルに保存しておく
+            方法が考えられる。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: レポート実装のパフォーマンス設計 -->
+  <div class="section ent-4">
+    <div class="section-dot">
+      <span class="dot-icon">⚡</span>
+      <span class="dot-num">04</span>
+    </div>
+    <div class="section-header">
+      <span class="section-label">&gt;_ Section 04</span>
+      <span class="section-title">レポート実装のパフォーマンス設計</span>
+    </div>
+    <div class="quiz-list">
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q8.</span> 「都度集計」と「事前集計（サマリテーブル）」の特徴として正しい組み合わせはどれか。</p>
+        <ul class="choices">
+          <li><span class="choice-label">A</span> 都度集計は最新だが、データ量が増えると遅くなりやすい。事前集計は速いがリアルタイム性が落ちる</li>
+          <li><span class="choice-label">B</span> 都度集計は常に高速で、事前集計は常に遅い</li>
+          <li><span class="choice-label">C</span> 事前集計は最新のデータを反映できない欠点がないため、常に使うべき</li>
+          <li><span class="choice-label">D</span> どちらの方式でもパフォーマンスに差はない</li>
+        </ul>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">正解: A</span><br>
+            都度集計は最新の値が得られるがデータ量が増えると遅くなりやすい。
+            事前集計（サマリテーブル）は表示が速いが、集計タイミングによって
+            リアルタイム性が落ちるトレードオフがある。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q9.</span> 「リアルタイムな最新データを見たい」と「表示を速くしたい」という2つの要望が両立しにくい理由を説明せよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            最新データを反映するには毎回生データを集計する必要があり、
+            データ量が多いと処理に時間がかかる。一方、表示を速くするには
+            事前に集計した結果を使う必要があり、その集計タイミング以降の
+            更新は反映されない。
+          </div>
+        </details>
+      </div>
+
+      <div class="quiz-item">
+        <p class="quiz-q"><span class="q-num">Q10.</span> 集計テーブル（サマリテーブル）を設計する際に決めるべきことを2つ挙げよ（自由記述）。</p>
+        <details class="answer">
+          <summary>解答を見る</summary>
+          <div class="answer-body">
+            <span class="answer-correct">解答例</span><br>
+            ・どの軸（商品×月、得意先×月など）で集計結果を保持するか
+            ・集計テーブルをどのタイミング・頻度（即時／日次バッチなど）で
+            更新するか、の2点を決める必要がある。
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &gt;_ レポート・集計 ドリル ／ Phase 04
+</footer>
+
+</body>
+</html>
