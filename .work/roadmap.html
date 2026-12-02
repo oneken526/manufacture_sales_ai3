@@ -380,14 +380,26 @@
   <section>
     <h2>次のアクション</h2>
     <ul class="rules">
-      <li><strong>現在地</strong>：000〜004a は完了（004a は実装・コミット済み。2026-11-23）。<strong>004 は 004a 在庫管理 → 004b 出荷・在庫引当 の2グループに分けた</strong>（2026-11-15。理由は下）。<strong>004b は実装まで完了</strong>（coding_plan フェーズ1〜8 を 2026-11-24〜25 に実装し、レビューの指摘 R1〜R14 も直した。フェーズ9 の仕様書同期を 2026-11-25 に実施し、コミット済み）。テストケース（A群37件・B群14件）と Dusk 47件を 2026-11-29 に作った（003 の A-10・A-11・A-15・A-20 も Dusk にした。未コミット）。<code>php artisan test</code> 108件・<code>php artisan dusk</code> 136件がすべて通過。</li>
+      <li><strong>現在地</strong>：000〜004a は完了（004a は実装・コミット済み。2026-11-23）。<strong>004 は 004a 在庫管理 → 004b 出荷・在庫引当 の2グループに分けた</strong>（2026-11-15。理由は下）。<strong>004b は実装まで完了</strong>（coding_plan フェーズ1〜8 を 2026-11-24〜25 に実装し、レビューの指摘 R1〜R14 も直した。フェーズ9 の仕様書同期を 2026-11-25 に実施し、コミット済み）。テストケース（A群37件・B群14件）と Dusk 47件を 2026-11-29 に作った（003 の A-10・A-11・A-15・A-20 も Dusk にした）。2026-12-02 に権限シーダーを直し（下）、<code>php artisan test</code> 111件・<code>php artisan dusk</code> 136件がすべて通過。<strong>ここまですべてコミットし、GitHub に push 済み</strong>（2026-12-02。最新のコミットは <code>git log</code> で確かめる）。</li>
       <li><strong>004 を分けた理由</strong>：004 の相談で、推奨の基準を「一般的な販売管理（中〜大規模）の作り」にして範囲を広げた結果（足りる分だけの引当・一括引当バッチ・出荷の2段階・返品・不良品倉庫・ロット・入庫・在庫調整・移動・棚卸）、1グループとしては 003 より大きくなった。引当・出荷は在庫管理の上に乗るため、先に在庫管理を1サイクル回して確かめる。番号は枝番にし、005 以降は変えない（「004」「005」を書いた多数のファイルの書き換えを避けるため）。今ある「004」の記述は、ほとんど出荷・引当のことなので 004b と読み替える。</li>
       <li>004a の仕様書は<strong>機能別に6ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール S0〜S12・決定の記録 D1〜D14）／<code>design_inventory.html</code>（在庫・ロット・マスタの変更）／<code>design_receipt.html</code>（入庫）／<code>design_adjustment.html</code>（在庫調整）／<code>design_transfer.html</code>（倉庫間移動）／<code>design_stocktake.html</code>（実地棚卸）。学習資料との照合結果は <code>coverage_check.md</code>。</li>
       <li>申し送り：フォルダを <code>004a_inventory_management/</code>（3件。取込済み）と <code>004b_shipment_allocation/</code>（003 からの5件＋002 Q1 の 004b 分＋004a からの4件）に分けた。004a から後続へ8件を出した（004b へ5件・006 へ2件・007 へ1件）。</li>
       <li>004b の仕様書は<strong>機能別に5ファイル構成</strong>：<code>design.html</code>（総覧・共通ルール S0〜S15・決定の記録 D1〜D16）／<code>design_order.html</code>（受注・マスタ・在庫の画面の変更と引当・打ち切り）／<code>design_allocation_batch.html</code>（一括引当）／<code>design_shipment.html</code>（出荷）／<code>design_return.html</code>（返品）。相談の経緯は <code>decisions_draft.md</code>、学習資料との照合結果は <code>coverage_check.md</code>。004b の申し送り10件は取込済み。004b から後続へ4件を出した（005 へ3件・006 へ1件）。</li>
       <li>004b の spec・coding_plan は <code>docs/spec/004b_shipment_allocation/changes/001_20261124/</code>。実装で足したクラス名・レビューで直した不具合は coding_plan の「実装の結果」にまとめた。004b の実装で<strong>003 の受注を作り直した</strong>（受注のステータスは 1 作成中・2 受注確定・5 完了・6 キャンセル。引当状況・出荷状況は別の列）。002 の得意先マスタ・004a の在庫を動かすサービスと在庫の画面にも手を入れ、003・004a・000 の設計書に注記した。</li>
       <li>004b の学習ガイド（<code>docs/spec/004b_shipment_allocation/learning_guide.html</code>。35ケース）を 2026-11-29 に作った。数と文言は、一時的な DB にサンプルデータを入れて手順どおりに進め、照合済み。使う前に <code>php artisan migrate:fresh --seed</code> → <code>php artisan db:seed --class=DevSampleDataSeeder</code> でサンプルデータを入れ直す（ユーザーが実行する）。</li>
-      <li><strong>次の作業</strong>：コミットと GitHub への push（ユーザーの指示を待つ。リポジトリは非公開の <code>oneken526/manufacture_sales_ai3</code>）。そのあと、ユーザーが 004b の学習ガイドで画面を確かめる。次のグループは 005 請求・入金。</li>
+      <li><strong>2026-12-02 にしたこと</strong>：
+        <ul>
+          <li>権限シーダーを、既にある行の説明もコードの値に合わせる形にした（それまでは無い行を作るだけで、説明を変えても DB に届かなかった）。004b の coding_plan「実装の結果」と DB 設計書 <code>permissions.html</code> に記録。</li>
+          <li>別のパソコンへ移れるようにした：環境の作り方を <code>README.md</code> に書いた（人がやること／Claude Code に任せられることに分けてある）。学習資料（販売管理2）を <code>docs/learning_materials/</code> に取り込み、設計書などからの参照を相対パスにした。<code>.env.example</code> の DB 設定を MariaDB にした。開発 DB の控えの置き場所 <code>db_backups/</code>（git の対象外）を作り、控えを1つとった。</li>
+        </ul>
+      </li>
+      <li><strong>作業の分担</strong>：レビュータブ（相談・設計書・spec・coding_plan・レビュー・仕様書同期・テストケース・学習ガイド）と実装タブ（コードとテスト）の2つの Claude Code のタブで進める。分担と依頼のしかたは Claude Code のメモリ（<code>review-impl-tab-workflow</code>）にある。別のパソコンへ移ったら、タブを2つ開き直す（前の会話は引き継がれないので、このロードマップとメモリから続ける）。</li>
+      <li><strong>次の作業</strong>：
+        <ol>
+          <li>ユーザーが 004b の学習ガイドで画面を確かめる（2026-12-02 時点で、終わったケースの報告はまだ無い。終わったケースを伝えると、ガイドに「完了」の印を付けて進み具合を残す）。</li>
+          <li>次のグループは <strong>005 請求・入金</strong>。005 への申し送りが8件ある（<code>docs/spec/handover/005_invoice_payment/</code>。002・003 から5件、004b から3件）。始めるときは、レビュータブで設計書（design.html）の相談から入る。</li>
+        </ol>
+      </li>
     </ul>
   </section>
 
