@@ -153,7 +153,13 @@ class BulkOperationsTest extends TestCase
         $brokenOrder = $this->makeOrder([[$this->paper, $this->warehouse, '1'], [$broken, $this->warehouse, '2']], deliveryDate: '2026-11-30');
         $ok = $this->makeOrder([[$this->paper, $this->warehouse, '2']], deliveryDate: '2026-12-01');
 
-        $log = $this->runner->run(null, null, $this->user);
+        // 画面から実行する。実行の直後の結果の詳細には、エラーの件数の赤い帯が出る。
+        $banner = 'エラーになった受注が 1 件あります。';
+        $this->followingRedirects()->post(route('allocation-batches.store'), [])->assertOk()
+            ->assertSee('一括引当が終わりました：')->assertSee($banner);
+        $log = BatchExecutionLog::query()->latest('id')->firstOrFail();
+        // 実行履歴の「詳細」から開き直したときは出さない（エラーの受注は結果の表で分かる。RQ-1）。
+        $this->get(route('allocation-batches.show', $log))->assertOk()->assertDontSee($banner)->assertSee('エラー');
 
         $this->assertSame(BatchExecutionStatus::Succeeded, $log->status);
         $this->assertSame([1, 1], [$log->success_count, $log->error_count]);

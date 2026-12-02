@@ -82,7 +82,7 @@ class UpdateWarehouseRequest extends FormRequest
                 }
 
                 if ((string) $this->input('code') !== (string) $record->code && $record->isReferencedByDocuments()) {
-                    $validator->errors()->add('code', '伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。');
+                    $validator->errors()->add('code', '伝票（入庫・在庫調整・移動・棚卸・受注・出荷・返品）から参照されているため、倉庫コードは変更できません。');
                 }
             },
             function (Validator $validator): void {

@@ -75,7 +75,7 @@
 
     <div class="mb-4 rounded-[10px] border border-[#c0c4cc] bg-white px-[26px] py-6">
         <p class="mb-1 text-[15px] font-bold">数量</p>
-        <p class="mb-4 text-xs text-[#8a90a0]">数は入庫・在庫調整・倉庫間移動・棚卸で変わります（この画面からは変更できません）。</p>
+        <p class="mb-4 text-xs text-[#8a90a0]">数は入庫・在庫調整・倉庫間移動・棚卸・在庫引当・出荷確定・返品で変わります（この画面からは変更できません）。</p>
 
         <div class="grid grid-cols-4 gap-4">
             <div>

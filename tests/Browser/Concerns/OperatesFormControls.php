@@ -8,6 +8,8 @@ use Laravel\Dusk\Browser;
  * Dusk で入力フォームを操作する補助（コンボボックス・日付の欄・画面に無い送信）。
  *
  * 004a の InventoryVerificationData に書いていたものを、003 の Dusk でも使うため 2026-11-22 に切り出した。
+ * 見積・受注の入力画面の操作（商品を選んで単価を待つ・試算を待って保存する）は、003 の QuotationOrderTest から
+ * 004b の Dusk でも使うため 2026-11-29 に移した。
  */
 trait OperatesFormControls
 {
@@ -18,7 +20,8 @@ trait OperatesFormControls
     protected function chooseInCombobox(Browser $browser, string $name, string $query): void
     {
         $selector = "input[name='{$name}'] + input";
-        $browser->click($selector)->type($selector, $query)->pause(250)->keys($selector, '{enter}')->pause(300);
+        // 画面を開いた直後は入力欄がまだ描かれていないことがあるため、出るのを待ってから操作する。
+        $browser->waitFor($selector)->click($selector)->type($selector, $query)->pause(250)->keys($selector, '{enter}')->pause(300);
     }
 
     /**
@@ -51,5 +54,29 @@ trait OperatesFormControls
             json_encode((object) $fields)
         ));
         $browser->pause(800);
+    }
+
+    /**
+     * 明細の行で商品を選び、価格マスタの単価が入るのを待ってから数量を入れる。
+     */
+    protected function chooseProductWithPrice(Browser $browser, int $index, string $code, string $quantity): void
+    {
+        $this->chooseInCombobox($browser, "details[{$index}][product_id]", $code);
+        $browser->waitUntil("document.querySelector('[name=\"details[{$index}][unit_price]\"]').value !== ''")
+            ->type("details[{$index}][quantity]", $quantity);
+    }
+
+    /**
+     * 金額の試算（POST /document-totals）が終わるのを待ってから保存し、完了の文を待つ。
+     *
+     * 試算と保存が同時に走ると、2つのリクエストが同じセッションを書き合い、登録はできても完了の文が消えることがある
+     * （004a の入庫のロットの照会と同じ。アプリはそのままにする：2026-11-22 ユーザー判断）。入力の最後の変更から
+     * 試算が始まるまで 0.3 秒あるため、少し待ってから「計算中」でなくなるのを待つ。
+     */
+    protected function saveDocument(Browser $browser, string $message): void
+    {
+        $browser->pause(500)
+            ->waitUntil("Alpine.\$data(document.querySelector('form[x-data^=\"documentForm\"]')).totalsStatus !== 'loading'")
+            ->press('保存する')->waitForText($message);
     }
 }

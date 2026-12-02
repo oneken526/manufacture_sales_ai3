@@ -3,10 +3,12 @@
 namespace Tests\Feature\Fulfillment;
 
 use App\Enums\OrderStatus;
+use App\Enums\PermissionCode;
 use App\Exceptions\FulfillmentException;
 use App\Models\InventoryAllocation;
 use App\Models\OrderDetailClosing;
 use App\Models\Product;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Fulfillment\OrderAllocator;
 use App\Services\Fulfillment\OrderCloser;
@@ -156,6 +158,14 @@ class OrderReversalAndClosingTest extends TestCase
             ->assertSee('出荷が始まっているため、作成中へ戻す・キャンセルはできません。')
             ->assertDontSee('作成中へ戻す</button>', false)
             ->assertSee('打ち切り</a>', false);
+
+        // 受注の更新を持たない人（倉庫担当など）には、操作の案内を出さない（design_order.html「権限の無い操作は案内しない」）。
+        $viewer = User::withoutEvents(fn () => User::factory()->create(['company_id' => $this->companyId]));
+        $this->grantPermissions($viewer, [PermissionCode::OrderView, PermissionCode::ShipmentInstruct]);
+        $this->actingAs($viewer)->get(route('orders.show', $order))->assertOk()
+            ->assertDontSee('出荷が始まっているため、作成中へ戻す・キャンセルはできません。')
+            ->assertDontSee('打ち切り</a>', false);
+        $this->actingAs($this->user);
 
         $this->patch(route('orders.status.update', $order), ['status' => OrderStatus::Cancelled->value, 'version' => $order->version])
             ->assertSessionHas('error', OrderReverter::SHIPMENT_STARTED_MESSAGE);

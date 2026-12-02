@@ -61,7 +61,7 @@ class MasterReferenceTest extends TestCase
             ->assertSessionHas('error', 'この商品には入庫明細が1件あるため削除できません。販売を終了する場合は削除ではなく「無効にする」を使ってください。');
 
         $this->put(route('warehouses.update', $this->warehouse), ['code' => 'WH0099', 'name' => '本社倉庫', 'warehouse_type' => 1])
-            ->assertSessionHasErrors(['code' => '伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。']);
+            ->assertSessionHasErrors(['code' => '伝票（入庫・在庫調整・移動・棚卸・受注・出荷・返品）から参照されているため、倉庫コードは変更できません。']);
         $this->put(route('products.update', $this->paper), [
             'code' => 'P0099', 'name' => 'コピー用紙', 'unit' => '個', 'tax_category' => 1,
         ])->assertSessionHasErrors(['code' => '伝票（見積・受注・入庫・在庫調整・移動・棚卸）から参照されているため、商品コードは変更できません。']);

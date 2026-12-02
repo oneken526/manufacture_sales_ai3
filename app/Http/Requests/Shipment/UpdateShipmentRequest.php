@@ -4,6 +4,7 @@ namespace App\Http\Requests\Shipment;
 
 use App\Enums\PermissionCode;
 use App\Http\Requests\Shipment\Concerns\ValidatesShipmentInstruction;
+use App\Models\Shipment;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,6 +30,15 @@ class UpdateShipmentRequest extends FormRequest
 
     public function after(): array
     {
-        return [fn (Validator $validator) => $this->validateAnyQuantity($validator)];
+        return [
+            function (Validator $validator): void {
+                $shipment = $this->route('shipment');
+
+                if ($shipment instanceof Shipment && $shipment->isInstructed()) {
+                    $this->validateInstructableLines($validator, $shipment->order, $shipment->warehouse_id, $shipment);
+                }
+            },
+            fn (Validator $validator) => $this->validateAnyQuantity($validator),
+        ];
     }
 }

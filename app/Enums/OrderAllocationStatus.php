@@ -20,6 +20,17 @@ enum OrderAllocationStatus: int
     case PartiallyAllocated = 2;
     case Allocated = 3;
 
+    /**
+     * 引当状況に意味がある受注のステータス（受注確定だけ）。受注一覧・詳細のバッジと、受注一覧の絞り込みが同じものを使う
+     * （作成中・キャンセルは常に未引当、完了はもう引き当てる分が無いため、表示は「—」で絞り込みにも当てない。004b design_order.html）。
+     *
+     * @return array<int, OrderStatus>
+     */
+    public static function meaningfulFor(): array
+    {
+        return [OrderStatus::Confirmed];
+    }
+
     public function label(): string
     {
         return match ($this) {

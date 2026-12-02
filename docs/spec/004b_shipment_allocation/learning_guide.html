@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出荷・在庫引当 学習ガイド</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Zen+Kaku+Gothic+New:wght@700;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F4F5F2;
+    --surface: #FFFFFF;
+    --ink: #1C1E21;
+    --text: #3A3F47;
+    --muted: #4E5560;
+    --line: #DCDFE3;
+    --line-soft: #E6E8EB;
+    --tint: #EDEFEB;
+    --accent: #1F5F8B;
+    --accent-dark: #16476A;
+    --accent-tint: #E3ECF4;
+    --warn: #8A3B0E;
+    --warn-tint: #F6E8DF;
+    --sans: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    --display: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.8; }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dark); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--tint); padding: 2px 6px; border-radius: 4px; color: var(--ink); overflow-wrap: anywhere; }
+  strong { color: var(--ink); }
+
+  /* ナビ */
+  .topnav { position: sticky; top: 0; z-index: 10; background: rgba(244, 245, 242, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .topnav-inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .topnav-title { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .04em; margin-right: auto; }
+  .topnav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topnav-links a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+  .topnav-links a:hover { border-color: var(--accent); color: var(--accent); }
+  /* ケースがすべて完了したステップの番号（完了バッジと同じ藍色） */
+  .topnav-links a.done { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .topnav-links a.done:hover { background: #174A6D; border-color: #174A6D; color: #FFFFFF; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 72px; }
+
+  /* 表紙 */
+  .hero { display: flex; flex-direction: column; gap: 20px; }
+  .eyebrow { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .12em; }
+  .hero h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(36px, 6vw, 56px); line-height: 1.2; letter-spacing: -.01em; }
+  .hero p { margin: 0; max-width: 760px; font-size: 18px; color: var(--text); text-wrap: pretty; }
+  .pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--text); }
+  .pill b { font-family: var(--mono); color: var(--accent); }
+
+  /* 節 */
+  section { display: flex; flex-direction: column; gap: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .sec-num { font-family: var(--mono); font-size: 44px; font-weight: 700; color: var(--accent); line-height: 1; }
+  h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.4; }
+  h3 { margin: 12px 0 0; font-size: 19px; line-height: 1.5; }
+  h4 { margin: 18px 0 6px; font-size: 15px; color: var(--muted); }
+  .lead { margin: 0; max-width: 780px; color: var(--text); text-wrap: pretty; }
+  .material { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .material b { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--accent); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .howto { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .howto .n { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .howto h3 { margin: 0; font-size: 18px; }
+  .howto p { margin: 0; color: var(--text); font-size: 15px; }
+
+  .list { margin: 0; padding: 24px 24px 24px 48px; display: flex; flex-direction: column; gap: 14px; color: var(--text); }
+
+  /* 表 */
+  .table-box { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-weight: 700; color: var(--muted); font-size: 13px; padding: 10px 14px; background: var(--tint); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 15px; line-height: 1.7; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+
+  .tag { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag-must { background: var(--accent-tint); color: var(--accent); }
+  .tag-opt { background: #ECEDEF; color: #474D57; }
+  .tag-skip { background: var(--warn-tint); color: var(--warn); }
+  .tag-done { background: var(--accent); color: #FFFFFF; }
+  /* 自分が重要だと思ったケース（important_cases.md に記録したもの） */
+  .tag-important { background: var(--warn); color: #FFFFFF; }
+  .ref { font-family: var(--mono); font-size: 12px; color: var(--muted); border: 1px solid #D3D7DD; border-radius: 4px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+  .note { margin: 0; padding: 14px 18px; background: var(--tint); border-radius: 10px; color: var(--text); font-size: 15px; }
+
+  /* 学習ルート */
+  .route { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+  .route a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); }
+  .route a:hover { border-color: var(--accent); }
+  .route .s { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+  .route .t { font-size: 17px; font-weight: 700; }
+  .route .c { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  /* 業務上の意味 */
+  .meaning { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .meaning li { padding: 16px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .meaning li:last-child { border-bottom: none; }
+  .meaning li strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+  /* 考える問い */
+  .qa { display: flex; flex-direction: column; gap: 10px; }
+  details.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.q > summary { list-style: none; cursor: pointer; display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; min-height: 44px; font-weight: 700; }
+  details.q > summary::-webkit-details-marker { display: none; }
+  details.q > summary .mark { flex: none; font-family: var(--mono); font-size: 14px; font-weight: 700; color: #FFFFFF; background: var(--accent); width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+  details.q > summary .hint { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  details.q[open] > summary { border-bottom: 1px solid var(--line-soft); }
+  .answer { padding: 16px 20px 18px 60px; color: var(--text); }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+
+  /* 状態遷移の図（Mermaid） */
+  .diagram { margin: 0; padding: 20px 22px 14px; overflow-x: auto; }
+  .diagram pre.mermaid { margin: 0; background: transparent; text-align: center; font-size: 14px; color: var(--muted); }
+  .diagram figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  /* 計算の順序 */
+  .calc { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .calc li { display: flex; gap: 16px; align-items: flex-start; padding: 14px 22px; border-bottom: 1px solid var(--line-soft); color: var(--text); }
+  .calc li:last-child { border-bottom: none; }
+  .calc .n { flex: none; font-family: var(--mono); font-weight: 700; color: var(--accent); width: 28px; }
+
+  /* 体験するケース */
+  .cases { display: flex; flex-direction: column; gap: 12px; }
+  .case { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .case-id { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+  .case-title { font-weight: 700; }
+  .case-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 28px; }
+  .case-body .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; margin-bottom: 2px; }
+  .case-body p { margin: 0; color: var(--text); font-size: 15px; }
+  details.steps { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+  details.steps > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  details.steps > summary::-webkit-details-marker { display: none; }
+  details.steps > summary::before { content: ""; width: 0; height: 0; border-left: 6px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
+  details.steps[open] > summary::before { transform: rotate(90deg); }
+  details.steps ol, details.steps ul { margin: 0; padding-left: 22px; color: var(--text); font-size: 15px; }
+  details.steps li { margin-bottom: 6px; }
+  details.steps .note { margin-top: 12px; }
+  details.steps ol.op-list > li { margin-bottom: 14px; }
+  details.steps .check { margin: 8px 0 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: #F3F7FA; border-radius: 0 8px 8px 0; font-size: 14px; }
+  details.steps .check-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .06em; margin-bottom: 2px; }
+  details.steps .check p { margin: 0 0 4px; }
+  details.steps .check p:last-child { margin-bottom: 0; }
+  details.steps code { overflow-wrap: anywhere; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 16px 72px; gap: 56px; }
+    .topnav-inner { padding: 10px 16px; }
+    .answer { padding-left: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="ガイドの目次">
+  <div class="topnav-inner">
+    <span class="topnav-title">004b 出荷・在庫引当 ／ 学習ガイド</span>
+    <div class="topnav-links">
+      <a href="#setup">始める前に</a>
+      <a href="#route">ルート</a>
+      <a href="#sample">サンプル</a>
+      <a href="#step0">0</a>
+      <a href="#step1">1</a>
+      <a href="#step2">2</a>
+      <a href="#step3">3</a>
+      <a href="#step4">4</a>
+      <a href="#step5">5</a>
+      <a href="#step6">6</a>
+      <a href="#step7">7</a>
+      <a href="#step8">8</a>
+      <a href="#step9">9</a>
+      <a href="#step10">10</a>
+      <a href="#step11">11</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">LEARNING GUIDE ／ 004b SHIPMENT &amp; ALLOCATION</span>
+    <h1>出荷・在庫引当 学習ガイド</h1>
+    <p>004b（出荷・在庫引当）の画面を実際に動かしながら、<strong>在庫引当 → 出荷指示 → 出荷確定 → 返品</strong>の流れと、その裏で<strong>受注の数と在庫の数がどう動くか</strong>を理解するための手引き。テストケースを学習の順に並べ直し、各ステップに<strong>業務上の意味</strong>と<strong>操作の前に考える問い</strong>を、各ケースに<strong>なぜそうなっているか</strong>を添えた。合否の判定には使わない（判定はテストケースで行う）。</p>
+    <div class="pills">
+      <span class="pill"><b>12</b>ステップ</span>
+      <span class="pill"><b>35</b>ケース（必須 26・任意 9）</span>
+      <span class="pill">ロットの期限は <b>サンプルを入れた日</b>から数える</span>
+      <span class="pill">進み具合 <b>未着手</b></span>
+    </div>
+  </header>
+
+  <section id="howto">
+    <h2>この資料の使い方</h2>
+    <div class="grid">
+      <div class="card howto"><span class="n">01</span><h3>問いを考える</h3><p>各ステップの「考える問い」を、<strong>画面を触る前に</strong>自分なりに答えてみる。答えは問いを押すと開く。</p></div>
+      <div class="card howto"><span class="n">02</span><h3>動かして確かめる</h3><p>「体験するケース」の<strong>やること</strong>に沿って操作し、<strong>見るところ</strong>に注目する。「詳しい手順」を開くと、操作と、その操作のあとに確かめることが順に書いてある。</p></div>
+      <div class="card howto"><span class="n">03</span><h3>理由と結びつける</h3><p>各ケースの<strong>なぜそうなっているか</strong>と「業務上の意味」を読み、見た動きがどの設計の決まりから来ているかを、仕様書の節（S2・D5 など）とつなげる。</p></div>
+    </div>
+
+    <p class="note"><strong>ケースは前のケースの続きになっている。</strong>上から順に進めると、書いてある数のとおりに動く。途中を飛ばしたときは、受注詳細・在庫詳細に出ている数を見て読み替える（数が違っても、動き方は同じ）。ケースの番号はこのガイドの通し番号で、テストケースの番号は各ケースの右に <span class="ref">テスト A-n</span> で添えた。</p>
+
+    <h3>一緒に見る資料</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>資料</th><th>ファイル（このフォルダからの位置）</th><th>使いどころ</th></tr></thead>
+        <tbody>
+          <tr><td>テストケース</td><td><a href="changes/001_20261124/001_7_dusk_testcase_004b_shipment_allocation.md"><code>changes/001_20261124/001_7_dusk_testcase_004b_shipment_allocation.md</code></a></td><td>各ケースの操作手順と期待結果。検証用データ（ZZ の印付き）で書いてあるので、このガイドのサンプルに読み替える。サンプルだけでは試せないケースは、ここで確かめ済みのものとして読む</td></tr>
+          <tr><td>仕様書の総覧</td><td><a href="design.html"><code>design.html</code></a></td><td>画面をまたぐ決まり（S2〜S15）と、付録「決定の記録（D1〜D16）」。このガイドの <span class="ref">S4</span> <span class="ref">D5</span> などはここを指す</td></tr>
+          <tr><td>機能別の仕様書</td><td><a href="design_order.html"><code>design_order.html</code></a>・<a href="design_allocation_batch.html"><code>design_allocation_batch.html</code></a>・<a href="design_shipment.html"><code>design_shipment.html</code></a>・<a href="design_return.html"><code>design_return.html</code></a></td><td>受注・在庫の画面の変更と引当／一括引当／出荷／返品の、画面ごとの項目と操作</td></tr>
+          <tr><td>相談の記録</td><td><a href="decisions_draft.md"><code>decisions_draft.md</code></a></td><td>引当の方法・受注の状態・戻し方・返品・権限を、一般的な販売管理と比べてどう選んだかの経緯</td></tr>
+          <tr><td>学習資料との照合</td><td><a href="coverage_check.md"><code>coverage_check.md</code></a></td><td>学習資料（基本業務フロー・ステータス管理・バッチ処理）の項目ごとに、004b がどう網羅したか・どこを変えたか</td></tr>
+          <tr><td>学習ロードマップ</td><td><a href="file:///C:/Users/oneke/OneDrive/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/%E8%B2%A9%E5%A3%B2%E7%AE%A1%E7%90%862/sales_management_roadmap.html"><code>販売管理2/sales_management_roadmap.html</code></a></td><td>各ステップの「学習資料」の資料がある（phase1「基本業務フロー」・phase2「ステータス管理」・phase3「トランザクション管理」「バッチ処理」）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>始める前に</h2>
+    <ol class="card list">
+      <li><strong>サンプルデータを入れ直す（自分で実行する）</strong>：004b の見本（引当済・一部出荷・完了の受注と返品2件）は、<strong>今の開発DBには入っていない</strong>（今の開発DBは、004b の列を足して出荷倉庫を入れただけのもの）。プロジェクトのフォルダで、次の2つを順に実行する。<strong>DB の中身はすべて消えて作り直される</strong>ので、残したいデータが無いことを確かめてから、自分の手で実行する。<br><code>php artisan migrate:fresh --seed</code>（全テーブルを作り直し、会社・管理者・ロール・権限を入れる）<br><code>php artisan db:seed --class=DevSampleDataSeeder</code>（得意先・商品・価格・在庫・担当者、見積・受注と、004b の引当・出荷・返品の見本を入れる）</li>
+      <li><strong>やり直したいときも同じ2つを実行する</strong>。出荷・返品・引当の行・打ち切りの記録には削除の操作が無い（取り消しは「取消済」の印か論理削除で、記録は残る）ので、元の状態へ戻すのはこの方法で行う。キャンセル・打ち切り・一括引当など、サンプルを変える操作をしたケースには、そのことを書いてある。</li>
+      <li>初期管理者（<code>admin@example.com</code> ／ <code>password</code>）でログインする。初期管理者は 004b の7つの権限をすべて持つ。004b の画面は、サイドメニューの<strong>「出荷」</strong>グループ（出荷一覧・出荷指示の一括作成・返品一覧・一括引当）と、受注詳細のボタンにある。</li>
+      <li>ロールを替えて見るケース（ステップ9）は、営業担当のユーザー（<code>yamada@example.com</code> ／ <code>password</code>。山田 太郎）がサンプルにいる。倉庫担当のユーザーはいないので、ユーザー管理で作る手順をケースに書いた。</li>
+      <li><strong>このガイドで作る受注は、すべて得意先「イプシロン商会」（<code>C0005</code>）にする</strong>。サンプルでは伝票が1件も無い得意先なので、受注一覧で『得意先』にイプシロン商会を選べば、自分で作った受注だけが並ぶ。与信限度額が空で、与信の警告も出ない。受注番号は書かず、「受注 A（コーヒー豆 12袋）」のように明細で指す（下の「このガイドで作る受注」）。</li>
+      <li>サンプルの受注・出荷・返品も、番号ではなく<strong>得意先と状態</strong>で指す（例：「ゼータ商事の、引当済の受注」）。受注一覧の『引当状況』『出荷状況』で絞ると見つけやすい。</li>
+      <li>コーヒー豆のロットの期限は、<strong>サンプルを入れた日から数えて</strong>作られる（<code>CB-A101</code> 期限切れ＝10日前・<code>CB-A102</code> 期限間近＝10日後・<code>CB-A103</code> 期限内＝200日後）。いつ入れ直しても、3つの状態がそろう。</li>
+      <li><strong>一括引当は必ず『倉庫』に大阪倉庫を選んで実行する</strong>（ステップ4）。サンプルには 003 の見本の「受注確定で未引当」の受注が10件以上あり、倉庫を「すべて」にすると、それらまでまとめて引き当ててしまう（以後のケースの数が変わる）。</li>
+      <li><strong>棚卸は「外部委託倉庫」（<code>WH0003</code>）で行う</strong>（004a と同じ）。棚卸を始めると、確定か取りやめまで、その倉庫の出荷確定・返品が止まる。</li>
+    </ol>
+  </section>
+
+  <section id="route">
+    <h2>学習ルート</h2>
+    <p class="lead">上から順に進める。ステップ0で全体を1回通し、ステップ1〜3で「受注の数」と「在庫の数」の関係をつかむと、後のステップ（まとめて行う処理・戻し方・返品）の意味が分かりやすくなる。</p>
+    <div class="route">
+      <a href="#step0"><span class="s">STEP 0</span><span class="t">まず通しで触る</span><span class="c">受注 → 引当 → 出荷 → 返品</span></a>
+      <a href="#step1"><span class="s">STEP 1</span><span class="t">受注の状態と引当状況・出荷状況</span><span class="c">A-1〜A-4</span></a>
+      <a href="#step2"><span class="s">STEP 2</span><span class="t">在庫引当</span><span class="c">A-5〜A-8</span></a>
+      <a href="#step3"><span class="s">STEP 3</span><span class="t">出荷（指示と確定）</span><span class="c">A-9〜A-14</span></a>
+      <a href="#step4"><span class="s">STEP 4</span><span class="t">まとめて行う処理</span><span class="c">A-15〜A-18</span></a>
+      <a href="#step5"><span class="s">STEP 5</span><span class="t">戻し方</span><span class="c">A-19〜A-21</span></a>
+      <a href="#step6"><span class="s">STEP 6</span><span class="t">返品</span><span class="c">A-22〜A-24</span></a>
+      <a href="#step7"><span class="s">STEP 7</span><span class="t">在庫の画面</span><span class="c">A-25〜A-27</span></a>
+      <a href="#step8"><span class="s">STEP 8</span><span class="t">トランザクションと排他制御</span><span class="c">A-28〜A-30</span></a>
+      <a href="#step9"><span class="s">STEP 9</span><span class="t">権限</span><span class="c">A-31・A-32</span></a>
+      <a href="#step10"><span class="s">STEP 10</span><span class="t">マスタとの関係</span><span class="c">A-33〜A-35</span></a>
+      <a href="#step11"><span class="s">STEP 11</span><span class="t">次の機能へのつながり</span><span class="c">読むだけ</span></a>
+    </div>
+
+    <h3>サンプルだけでは試せず、読むだけにしたもの</h3>
+    <p class="lead">次の動きは、画面の操作だけでは起こせないか、起こすと会社の全部の受注を巻き込む。テストケースで確かめ済みのものとして、ケースの中で読むだけにした。</p>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>動き</th><th>扱い</th><th>確かめた場所</th></tr></thead>
+        <tbody>
+          <tr><td>一括引当の多重起動の防止（実行中の帯・60分を過ぎた記録）</td><td>A-18 で読むだけ</td><td>テスト A-19（実行中の記録を DB へ直接入れて確かめた）</td></tr>
+          <tr><td>まとめて行う処理の途中で想定外のエラー・DB の接続切れ</td><td>A-18 で読むだけ</td><td>Feature テスト（テストケースの「対象外」）</td></tr>
+          <tr><td>倉庫を「すべて」にした一括引当</td><td>A-15 の注意で読むだけ</td><td>テスト A-18 手順9（入れ直してよい DB で手で確かめる）</td></tr>
+          <tr><td>全部打ち切りの拒否（何も出荷していない受注の打ち切り）</td><td>A-20 で読むだけ</td><td>画面からは届かない。Feature テストで確かめ済み</td></tr>
+          <tr><td>返品の取り消しで有効在庫がマイナスになるときの拒否</td><td>A-24 で読むだけ</td><td>テスト A-25</td></tr>
+          <tr><td>出荷指示の一括作成の200件の上限</td><td>A-16 で読むだけ</td><td>テスト A-16</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead">次の3つは、サンプルに少しだけデータを足して試す（004a の画面を使う）：期限切れのロットで止まる（A-13：ロットの期限を訂正する）・有効在庫のマイナス（A-27：外部委託倉庫に入庫して棚卸）・棚卸中に止まるもの（A-30：外部委託倉庫に入庫して棚卸を開始）。</p>
+
+    <h3>学習では飛ばしてよいテストケース</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>テストケース</th><th>内容</th><th>飛ばしてよい理由</th></tr></thead>
+        <tbody>
+          <tr><td><code>A-32〜A-34</code> <span class="tag tag-opt">任意</span></td><td>出荷一覧・返品一覧・受注一覧の検索条件と条件の保持</td><td>003 の一覧と同じ部品。一覧の絞り込みはステップ1の A-1 で一度触れば十分</td></tr>
+          <tr><td><code>A-35</code> <span class="tag tag-opt">任意</span></td><td>数・日付の欄の属性と、形のエラー（.5・1.234 など）</td><td>004a と同じ決まり（ブラウザの吹き出しで止めず、保存のときにサーバーが赤い文字で返す）</td></tr>
+          <tr><td><code>B-1〜B-14</code> <span class="tag tag-skip">飛ばす</span></td><td>既存画面と 001〜004a の自動テスト</td><td>004b の改修で既存機能が壊れていないかの確認（リグレッション）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sample">
+    <h2>サンプルデータの中身</h2>
+    <p class="lead">オフィス用品の卸売の会社。004b の見本は、003 の見本の受注のあと（2026/10/08〜10/11）に、画面と同じ処理（引当・出荷指示・出荷確定・返品）を通して作ってある。受注・出荷・返品の日付は固定で、入れ直しても変わらない。</p>
+
+    <h3>倉庫と、得意先の既定の出荷倉庫</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>コード・名称</th><th>区分・拠点</th><th>004b での役</th><th>主に使うステップ</th></tr></thead>
+        <tbody>
+          <tr><td><code>WH0001</code> 本社倉庫</td><td>通常・本社</td><td>ベータ流通以外の得意先の<strong>既定の出荷倉庫</strong>。在庫の大半がある</td><td>0〜7</td></tr>
+          <tr><td><code>WH0002</code> 大阪倉庫</td><td>通常・大阪支店</td><td>ベータ流通の既定の出荷倉庫。ミネラルウォーター（ロット <code>SAMPLE-0001</code>）がある</td><td>2・4・6・10</td></tr>
+          <tr><td><code>WH0003</code> 外部委託倉庫</td><td>通常・拠点なし</td><td>在庫が無い。<strong>棚卸を使うケースはこの倉庫で行う</strong></td><td>7・8</td></tr>
+          <tr><td><code>WH0004</code> 本社不良品倉庫</td><td><strong>不良品</strong>・本社</td><td>不良品の返品の入れ先。出荷倉庫には選べず、引当の対象にもならない。本社倉庫と同じ拠点なので、本社倉庫から出した品の不良品の返品は、ここが初期値になる</td><td>0・6</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>004b の見本の受注</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>受注（このガイドでの呼び方）</th><th>受注日・納期</th><th>明細（出荷倉庫）</th><th>状態</th></tr></thead>
+        <tbody>
+          <tr><td><strong>ゼータ商事の引当済の受注</strong></td><td>2026/10/08・10/15</td><td>行1 ボールペン（黒）100本・行2 コピー用紙 5箱（本社倉庫）</td><td>受注確定・<strong>引当済</strong>・未出荷。出荷指示はまだ無い</td></tr>
+          <tr><td><strong>アルファ商事の一部出荷の受注</strong></td><td>2026/10/09・10/19</td><td>行1 トナーカートリッジ 10個・行2 デスクチェア 2脚（本社倉庫）</td><td>受注確定・引当済・<strong>一部出荷</strong>。出荷1件（10/10 確定：トナー 6・チェア 2）。トナーの残り4個は引当のまま</td></tr>
+          <tr><td><strong>ベータ流通の完了の受注</strong></td><td>2026/10/10・10/15</td><td>行1 ミネラルウォーター 20箱（大阪倉庫。ロット <code>SAMPLE-0001</code>）</td><td><strong>完了</strong>・出荷済。出荷1件（10/10 確定：20箱）。10/11 に返品2件</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>返品の見本（ベータ流通の出荷に対して）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>返品</th><th>理由</th><th>明細</th><th>入れた倉庫</th></tr></thead>
+        <tbody>
+          <tr><td>良品の返品</td><td>数量違い</td><td>ミネラルウォーター 1箱・良品（数え間違いで多く届いた分）</td><td>大阪倉庫（元の出荷倉庫）・ロット <code>SAMPLE-0001</code></td></tr>
+          <tr><td>不良品の返品</td><td>破損・不良（備考「外箱がつぶれていた分を引き取り」）</td><td>ミネラルウォーター 1箱・<strong>不良品</strong></td><td>本社不良品倉庫・ロット <code>SAMPLE-0001</code>（元のロットのまま）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>在庫（サンプルを入れた直後）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>商品</th><th>倉庫</th><th>ロット</th><th>実在庫</th><th>引当残数</th><th>有効在庫</th><th>引当の持ち主・備考</th></tr></thead>
+        <tbody>
+          <tr><td><code>P0001</code> ボールペン（黒）</td><td>本社倉庫</td><td>—</td><td class="num">500</td><td class="num">100</td><td class="num">400</td><td>ゼータ商事の受注</td></tr>
+          <tr><td><code>P0003</code> コピー用紙</td><td>本社倉庫</td><td>—</td><td class="num">80</td><td class="num">5</td><td class="num">75</td><td>ゼータ商事の受注</td></tr>
+          <tr><td><code>P0005</code> デスクチェア</td><td>本社倉庫</td><td>—</td><td class="num">10</td><td class="num">0</td><td class="num">10</td><td>12脚からアルファ商事へ2脚出荷した残り</td></tr>
+          <tr><td><code>P0010</code> トナーカートリッジ</td><td>本社倉庫</td><td>—</td><td class="num">39</td><td class="num">4</td><td class="num">35</td><td>45個からアルファ商事へ6個出荷。残り4個はアルファ商事の引当</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A101</code></td><td class="num">6</td><td class="num">0</td><td class="num">6</td><td><strong>期限切れ</strong>（引当の対象外）</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A102</code></td><td class="num">10</td><td class="num">0</td><td class="num">10</td><td><strong>期限間近</strong>（引当では最初に取られる）</td></tr>
+          <tr><td><code>P0008</code> コーヒー豆</td><td>本社倉庫</td><td><code>CB-A103</code></td><td class="num">20</td><td class="num">0</td><td class="num">20</td><td>期限内</td></tr>
+          <tr><td><code>P0001</code> ボールペン（黒）</td><td>大阪倉庫</td><td>—</td><td class="num">200</td><td class="num">0</td><td class="num">200</td><td></td></tr>
+          <tr><td><code>P0007</code> ミネラルウォーター</td><td>大阪倉庫</td><td><code>SAMPLE-0001</code></td><td class="num">281</td><td class="num">0</td><td class="num">281</td><td>300箱 − ベータ流通へ20箱 ＋ 良品の返品1箱</td></tr>
+          <tr><td><code>P0007</code> ミネラルウォーター</td><td>本社不良品倉庫</td><td><code>SAMPLE-0001</code></td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td>不良品の返品1箱（引当の対象外）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">クリアファイル（<code>P0004</code>）は本社倉庫に在庫0の行だけがある。事務机（<code>P0006</code>）・ボールペン（赤）（<code>P0002</code>）は在庫が無い。003 の見本の受注（2026/07〜10 の受注確定の受注）は、どれも<strong>受注確定・未引当</strong>のまま残っている（004b より前に作った受注のため）。</p>
+
+    <h3>このガイドで作る受注（すべてイプシロン商会）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>呼び方</th><th>明細（出荷倉庫）</th><th>作るケース</th><th>その後に使うケース</th></tr></thead>
+        <tbody>
+          <tr><td><strong>通しの受注</strong></td><td>行1 ボールペン（黒）50本・行2 コピー用紙 10箱（本社倉庫）</td><td>ステップ0</td><td>A-2・A-23・A-24・A-25</td></tr>
+          <tr><td>（練習の受注）</td><td>出荷倉庫を空にした行のある受注。最後に削除する</td><td>A-3</td><td>—</td></tr>
+          <tr><td>チェアの受注</td><td>デスクチェア 13脚（本社倉庫）</td><td>A-4（任意）</td><td>—</td></tr>
+          <tr><td><strong>受注 A</strong></td><td>行1 コーヒー豆 12袋（本社倉庫）</td><td>A-5</td><td>A-9〜A-14・A-17・A-19・A-28</td></tr>
+          <tr><td><strong>受注 B</strong></td><td>行1 コーヒー豆 25袋・行2 事務机 2台（本社倉庫）</td><td>A-6</td><td>A-7・A-19（キャンセル）</td></tr>
+          <tr><td>受注 C</td><td>行1 ミネラルウォーター 5箱（大阪倉庫に直す）</td><td>A-8（任意）</td><td>A-16・A-21</td></tr>
+          <tr><td>受注 D</td><td>行1 デスクチェア 4脚・行2 ボールペン（黒）3本（外部委託倉庫）</td><td>A-27（任意）</td><td>A-29</td></tr>
+          <tr><td>受注 E</td><td>行1 トナーカートリッジ 4個（外部委託倉庫）</td><td>A-30</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ステップ0 -->
+  <section id="step0">
+    <div class="sec-head"><span class="sec-num">00</span><h2>まず通しで触る</h2></div>
+    <p class="lead">細かいケースに入る前に、受注を1件作って、在庫を押さえ、倉庫から出し、一部が戻ってくるまでを1回通す。各段階で<strong>受注詳細の数の列</strong>と<strong>在庫詳細の3つの数</strong>がどう変わるかを、下の表と見比べる。</p>
+
+    <h3>場面</h3>
+    <p class="card" style="margin:0;padding:20px 24px;color:var(--text)">イプシロン商会から、<strong>ボールペン（黒）50本とコピー用紙10箱</strong>の注文が入った。営業が受注を登録して確定し、本社倉庫の在庫を押さえる。倉庫に「これを出して」と伝え、倉庫が出して確定する。数日後、ボールペンのうち<strong>2本が壊れていた</strong>と戻ってきた。</p>
+
+    <h3>操作</h3>
+    <ol class="card list">
+      <li><strong>受注を登録する</strong>：受注 →「＋ 新規作成」。『得意先』にイプシロン商会を選ぶ（<strong>『出荷倉庫（既定）』に本社倉庫が入る</strong>のを見る）。『担当者』に山田 太郎、『納期』に1週間後。1行目『商品』に <code>P0001</code>（ボールペン（黒））・数量 50、「行を追加」して <code>P0003</code>（コピー用紙）・数量 10（行の『出荷倉庫』にも本社倉庫が入っている）。「保存する」。</li>
+      <li><strong>受注確定</strong>：受注詳細で「受注確定」→ OK。ステータス「受注確定」の横に、引当状況「未引当」・出荷状況「未出荷」のバッジが出る。</li>
+      <li><strong>在庫引当</strong>：「在庫引当」→ OK。「すべての行を引き当てました。」。引当状況が「引当済」になり、「引当の内訳」のカードが出る。明細の『在庫詳細』のリンクで、本社倉庫のボールペン（黒）の在庫詳細を開く。</li>
+      <li><strong>出荷指示</strong>：受注詳細へ戻り「＋ 出荷指示」。『出荷予定日』は納期、『届け先』は「（得意先の住所）」、『指示数』は引当数（50・10）が初期値に入っている。そのまま「登録する」。出荷詳細に「出荷指示 SH… を登録しました。」、状態「出荷指示済」。</li>
+      <li><strong>出荷確定</strong>：出荷詳細で「出荷確定」。『出荷日』は今日、『確定数』は指示数（50・10）のまま「出荷確定」→ OK。「出荷 SH… を確定しました。受注 SO… が完了しました。」</li>
+      <li><strong>返品</strong>：出荷詳細で「＋ 返品」。『理由』に「破損・不良」。ボールペン（黒）の行の『返品する数』に 2、良品／不良品を「<strong>不良品</strong>」にする（<strong>『入れる倉庫』が本社不良品倉庫に変わる</strong>のを見る）。「登録する」→「返品 RT… を登録しました。」</li>
+      <li>受注詳細・在庫詳細（本社倉庫のボールペン（黒）・コピー用紙、本社不良品倉庫のボールペン（黒））を開き、下の2つの表と見比べる。</li>
+    </ol>
+
+    <h3>受注詳細の数（明細の列）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>段階</th><th>ステータス</th><th>引当状況</th><th>出荷状況</th><th>行1 ボールペン（黒）<br>受注数／引当数／指示中／出荷済数／打切数／未引当</th><th>行2 コピー用紙<br>受注数／引当数／指示中／出荷済数／打切数／未引当</th></tr></thead>
+        <tbody>
+          <tr><td>1 登録</td><td>作成中</td><td>—</td><td>—</td><td class="num">50 ／ 0 ／ 0 ／ 0 ／ 0 ／ 50</td><td class="num">10 ／ 0 ／ 0 ／ 0 ／ 0 ／ 10</td></tr>
+          <tr><td>2 受注確定</td><td>受注確定</td><td>未引当</td><td>未出荷</td><td class="num">50 ／ 0 ／ 0 ／ 0 ／ 0 ／ 50</td><td class="num">10 ／ 0 ／ 0 ／ 0 ／ 0 ／ 10</td></tr>
+          <tr><td>3 在庫引当</td><td>受注確定</td><td>引当済</td><td>未出荷</td><td class="num">50 ／ 50 ／ 0 ／ 0 ／ 0 ／ 0</td><td class="num">10 ／ 10 ／ 0 ／ 0 ／ 0 ／ 0</td></tr>
+          <tr><td>4 出荷指示</td><td>受注確定</td><td>引当済</td><td>未出荷</td><td class="num">50 ／ 50 ／ 50 ／ 0 ／ 0 ／ 0</td><td class="num">10 ／ 10 ／ 10 ／ 0 ／ 0 ／ 0</td></tr>
+          <tr><td>5 出荷確定</td><td><strong>完了</strong></td><td>—</td><td>出荷済</td><td class="num">50 ／ 0 ／ 0 ／ 50 ／ 0 ／ 0</td><td class="num">10 ／ 0 ／ 0 ／ 10 ／ 0 ／ 0</td></tr>
+          <tr><td>6 返品</td><td>完了のまま</td><td>—</td><td>出荷済</td><td class="num">変わらない</td><td class="num">変わらない</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>在庫詳細の数と、入出庫履歴に増える行</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>段階</th><th>本社倉庫 ボールペン（黒）<br>実在庫／引当残数／有効在庫</th><th>本社倉庫 コピー用紙<br>実在庫／引当残数／有効在庫</th><th>入出庫履歴に増える行（区分・増減・関連伝票）</th></tr></thead>
+        <tbody>
+          <tr><td>入れた直後</td><td class="num">500 ／ 100 ／ 400</td><td class="num">80 ／ 5 ／ 75</td><td>（引当の100・5 はゼータ商事の受注）</td></tr>
+          <tr><td>1 登録・2 受注確定</td><td class="num">変わらない</td><td class="num">変わらない</td><td>増えない</td></tr>
+          <tr><td>3 在庫引当</td><td class="num">500 ／ 150 ／ 350</td><td class="num">80 ／ 15 ／ 65</td><td>「引当」＋50.00 本（引当）・＋10.00 箱（引当）／受注</td></tr>
+          <tr><td>4 出荷指示</td><td class="num">変わらない</td><td class="num">変わらない</td><td>増えない（指示では在庫は動かない）</td></tr>
+          <tr><td>5 出荷確定</td><td class="num">450 ／ 100 ／ 350</td><td class="num">70 ／ 5 ／ 65</td><td>商品ごとに2行：「出庫」−50.00 本 と「出荷による引当の消し込み」−50.00 本（引当）／出荷（コピー用紙も同じ形で −10.00）</td></tr>
+          <tr><td>6 返品</td><td class="num">変わらない</td><td class="num">変わらない</td><td>本社不良品倉庫のボールペン（黒）に行ができて 2（引当残数 0）。「返品入庫」＋2.00 本／返品</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">数の関係は3つだけ：<strong>受注残</strong>＝受注数 − 出荷済数 − 打切数、<strong>未引当</strong>＝受注残 − 引当数、<strong>有効在庫</strong>＝実在庫 − 引当残数。出荷確定の前後で、有効在庫（350・65）は変わらない（実在庫と引当残数が同じだけ減るため）。</p>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>引当をしただけで、倉庫の実物は1本も動いていない。それでも「引当」を記録する意味は何？</span></summary>
+        <div class="answer">
+          <p>同じ在庫を<strong>2つの受注に約束しないため</strong>。引当をしないと、営業Aが「在庫400本あるので50本出せます」と答えた直後に、営業Bも同じ400本を見て別の得意先に約束してしまう。引当で「この50本はイプシロン商会の分」と押さえると、ほかの人には有効在庫（350本）だけが見える。</p>
+          <p>引当は実物を動かさないので、<strong>実在庫は変えず、引当残数だけを増やす</strong>。在庫の履歴にも「引当」の行が残り、誰がいつどの受注に押さえたかが追える。<a class="ref" href="design.html#allocation">S4</a><a class="ref" href="design.html#stock-entries">S6</a></p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>出荷確定で、在庫の履歴が「出庫」と「出荷による引当の消し込み」の2行になった。1行で両方を減らせば済むのでは？</span></summary>
+        <div class="answer">
+          <p>004a で決めた<strong>「実在庫は出庫・入庫などの行の合計、引当残数は引当・引当解除の行の合計で、あとから再現できる」</strong>という決まりを崩さないため。1行で両方の数を動かす区分を作ると、行を足し上げても実在庫と引当残数を分けて出せなくなる。</p>
+          <p>そこで、実在庫を減らす「出庫」と、引当残数を減らす「引当解除」の2行にした。画面では、出荷による引当解除を「出荷による引当の消し込み」と表示して、手で外した引当解除と見分けられるようにしている。<a class="ref" href="design.html#d12">D12</a></p>
+        </div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>2本が返品されたのに、受注の出荷済数は50のままで、受注も完了のまま。おかしくない？</span></summary>
+        <div class="answer">
+          <p>おかしくない。<strong>「50本出荷した」も「2本戻ってきた」も、どちらも起きた事実</strong>だから、両方を別々に記録する。出荷済数を48に減らすと、「50本出して2本戻った」のか「48本しか出していない」のか区別できなくなる。</p>
+          <p>受注は「約束」、出荷・返品は「実際に動いた事実」（学習資料 基本業務フロー Key Points 01）。代わりの品を送るなら新しい受注で送り、売上のマイナス（赤伝）は 005 で返品のデータから作る。<a class="ref" href="design.html#d10">D10</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ステップ1 -->
+  <section id="step1">
+    <div class="sec-head"><span class="sec-num">01</span><h2>受注の状態と引当状況・出荷状況</h2></div>
+    <span class="material"><b>学習資料</b>ステータス管理（Concept 01 ステータスとは何か・Concept 02 受注ステータスの状態遷移・Concept 04 ステータスと画面の連動）・基本業務フロー（Step 02 受注の出荷予定数量・出荷済数量）</span>
+
+    <h3>受注のステータス（4つ）</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "作成中（1）" as draft
+  state "受注確定（2）" as confirmed
+  state "完了（5）" as done
+  state "キャンセル（6）" as cancelled
+  [*] --> draft
+  draft --> confirmed: 受注確定（全行に出荷倉庫）
+  draft --> cancelled: キャンセル
+  confirmed --> draft: 作成中へ戻す（出荷前だけ）
+  confirmed --> cancelled: キャンセル（出荷前だけ）
+  confirmed --> done: 全部出荷・打ち切り（自動）
+  done --> confirmed: 出荷確定の取り消し（自動）
+      </pre>
+      <figcaption>画面のボタンで動かせるのは 1→2・1→6・2→1・2→6 だけ。完了との行き来（2→5・5→2）は、出荷確定・打ち切り・出荷確定の取り消しの中で自動で行われる。3・4 は欠番。</figcaption>
+    </figure>
+    <p class="note">図が表示されず記号の並んだ文字だけが見える場合は、インターネット接続を確認する（図の描画に外部のライブラリ Mermaid を読み込んでいる）。</p>
+
+    <h3>引当状況・出荷状況（受注の列に持つ）</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>列</th><th>値</th><th>決め方（商品の行の合計で見る）</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3"><code>allocation_status</code> 引当状況</td><td>未引当</td><td>引当数の合計＝0（引き当てる分が残っている）</td></tr>
+          <tr><td>一部引当</td><td>0 ＜ 引当数の合計 ＜ 受注残の合計</td></tr>
+          <tr><td>引当済</td><td>引当数の合計＝受注残の合計</td></tr>
+          <tr><td rowspan="3"><code>shipment_status</code> 出荷状況</td><td>未出荷</td><td>出荷済数の合計＝0</td></tr>
+          <tr><td>一部出荷</td><td>出荷済数がある・受注残が残っている</td></tr>
+          <tr><td>出荷済</td><td>出荷済数がある・受注残が0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead">受注一覧・受注詳細では、引当状況は受注確定のときだけ、出荷状況は受注確定・完了のときだけバッジで出る（それ以外は「—」）。</p>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>1本のステータスでは「どこまで進んだか」を表せない。</strong>003 は「受注確定 → 引当済 → 一部出荷 → 出荷完了」の1本だった。しかし「一部だけ引き当てたまま一部を出荷した」受注は、引当済とも一部出荷とも言い切れない。そこで<strong>ステータス（契約の状態）・引当状況・出荷状況の3つに分けた</strong>。3つめの見本「アルファ商事」は <strong>引当済・一部出荷</strong>で、1本のステータスでは表せない状態。<a class="ref" href="design.html#d3">D3</a></li>
+      <li><strong>番号 3・4 は欠番にし、5 を「完了」として使い続ける。</strong>保存済みの受注・ステータス履歴の値は 1・2・6 だけなので、番号を振り直さなければ移行が要らない。値の意味を後から変えないのは保守の一般的な決まり。<a class="ref" href="design.html#d14">D14</a></li>
+      <li><strong>完了は「全部出荷した」とき。請求を待たない。</strong>出荷済数＋打切数＝受注数になった受注は完了。請求は締め日で出荷をまとめて行う（005）ので、受注の完了を請求まで待つと、受注がいつまでも閉じない。<a class="ref" href="design.html#order-state">S2</a></li>
+      <li><strong>数は受注明細の列に段階ごとに持つ。</strong>受注数・引当数・出荷済数・打切数（請求済数は 005）。指示中の数は引当の行（<code>inventory_allocations</code>）の <code>instructed_quantity</code> の合計で出す。引当状況・出荷状況は、この数から決め直す値で、画面から入れない。<a class="ref" href="design.html#order-state">S2</a></li>
+      <li><strong>出荷倉庫は受注明細の行ごとに持ち、受注確定までに必須。</strong>得意先マスタに既定の出荷倉庫を持たせ、受注で得意先を選ぶと初期値に入る。届け先の地域で倉庫が決まり、商品によって倉庫が分かれることもあるため。<a class="ref" href="design.html#d4">D4</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>完了の受注は、画面のボタンで「受注確定」へ戻せない。でも出荷確定を取り消すと、受注確定に戻る。なぜ扱いを分けたの？</span></summary>
+        <div class="answer"><p>完了は「全部出荷した」という<strong>数の結果</strong>だから。人がボタンで完了にしたり戻したりすると、数と状態が食い違う（全部出荷したのに受注確定、など）。完了との行き来は、数を変える操作（出荷確定・打ち切り・出荷確定の取り消し）の最後に、数から決め直して自動で行う。画面から受注確定への変更が送られても、完了の受注なら拒否する。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>作成中の受注を受注確定しようとしたら、「出荷倉庫が入っていない行があります」で止まった。作成中のうちは空でも保存できるのはなぜ？</span></summary>
+        <div class="answer"><p>作成中は「下書き」だから。営業が得意先と話しながら明細を入れている途中で、どの倉庫から出すかまで決まっていないことはよくある。確定は「この内容で約束する」操作で、確定したら引当・出荷に進む。引当は行の出荷倉庫からだけ行うので、確定の時点で倉庫が決まっていないと引き当てられない。<a class="ref" href="design.html#order-warehouse">S3</a></p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-1</span><span class="tag tag-must">必須</span><span class="case-title">受注一覧で、3つの見本の状態を見分ける</span><span class="ref">テスト A-34・A-12</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注一覧の『引当状況』『出荷状況』で絞り込み、ゼータ商事（引当済）・アルファ商事（一部出荷）・ベータ流通（完了）の受注を探して、受注詳細の明細の列を見る</p>
+          <p><span class="lbl">見るところ</span>一覧の「引当」「出荷」の列のバッジ。アルファ商事は<strong>引当済・一部出荷</strong>。完了のベータ流通は「引当」が「—」。受注詳細の未引当が0より大きい行は amber の文字</p>
+          <p><span class="lbl">なぜそうなっているか</span>引当状況は「引当数の合計」と「受注残の合計」を比べて決める。アルファ商事は受注残4（トナー）に対して引当4なので、出荷の途中でも引当済になる。状態を3つに分けたから表せる <a class="ref" href="design.html#order-state">S2</a><a class="ref" href="design.html#d3">D3</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で『ステータス』の選択肢を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>作成中・受注確定・完了・キャンセルの4つ。初期値は作成中・受注確定・完了（キャンセルを除く）。『引当状況』（未引当・一部引当・引当済）と『出荷状況』（未出荷・一部出荷・出荷済）は空（絞らない）。</p></div>
+            </li>
+            <li>『出荷状況』の「一部出荷」だけにチェックして検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>アルファ商事の受注だけが出る。「引当」の列は「引当済」（青）、「出荷」の列は「一部出荷」（amber）。</p></div>
+            </li>
+            <li>出荷状況を外し、『引当状況』の「引当済」だけにチェックして検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ゼータ商事とアルファ商事の受注が出る（通しの受注は完了なので当たらない。引当状況の絞り込みは受注確定の受注だけに当たる）。</p></div>
+            </li>
+            <li>アルファ商事の受注詳細を開き、明細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行1 トナー：受注数 10・引当数 4・指示中 0・出荷済数 6・打切数 0・未引当 0。行2 デスクチェア：2・0・0・2・0・0。「出荷」のカードに出荷1件（出荷済・出荷日 2026/10/10）。</p></div>
+            </li>
+            <li>『ステータス』の「完了」だけにチェックして検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ベータ流通の受注と通しの受注が出る。ステータスは「完了」（teal）、「引当」は「—」、「出荷」は「出荷済」（teal）。</p></div>
+            </li>
+            <li>サイドメニューの「受注」から開き直す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>条件が初期に戻る（003 と同じ一覧の決まり）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-2</span><span class="tag tag-must">必須</span><span class="case-title">完了の受注は内容を変えられず、完了への遷移は自動で履歴に残る</span><span class="ref">テスト A-10・A-21</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ベータ流通の完了の受注と、ステップ0の通しの受注の受注詳細を開き、ボタンとステータス履歴を見る</p>
+          <p><span class="lbl">見るところ</span>003 のボタン（作成中へ戻す・キャンセル・編集）も、004b のボタン（在庫引当・引当解除・＋ 出荷指示・打ち切り）も出ない。ステータス履歴の最後に「受注確定 → 完了」の行があり、変更者は出荷確定をした人</p>
+          <p><span class="lbl">なぜそうなっているか</span>完了との行き来は数から決まる自動の遷移で、ボタンでは動かせない。自動の遷移もステータス履歴に残し、変更者は「その操作をした人」にする <a class="ref" href="design.html#order-state">S2</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で『ステータス』の「完了」だけにして検索し、通しの受注（イプシロン商会）の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「一覧に戻る」だけ。ステータス履歴に「（新規作成）→ 作成中」「作成中 → 受注確定」「受注確定 → 完了」の3行。3行目の変更日時は出荷確定をした時刻、変更者は初期管理者。</p></div>
+            </li>
+            <li>「出荷」のカードと「返品」のカードを見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>出荷1件（出荷済）と、返品1件（理由「破損・不良」）。受注詳細から出荷・返品へたどれる。</p></div>
+            </li>
+            <li>ベータ流通の完了の受注でも同じところを見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>同じくボタンが出ない。返品のカードに2件（数量違い・破損・不良）。明細の出荷済数は20のまま（返品で減らない）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-3</span><span class="tag tag-must">必須</span><span class="case-title">出荷倉庫は得意先から入り、空の行があると受注確定できない</span><span class="ref">テスト A-5・A-6・A-7</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>イプシロン商会の受注を作り、2行目の『出荷倉庫』を空にして作成中で保存し、受注確定を押す。『出荷倉庫』の選択肢も見る。最後にこの受注を削除する</p>
+          <p><span class="lbl">見るところ</span>得意先を選ぶとヘッダと行に本社倉庫が入る。確定は「出荷倉庫が入っていない行があります（行 2）。受注を編集して出荷倉庫を選んでください。」で止まる。選択肢に本社不良品倉庫は出ない</p>
+          <p><span class="lbl">なぜそうなっているか</span>作成中は空でも保存でき、確定のときに必須。引当は行の出荷倉庫からだけ行うため。不良品の倉庫は売れない在庫の置き場なので、出荷倉庫に選べない <a class="ref" href="design.html#order-warehouse">S3</a><a class="ref" href="design.html#d4">D4</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注 →「＋ 新規作成」。『得意先』にイプシロン商会を選ぶ。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『出荷倉庫（既定）』に本社倉庫が入る。1行目の『出荷倉庫』にも本社倉庫が入る。選択肢は本社倉庫・大阪倉庫・外部委託倉庫で、本社不良品倉庫は出ない。</p></div>
+            </li>
+            <li>1行目『商品』に <code>P0003</code>（コピー用紙）・数量 1。「行を追加」し、2行目に <code>P0003</code>・数量 1。
+              <div class="check"><span class="check-lbl">確かめる</span><p>足した2行目にも本社倉庫が入る。</p></div>
+            </li>
+            <li>2行目の『出荷倉庫』を空にし、『担当者』『納期』を入れて「保存する」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注を登録しました。」（作成中は空の行があっても保存できる）。受注詳細の2行目の出荷倉庫は「—」。</p></div>
+            </li>
+            <li>「受注確定」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>赤い文字「出荷倉庫が入っていない行があります（行 2）。受注を編集して出荷倉庫を選んでください。」。作成中のまま、ステータス履歴も増えない。</p></div>
+            </li>
+            <li>「削除」→ OK（作成中の受注は削除できる）。</li>
+          </ol>
+          <p class="note">見積から受注へ変換したときも、ヘッダと商品の行に得意先の既定の出荷倉庫が入る（テスト A-7）。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-4</span><span class="tag tag-opt">任意</span><span class="case-title">設計書の例どおりに、引当状況・出荷状況が変わる</span><span class="ref">テスト A-12</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>デスクチェア13脚の受注（本社倉庫の有効在庫は10）を作り、引当 → 出荷 → 入庫3脚 → 引当 → 出荷と進める。各段階で受注詳細のバッジと数を見る</p>
+          <p><span class="lbl">見るところ</span>一部引当・未出荷 → <strong>未引当・一部出荷</strong> → 引当済・一部出荷 → 完了（引当「—」・出荷済）。2段階目で「未引当」に戻るところが要点</p>
+          <p><span class="lbl">なぜそうなっているか</span>引当数は「引き当てたが、まだ出荷していない数」。出荷すると引当数は減り出荷済数に移るので、10脚出したあとは引当0・受注残3＝未引当 <a class="ref" href="design.html#order-state">S2</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>イプシロン商会の受注（行1 <code>P0005</code> デスクチェア 13）を作って受注確定し、「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「1 行を引き当てました。在庫が足りず、1 行に未引当が残っています（行 1：あと 3脚）。」が注意の色（amber）で出る。引当数 10・未引当 3。<strong>一部引当・未出荷</strong>。</p></div>
+            </li>
+            <li>「＋ 出荷指示」→「登録する」→「出荷確定」→「出荷確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>引当数 0・出荷済数 10・未引当 3。<strong>未引当・一部出荷</strong>。</p></div>
+            </li>
+            <li>入庫 →「＋ 入庫を登録」で、本社倉庫に <code>P0005</code> を 3（区分「仕入入庫」）。受注詳細で「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>引当数 3・未引当 0。<strong>引当済・一部出荷</strong>。</p></div>
+            </li>
+            <li>もう一度、出荷指示 → 出荷確定。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「受注 SO… が完了しました。」。ステータス<strong>完了</strong>・引当「—」・<strong>出荷済</strong>。出荷のカードに2件。本社倉庫のデスクチェアは 0。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ2 -->
+  <section id="step2">
+    <div class="sec-head"><span class="sec-num">02</span><h2>在庫引当</h2></div>
+    <span class="material"><b>学習資料</b>基本業務フロー（Step 02 受注確定時に在庫を引当）・バッチ処理（Pattern 03 在庫引当バッチ：在庫の引当判定・引当順序のルール）・トランザクション管理（Pattern 03 整合性保持：在庫引当と受注確定）</span>
+
+    <h3>引当で「どこから・いくつ取るか」</h3>
+    <ol class="card calc">
+      <li><span class="n">1</span><span>対象は<strong>受注確定の受注の、商品の行で未引当が0より大きい行</strong>（ステータスや引当状況ではなく、数で選ぶ）</span></li>
+      <li><span class="n">2</span><span>取るのは<strong>その行の出荷倉庫の、その商品の在庫だけ</strong>（ほかの倉庫は見ない）。不良品の倉庫からは取らない</span></li>
+      <li><span class="n">3</span><span>ロット管理する商品は、<strong>期限切れのロットを除き、賞味期限の近い順</strong>に取る（期限が空のロットは最初の入庫日の古い順で、期限のあるロットのあと）。期限間近のロットは対象</span></li>
+      <li><span class="n">4</span><span>1つのロットで足りなければ、<strong>次のロットへまたいで</strong>取る（引当の行はロットごとに1行）</span></li>
+      <li><span class="n">5</span><span>取れるのは各在庫の行の<strong>有効在庫（実在庫 − 引当残数）</strong>まで。全体で足りなければ<strong>足りる分だけ</strong>引き当て、残りは未引当で残す</span></li>
+      <li><span class="n">→</span><span>受注明細の引当数・引当の行・在庫の引当残数の3つを、1つのトランザクションで合わせて更新する</span></li>
+    </ol>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>足りる分だけ引き当てる。</strong>10個の注文に在庫が6個なら、6個を押さえて4個を未引当で残す。「全部か無しか」にすると、6個あるのに1個も押さえられず、その間にほかの受注に取られてしまう。最初の案は「全部か無しか」だったが、一般的な作りに合わせて選び直した。<a class="ref" href="design.html#d2">D2</a></li>
+      <li><strong>期限の近い順に取る（FEFO）。</strong>期限の近い品から出さないと、倉庫に期限切れが残る。食品の在庫管理の一般的な作り。担当者がロットを選ぶ形は作らない（毎回の手間が大きく、選び間違いも起きる）。<a class="ref" href="design.html#d5">D5</a></li>
+      <li><strong>期限切れのロットと不良品の倉庫は引き当てない。</strong>どちらも在庫の数には入っているが、売れない在庫。「あるか」と「出せるか」は別の話（004a で学んだ）。<a class="ref" href="design.html#allocation">S4</a></li>
+      <li><strong>引当解除は「出荷指示を出していない分」だけ。</strong>倉庫に「出して」と伝えた分を勝手に外すと、倉庫が出そうとした品が別の受注に回ってしまう。指示を出した分は、出荷指示を取り消してから外す。<a class="ref" href="design.html#allocation-table">S5</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>在庫が足りずに1つも引き当てられなかったとき、受注の <code>version</code> は進まない。なぜわざわざ進めないの？</span></summary>
+        <div class="answer"><p>何も変わっていないのに <code>version</code> を進めると、同じ受注の画面を開いていたほかの人の操作が、無駄に「他のユーザーがこの伝票を更新しました」で止まってしまう。<code>version</code> は「画面を開いたあとに内容が変わったか」を確かめるための番号なので、内容が変わったときだけ進める。<a class="ref" href="design.html#locking">S11</a></p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>本社倉庫に在庫が無くても、大阪倉庫にあれば引き当ててくれたほうが便利では？</span></summary>
+        <div class="answer"><p>どの倉庫から出すかで、送料・届く日・出荷の手配が変わる。システムが黙って大阪から引き当てると、営業は本社から出すつもりで納期を答えているのに、実際は大阪から送ることになる。だから引当は行の出荷倉庫からだけ行い、倉庫を変えたいときは人が決める（作成中へ戻して行の出荷倉庫を直す。A-8）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-5</span><span class="tag tag-must">必須</span><span class="case-title">期限の近い順に、ロットをまたいで引き当てる（期限切れは飛ばす）</span><span class="ref">テスト A-1</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 A（イプシロン商会・コーヒー豆 12袋・納期2週間後）を作って受注確定し、「在庫引当」。引当の内訳と、ロットの在庫詳細を見る</p>
+          <p><span class="lbl">見るところ</span>内訳は <code>CB-A102</code> 10（期限間近の amber）＋ <code>CB-A103</code> 2 の2行。期限切れの <code>CB-A101</code> は無い。在庫詳細に「引当 ＋10.00 袋（引当）」と受注番号のリンク。実在庫は変わらない</p>
+          <p><span class="lbl">なぜそうなっているか</span>期限の近い順に取り、1ロットで足りなければ次へまたぐ。期限切れは引当の対象外 <a class="ref" href="design.html#allocation">S4</a><a class="ref" href="design.html#d5">D5</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>イプシロン商会の受注（行1 <code>P0008</code> コーヒー豆 12、納期 2週間後）を作り、受注確定する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンに「在庫引当」（青）が出て、「引当解除」「＋ 出荷指示」「打ち切り」は出ない。明細の未引当 12（amber）。</p></div>
+            </li>
+            <li>「在庫引当」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この受注の未引当の分を、出荷倉庫の在庫から引き当てます。よろしいですか？」。OK のあと「すべての行を引き当てました。」。引当状況「引当済」。</p></div>
+            </li>
+            <li>「引当の内訳」を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行1 の2行：<code>CB-A102</code> 引当数 10（賞味期限に amber の「期限間近」）、<code>CB-A103</code> 引当数 2。倉庫はどちらも本社倉庫。「解除」は行1 の最初の行にだけ出る（解除は受注明細の行ごと）。</p></div>
+            </li>
+            <li><code>CB-A102</code> の行の「在庫詳細」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>実在庫 10.00・引当残数 10.00・有効在庫 0.00。入出庫履歴に区分「引当」・「+10.00 袋（引当）」・関連伝票「受注 SO…」（受注詳細へのリンク）。</p></div>
+            </li>
+            <li>在庫一覧で『商品』に <code>P0008</code> を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p><code>CB-A101</code>（期限切れ）は引当残数 0 のまま。<code>CB-A103</code> は 20／2／18。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-6</span><span class="tag tag-must">必須</span><span class="case-title">足りる分だけ引き当て、足りない行は未引当で残る</span><span class="ref">テスト A-2</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 B（イプシロン商会・行1 コーヒー豆 25袋・行2 事務机 2台）を作って受注確定し、「在庫引当」</p>
+          <p><span class="lbl">見るところ</span>注意の色（amber。エラーの赤ではない）で「1 行を引き当てました。在庫が足りず、2 行に未引当が残っています（行 1：あと 7袋・行 2：あと 2台）。」。コーヒー豆は <code>CB-A103</code> の残り18だけ、事務机は0。引当状況「一部引当」</p>
+          <p><span class="lbl">なぜそうなっているか</span>在庫が足りないのは異常ではなく正常な結果なので、エラーにせず注意の色で知らせる。括弧の中の並びは処理の順（倉庫 → 商品 → 行） <a class="ref" href="design.html#allocation">S4</a><a class="ref" href="design.html#d2">D2</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>イプシロン商会の受注（行1 <code>P0008</code> 25、行2 <code>P0006</code> 事務机 2）を作り、受注確定 →「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>上の文が amber で出る。行1 の引当数 18・未引当 7、行2 の引当数 0・未引当 2。引当の内訳は <code>CB-A103</code> 18 の1行（<code>CB-A102</code> は受注 A が全部押さえていて有効在庫0のため取らない）。</p></div>
+            </li>
+            <li>もう一度「在庫引当」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「在庫が足りず、引き当てられませんでした。」（amber）。数も状態も変わらない（受注の <code>version</code> も進まない）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-7</span><span class="tag tag-must">必須</span><span class="case-title">引当解除で、押さえた在庫を戻す</span><span class="ref">テスト A-3</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 B の引当の内訳で、行1 の「解除」を押す。<code>CB-A103</code> の在庫詳細を見る</p>
+          <p><span class="lbl">見るところ</span>確認「行 1（コーヒー豆）の引当を外します。よろしいですか？」。「引当を外しました（1 行）。」。引当状況「未引当」。在庫詳細の履歴に「引当解除」「-18.00 袋（引当）」・関連伝票は受注</p>
+          <p><span class="lbl">なぜそうなっているか</span>引当解除も在庫の履歴に残す（伝票が無い操作なので、履歴に操作した人も残す）。外せるのは出荷指示を出していない分だけ（A-10 で確かめる） <a class="ref" href="design.html#undo">S8</a><a class="ref" href="design.html#stock-entries">S6</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注 B の「引当の内訳」で、行1 の「解除」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「引当を外しました（1 行）。」。行1 の引当数 0・未引当 25。引当の内訳のカードが消え、ボタンは「在庫引当」だけになる。</p></div>
+            </li>
+            <li>在庫一覧から本社倉庫の <code>CB-A103</code> の在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>引当残数 2.00（受注 A の分だけ）・有効在庫 18.00。履歴に「引当 +18.00」と「引当解除 -18.00」の2行（どちらも関連伝票は受注 B）。</p></div>
+            </li>
+          </ol>
+          <p class="note">ヘッダの「引当解除」は、受注のすべての行の、出荷指示を出していない引当をまとめて外す。受注 B は A-19（キャンセル）でもう一度使う。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-8</span><span class="tag tag-opt">任意</span><span class="case-title">引当は行の出荷倉庫からだけ。倉庫を変えたいときは作成中へ戻して直す</span><span class="ref">テスト A-20</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 C（イプシロン商会・ミネラルウォーター 5箱・出荷倉庫 本社倉庫・納期1週間後）を確定して引き当てる。作成中へ戻し、行の出荷倉庫を大阪倉庫に直して確定し、もう一度引き当てる</p>
+          <p><span class="lbl">見るところ</span>本社倉庫には無いので「在庫が足りず、引き当てられませんでした。」（大阪倉庫に281箱あっても取らない）。大阪倉庫に直すと「すべての行を引き当てました。」で <code>SAMPLE-0001</code> から5</p>
+          <p><span class="lbl">なぜそうなっているか</span>引当は行の出荷倉庫からだけ。確定のまま行の倉庫は直せない（003 の「直すときは作成中へ戻す」を保つ）。戻すときに引当は自動で外れる <a class="ref" href="design.html#order-warehouse">S3</a><a class="ref" href="design.html#d9">D9</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>イプシロン商会の受注（行1 <code>P0007</code> 5、出荷倉庫は本社倉庫のまま）を作り、受注確定 →「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「在庫が足りず、引き当てられませんでした。」（amber）。</p></div>
+            </li>
+            <li>「作成中へ戻す」→ OK →「編集」で行1 の『出荷倉庫』を大阪倉庫にして保存 →「受注確定」→「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「すべての行を引き当てました。」。引当の内訳に大阪倉庫・<code>SAMPLE-0001</code> 5。大阪倉庫の <code>SAMPLE-0001</code> は 281／5／276。</p></div>
+            </li>
+          </ol>
+          <p class="note">受注 C は、A-16（出荷指示の一括作成）と A-21 で使う。このケースを飛ばした場合は、そこで並ぶ受注が1件少なくなる。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ3 -->
+  <section id="step3">
+    <div class="sec-head"><span class="sec-num">03</span><h2>出荷（指示と確定）</h2></div>
+    <span class="material"><b>学習資料</b>基本業務フロー（Step 03 出荷：在庫への影響・分割出荷・Key Points 01 契約と実績を分ける）・ステータス管理（Concept 02 出荷指示済 → 出荷済）</span>
+
+    <h3>出荷の流れ</h3>
+    <figure class="card diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "出荷指示済" as instructed
+  state "出荷済" as shipped
+  state "取り消し（論理削除）" as removed
+  [*] --> instructed: 出荷指示（在庫は動かない）
+  instructed --> shipped: 出荷確定（実在庫・引当残数が減る）
+  instructed --> removed: 出荷指示の取り消し（引当は残る）
+  shipped --> instructed: 出荷確定の取り消し（返品が無いとき）
+      </pre>
+      <figcaption>1つの出荷＝1受注×1倉庫。在庫が動くのは出荷確定のときだけ。出荷指示で動くのは引当の行の「指示中の数」（<code>instructed_quantity</code>）だけ。</figcaption>
+    </figure>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>出荷は「指示」と「確定」の2段階。</strong>営業が倉庫へ「これを出して」と伝える（出荷指示）のと、倉庫が実際に出した（出荷確定）のは別の時点・別の人。2つを分けると、「指示したのにまだ出ていない」「指示より少なく出た」が追える。<a class="ref" href="design.html#d6">D6</a></li>
+      <li><strong>予定と実績を別の列に持つ。</strong>出荷予定日と出荷日、指示数と確定数を分ける。確定で予定を上書きすると、予定どおりに出たかを追えない。005 の売上計上日は実績の出荷日を使う。<a class="ref" href="design.html#d16">D16</a></li>
+      <li><strong>指示より少なく確定したら、その出荷は閉じ、残りは引当のまま受注に戻る。</strong>次の出荷指示で出す（分割出荷）。確定の画面で「残り n は引当のまま受注に残ります」を行ごとに出してから確定する。<a class="ref" href="design.html#shipment-rules">S7</a></li>
+      <li><strong>出荷は引当のロットのまま。期限が切れたら止める。</strong>出荷指示書に載ったロットを出すのが一般的な作り。引当のあとに期限が切れたロットは、出荷指示・出荷確定でエラーにし、自動では付け替えない（担当者が気づかないうちに引当を動かさない）。<a class="ref" href="design.html#d8">D8</a></li>
+      <li><strong>出荷確定は取り消せる（請求前・返品が無いとき）。</strong>在庫の履歴は消さずに逆向きの行を足して戻し、出荷は出荷指示済に戻る。受注が完了なら受注確定へ戻る。<a class="ref" href="design.html#undo">S8</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>出荷指示を出しても在庫の数は変わらない。それなら出荷指示は何を守っているの？</span></summary>
+        <div class="answer"><p>「倉庫に渡した分」を守っている。指示を出した分は、引当の行の <code>instructed_quantity</code>（受注詳細の「指示中」）に入り、引当解除では外せなくなる。営業が引当を外して別の受注に回している間に、倉庫がその品を棚から出してしまう、という食い違いを防ぐ。在庫の数は実物が出たとき（確定）に初めて動く。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>6袋の指示に対して5袋しか出せなかった。確定数5で確定すると、残りの1袋はどうなる？ 指示を残したままにしないのはなぜ？</span></summary>
+        <div class="answer"><p>その出荷は閉じ、1袋は「指示していない引当」として受注に戻る。次の出荷指示で改めて出す。指示を残したままだと、出荷指示済の出荷がいつまでも残り、「この出荷はもう出したのか、まだなのか」が分からなくなる。1回の出荷は1回で閉じ、出せなかった分は次の出荷にする、が一般的な作り。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-9</span><span class="tag tag-must">必須</span><span class="case-title">出荷指示を登録する（在庫は動かない）</span><span class="ref">テスト A-8</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 A の「＋ 出荷指示」で、<code>CB-A102</code> の行の『指示数』を 6 にして（<code>CB-A103</code> は 2 のまま）登録する。受注詳細と在庫詳細を見る</p>
+          <p><span class="lbl">見るところ</span>出荷番号「SH＋出荷予定日の年月＋4桁」・状態「出荷指示済」・確定数「—」。受注 A の行1 は引当数 12・<strong>指示中 8</strong>。在庫詳細の数も履歴も変わらない</p>
+          <p><span class="lbl">なぜそうなっているか</span>出荷指示で動くのは引当の行の指示数だけ。在庫が減るのは確定のとき。出荷明細は引当の行（ロットごと）から作る <a class="ref" href="design.html#allocation-table">S5</a><a class="ref" href="design.html#shipment-rules">S7</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注 A の受注詳細で「＋ 出荷指示」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>受注番号・得意先・受注の納期（目安）・倉庫「本社倉庫」は表示だけ。『出荷予定日』の初期値は納期（今日以降のため）、『届け先』は「（得意先の住所）」（イプシロン商会は納品先を持たない）。明細は <code>CB-A102</code>（期限間近の amber）と <code>CB-A103</code> の2行で、引当数・指示できる数（10・2）、『指示数』の初期値は指示できる数。</p></div>
+            </li>
+            <li><code>CB-A102</code> の『指示数』を 6 にして「登録する」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>出荷詳細に「出荷指示 SH… を登録しました。」。状態「出荷指示済」（青）、明細の指示数 6・2、確定数「—」、指示した人・日時。ボタンは「出荷確定」「修正」「出荷指示を取り消す」。</p></div>
+            </li>
+            <li>受注詳細へ戻る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行1：引当数 12・指示中 8・出荷済数 0。引当の内訳の指示中は <code>CB-A102</code> 6・<code>CB-A103</code> 2。「出荷」のカードに出荷指示済の1件。<code>CB-A102</code> に指示していない引当（4）が残るので「＋ 出荷指示」は出たまま。出荷状況は「未出荷」のまま。</p></div>
+            </li>
+            <li><code>CB-A102</code> の在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>10.00／10.00／0.00 のまま。履歴は増えない。</p></div>
+            </li>
+          </ol>
+          <p class="note">この出荷を、A-12 までは「出荷 S1」と呼ぶ。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-10</span><span class="tag tag-must">必須</span><span class="case-title">出荷指示を出した分は、引当解除で外れない</span><span class="ref">テスト A-3</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 A のヘッダの「引当解除」を押す</p>
+          <p><span class="lbl">見るところ</span>確認「この受注の引当（出荷指示を出していない分 1 行・合計 4）を外して在庫に戻します。よろしいですか？」。「引当を外しました（1 行）。出荷指示を出している分（8）は外していません。」。行1 は引当数 8・指示中 8・未引当 4・<strong>一部引当</strong></p>
+          <p><span class="lbl">なぜそうなっているか</span>外せるのは「引当数 − 指示中の数」だけ。倉庫に渡した分を勝手に外さない <a class="ref" href="design.html#allocation-table">S5</a><a class="ref" href="design_order.html#order-show">受注詳細</a></p>
+        </div>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-11</span><span class="tag tag-must">必須</span><span class="case-title">出荷確定で在庫が減る。指示より少ない分は引当のまま受注に残る</span><span class="ref">テスト A-10・A-11</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>出荷 S1 の「出荷確定」で、<code>CB-A102</code> の『確定数』を 5 にして（<code>CB-A103</code> は 2）確定する。受注詳細・在庫詳細・出荷詳細を見る</p>
+          <p><span class="lbl">見るところ</span>入力に合わせて「残り 1 は引当のまま受注に残ります」。確定後、受注 A の行1 は出荷済数 7・引当数 1・指示中 0・未引当 4、<strong>一部引当・一部出荷</strong>。<code>CB-A102</code> は 5／1／4（有効在庫は確定の前後で同じ）。履歴に「出庫 -5.00 袋」と「出荷による引当の消し込み -5.00 袋（引当）」</p>
+          <p><span class="lbl">なぜそうなっているか</span>確定では、確定数だけ実在庫と引当残数を減らし、指示数は閉じる（指示 − 確定の分は指示していない引当に戻る）。履歴は出庫と引当解除の2行 <a class="ref" href="design.html#allocation-table">S5</a><a class="ref" href="design.html#d12">D12</a><a class="ref" href="design.html#d6">D6</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>出荷 S1 の出荷詳細で「出荷確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『出荷日』の初期値は今日、『確定数』の初期値は指示数（6・2）。「残り …」は出ていない。</p></div>
+            </li>
+            <li><code>CB-A102</code> の『確定数』を 5 にする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>その行に「残り 1 は引当のまま受注に残ります」が出る（入力に合わせて変わる）。</p></div>
+            </li>
+            <li>「出荷確定」→ 確認「出荷を確定します。在庫が減ります。指示より少ない行の残りは引当のまま受注に残ります。よろしいですか？」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「出荷 SH… を確定しました。」（受注は完了しないので、完了の文は付かない）。状態「出荷済」（teal）、確定数 5・2、確定した人・日時。ボタンは「＋ 返品」「出荷確定を取り消す」。</p></div>
+            </li>
+            <li>受注詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行1：受注数 12・引当数 1・指示中 0・出荷済数 7・未引当 4。引当状況「一部引当」・出荷状況「一部出荷」。「＋ 出荷指示」が出る（<code>CB-A102</code> の1袋）。</p></div>
+            </li>
+            <li><code>CB-A102</code> の在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>実在庫 5.00・引当残数 1.00・有効在庫 4.00。履歴に区分「出庫」・「-5.00 袋」と、区分「出荷による引当の消し込み」・「-5.00 袋（引当）」の2行。どちらも関連伝票は「出荷 SH…」。</p></div>
+            </li>
+          </ol>
+          <p class="note">確定数に指示数より多い数を入れると「指示数より多くは確定できません。」、全行を0にすると「確定数が全行0です。出せない場合は出荷指示を取り消してください。」で止まる（テスト A-11）。確定数0の行も「出せなかった」記録として残る。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-12</span><span class="tag tag-must">必須</span><span class="case-title">出荷確定の取り消し。返品のある出荷は取り消せない</span><span class="ref">テスト A-13</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>出荷 S1 の「出荷確定を取り消す」を押す。続けて、ベータ流通の完了の受注の出荷で「出荷確定を取り消す」を押す</p>
+          <p><span class="lbl">見るところ</span>S1 は出荷指示済に戻り、指示数は確定数（5・2）に置き換わる。<code>CB-A102</code> は 10／6／4 に戻り、履歴に「取消」の印の逆向きの2行。ベータ流通の出荷は「この出荷には取り消していない返品があるため、確定を取り消せません。先に返品を取り消してください。」で止まる</p>
+          <p><span class="lbl">なぜそうなっているか</span>履歴は書き換えず、逆向きの行を足して戻す（004a と同じ）。戻ってきた品の記録（返品）が出荷を指しているので、返品が残っているうちは出荷を無かったことにできない <a class="ref" href="design.html#undo">S8</a><a class="ref" href="design.html#shipment-rules">S7</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>出荷 S1 の出荷詳細で「出荷確定を取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この出荷の確定を取り消します。在庫は出荷前の数に戻り、出荷した数は引当に戻ります（出荷指示済に戻ります）。よろしいですか？」。OK のあと「出荷 SH… の確定を取り消しました。出荷指示済に戻っています。」。状態「出荷指示済」、出荷日・確定した人が空、指示数 5・2。</p></div>
+            </li>
+            <li>受注詳細と <code>CB-A102</code> の在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>受注 A の行1：引当数 8・指示中 7・出荷済数 0・未引当 4。出荷状況「未出荷」。在庫詳細は 10.00／6.00／4.00。履歴に「出庫 +5.00 袋」「出荷による引当の消し込み +5.00 袋（引当）」（「取消」の印）が足され、元の2行に「取消済」の印。</p></div>
+            </li>
+            <li>受注一覧で『ステータス』の「完了」だけにして、ベータ流通の受注を開き、「出荷」のカードの出荷番号から出荷詳細を開く。「出荷確定を取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>赤い文字「この出荷には取り消していない返品があるため、確定を取り消せません。先に返品を取り消してください。」。状態は「出荷済」のまま（ボタンは出たまま、押したときに理由が出る）。</p></div>
+            </li>
+          </ol>
+          <p class="note">完了の受注の出荷確定を取り消して「完了 → 受注確定」に戻るところは、A-24 で通しの受注を使って確かめる。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-13</span><span class="tag tag-must">必須</span><span class="case-title">引当のあとに期限が切れたロットは、出荷確定で止まる</span><span class="ref">テスト A-14</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span><code>CB-A102</code> の賞味期限を昨日に訂正し（004a の「期限を訂正する」）、出荷 S1 を確定しようとする。出荷指示を取り消し、引当解除 → 在庫引当で引き当て直す。最後に期限を元の日付へ戻す</p>
+          <p><span class="lbl">見るところ</span>受注詳細・出荷一覧・確定の画面に赤い「期限切れ」。確定は画面の上の赤い帯「コーヒー豆のロット CB-A102 は期限切れのため出荷できません。出荷指示を取り消し、引当を解除して引き当て直してください。 何も登録していません。」。引き当て直すと <code>CB-A103</code> から12</p>
+          <p><span class="lbl">なぜそうなっているか</span>期限切れの品は出荷しない。引当を自動で付け替えると担当者が気づかないうちに出すロットが変わるため、止めて人に直させる <a class="ref" href="design.html#d8">D8</a><a class="ref" href="design.html#shipment-rules">S7</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>ロット →『商品』に <code>P0008</code> → <code>CB-A102</code> の詳細。<strong>今の賞味期限を書き留めておく</strong>（あとで戻す）。「期限を訂正する」で『賞味期限』を昨日にして保存する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「ロットの期限を訂正しました。」。変更の履歴に「訂正」の行（元の日付もここで分かる）。</p></div>
+            </li>
+            <li>受注 A の受注詳細と、出荷一覧を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>引当の内訳の <code>CB-A102</code> の賞味期限に赤い「期限切れ」。出荷一覧の S1 の状態の横にも赤い「期限切れ」。</p></div>
+            </li>
+            <li>S1 の「出荷確定」→ そのまま「出荷確定」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確定の画面に戻り、上の赤い帯の文が出る。入力は保たれ、在庫・状態は変わらない。</p></div>
+            </li>
+            <li>出荷詳細で「出荷指示を取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この出荷指示を取り消します。引当は受注に残ります。よろしいですか？」。受注詳細に「出荷指示 SH… を取り消しました。」。行1 の引当数 8・指示中 0。出荷のカードから S1 が消える（論理削除）。在庫は動かない。</p></div>
+            </li>
+            <li>ヘッダの「引当解除」→ OK、続けて「在庫引当」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「引当を外しました（1 行）。」のあと「すべての行を引き当てました。」。引当の内訳は <code>CB-A103</code> 12 の1行（期限切れの <code>CB-A102</code> は飛ばす）。</p></div>
+            </li>
+            <li><code>CB-A102</code> のロット詳細で「期限を訂正する」から、賞味期限を書き留めた日付に戻す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>在庫一覧で <code>CB-A102</code> が再び「期限間近」（10.00／0.00／10.00）。</p></div>
+            </li>
+          </ol>
+          <p class="note">期限切れのロットでも<strong>返品はできる</strong>（戻ってきた事実を記録する。引当の対象外になるだけ）。出荷指示の登録の画面でも、期限切れのロットの行に数を入れると、その行に同じ文が赤い文字で出て登録できない（テスト A-14）。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-14</span><span class="tag tag-opt">任意</span><span class="case-title">出荷指示の修正（数・出荷予定日）</span><span class="ref">テスト A-9</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 A の「＋ 出荷指示」で12のまま登録し、出荷詳細の「修正」で『指示数』を13にして保存する。続けて10・『出荷予定日』を明日にして保存する</p>
+          <p><span class="lbl">見るところ</span>13 はその行に赤い文字「指示数が、指示できる数（12）を超えています。」（上に「入力内容を確認してください。」）。10 は「出荷指示を更新しました。」で、受注 A の指示中 10</p>
+          <p><span class="lbl">なぜそうなっているか</span>確定前の出荷指示は、数・出荷予定日・届け先を直せる。指示できるのは「指示していない引当＋この出荷の指示数」まで <a class="ref" href="design_shipment.html#shipment-form">出荷指示の修正</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <p class="note">ここで作った出荷（<code>CB-A103</code> 10 の出荷指示済）を、A-17 で「受注 A の出荷」と呼ぶ。このケースを飛ばす場合は、A-17 の前に受注 A の「＋ 出荷指示」で1件登録しておく。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ4 -->
+  <section id="step4">
+    <div class="sec-head"><span class="sec-num">04</span><h2>まとめて行う処理</h2></div>
+    <span class="material"><b>学習資料</b>バッチ処理（Pattern 01 バッチ処理の基本構造：起動方式・実行ログ・多重起動の防止・Pattern 03 在庫引当バッチ・Key Points 03 自動化できない例外は人に渡す）</span>
+
+    <h3>3つの処理の形</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>処理</th><th>画面</th><th>対象</th><th>1件の単位（1トランザクション）</th><th>結果の残し方</th></tr></thead>
+        <tbody>
+          <tr><td>一括引当</td><td>出荷 → 一括引当</td><td>受注確定で未引当の分がある受注（納期・倉庫で絞れる）</td><td>1受注</td><td>実行履歴（<code>batch_execution_logs</code>）に1行。受注ごとの結果も残す</td></tr>
+          <tr><td>出荷指示の一括作成</td><td>出荷 → 出荷指示の一括作成</td><td>選んだ倉庫に、指示していない引当がある受注</td><td>1受注×1倉庫（＝1出荷）</td><td>画面に結果（作った出荷・作れなかった受注と理由）</td></tr>
+          <tr><td>まとめて確定</td><td>出荷一覧のチェックボックス</td><td>選んだ出荷指示済の出荷（指示どおりの数で）</td><td>1出荷</td><td>画面に結果（確定した件数・確定できなかった出荷と理由）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>毎日の仕事は「まとめて」が中心。</strong>入荷を待っていた受注をまとめて引き当て、今日出す分の出荷指示をまとめて作り、倉庫は指示どおりに出せたものをまとめて確定する。数が違うものだけ1件ずつ直す。1件ずつの操作だけでは、件数が増えると回らない。<a class="ref" href="design.html#d7">D7</a></li>
+      <li><strong>1件ずつのトランザクションで処理し、途中の1件が失敗しても残りを続ける。</strong>学習資料の形「対象を抜き出す → 1件ずつ処理 → 結果を記録」。全体を1つのトランザクションにすると、100件目の1件の失敗で99件の引当まで巻き戻ってしまう。<a class="ref" href="design.html#bulk">S10</a></li>
+      <li><strong>一括引当の順番は「納期 → 受注日 → 受注番号」。</strong>納期の近い受注から在庫を回すと、納期遅れが減る。納期で絞れるのは、遠い先の納期の受注が近い納期の在庫を取らないようにするため。<a class="ref" href="design.html#d1">D1</a></li>
+      <li><strong>一括引当は多重起動を防ぎ、実行履歴を必ず残す。</strong>同じ会社で実行中の記録があれば始めない（開始から60分を過ぎた記録は止まったものとみなす）。結果は「全部引当・一部引当・引き当てられなかった・エラー」で受注ごとに残し、人が後から確かめる。<a class="ref" href="design_allocation_batch.html#batch-processing">処理の流れ</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>一括引当は多重起動を防ぐのに、出荷指示の一括作成・まとめて確定は防がない。同じ出荷を2回確定してしまわない？</span></summary>
+        <div class="answer"><p>しない。まとめて確定も1出荷ずつ、受注と出荷をロックしてから「まだ出荷指示済か」を確かめる。2人が同時に同じ出荷を確定しようとしても、後の人はロックが外れるのを待ち、そのときにはもう出荷済なので「この出荷はすでに確定しています。」で飛ばされる。一括引当も同じ仕組みで二重の引当は起きないが、全件を何分もかけて走らせる処理なので、2つ同時に動くと無駄が大きく、どちらが何をしたか分かりにくい。そこで実行の記録で「今動いている」を見せ、始めさせない。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>一括引当で「在庫が足りず、引き当てられなかった」受注は、エラーではなく「正常」に数えられる。なぜ？</span></summary>
+        <div class="answer"><p>在庫が足りないのは、処理が正しく動いた結果だから。エラーは「処理そのものが失敗した」（拒否・想定外の例外）ときだけに使う。足りなかった受注は「受注ごとの結果」に一覧で出し、仕入を急ぐか・得意先に連絡するかは人が決める（学習資料 Key Points 03「自動化できない例外は人に渡す」）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-15</span><span class="tag tag-must">必須</span><span class="case-title">一括引当を、倉庫で絞って実行する</span><span class="ref">テスト A-18</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>サイドメニュー「一括引当」で、『倉庫』に<strong>大阪倉庫</strong>を選んで「件数を見る」→「一括引当を実行」。実行結果の詳細と実行履歴を見る</p>
+          <p><span class="lbl">見るところ</span>「今の条件の対象：受注 3 件・行 4 行」。実行後「一括引当が終わりました：全部引当 1 件・一部引当 1 件・引き当てられなかった 1 件・エラー 0 件。」。受注ごとの結果は納期の早い順</p>
+          <p><span class="lbl">なぜそうなっているか</span>対象はベータ流通の 003 の見本の受注確定の受注3件（受注 C は引当済なので入らない）。大阪倉庫にコピー用紙は無いので、コピー用紙の行は足りないまま残る <a class="ref" href="design_allocation_batch.html#batch-processing">処理の流れ</a><a class="ref" href="design.html#d1">D1</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>サイドメニュー「出荷」→「一括引当」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>説明文「受注確定で未引当の分が残っている受注を、納期の早い順（同じ納期は受注日・受注番号の順）に、行の出荷倉庫の在庫から引き当てます。…」、実行の条件のカード（納期（この日まで）・倉庫）、下に実行履歴（サンプルを入れた直後は「まだ実行していません。」）。</p></div>
+            </li>
+            <li>『倉庫』に大阪倉庫を選び「件数を見る」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「今の条件の対象：受注 3 件・行 4 行」。条件は画面に残る。</p></div>
+            </li>
+            <li>「一括引当を実行」→ 確認「条件に合う受注を、納期の早い順に引き当てます（受注 3 件）。よろしいですか？」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>実行結果の詳細に移り、上の終わりの文が出る。実行のカードに開始・終了日時・実行者・条件「大阪倉庫」・対象 3・正常 3・エラー 0・状態「正常終了」（teal）。</p></div>
+            </li>
+            <li>「受注ごとの結果」を上から読む。
+              <div class="check"><span class="check-lbl">確かめる</span><p>1件目（コピー用紙 20箱の受注）：引き当てられなかった（灰色）「在庫が足りず、引き当てられませんでした。」。2件目（コピー用紙 15箱・ミネラルウォーター 20箱の受注）：一部引当（amber）「1 行を引き当てました。在庫が足りず、1 行に未引当が残っています（行 1：あと 15箱）。」。3件目（ミネラルウォーター 50箱の受注）：全部引当（teal）。受注番号は受注詳細へのリンク。</p></div>
+            </li>
+            <li>「← 一括引当に戻る」で実行履歴を見る。大阪倉庫の <code>SAMPLE-0001</code> の在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>実行履歴の先頭にこの実行。内訳「全部引当 1・一部引当 1・引き当てられなかった 1」。在庫詳細は 281.00／75.00／206.00（受注 C の5＋20＋50。A-8 を飛ばしたなら 70）。「引当中の受注」に3件が並ぶ。</p></div>
+            </li>
+          </ol>
+          <p class="note"><strong>『倉庫』を「すべて」にして実行しない</strong>（本社倉庫の 003 の見本の受注確定の受注もまとめて引き当て、ボールペン・コピー用紙などの数が変わる）。試すなら、ガイドを一通り終えてから。元に戻すにはサンプルを入れ直す。このケースのあとも、大阪倉庫の3件の受注は引当のまま残る（A-16・A-17 で使う）。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-16</span><span class="tag tag-must">必須</span><span class="case-title">出荷指示の一括作成</span><span class="ref">テスト A-15・A-16</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>「出荷指示の一括作成」を開き、『倉庫』に大阪倉庫を選んで検索する。受注 C（イプシロン商会）のチェックを外し、「選んだ受注の出荷指示を作る」</p>
+          <p><span class="lbl">見るところ</span>倉庫を選ぶまでは「倉庫を選んでください。」で一覧が出ない。納期の早い順に3件（ベータ流通2件・受注 C）。「出荷指示を 2 件作りました（SH… から SH…）。」のあと、一覧には受注 C だけが残る</p>
+          <p><span class="lbl">なぜそうなっているか</span>1受注×1倉庫で1出荷。倉庫ごとに出荷を作るので、倉庫は必須。選んだ受注の、指示していない引当を<strong>すべて</strong>指示数にする（減らしたいときは作ったあとに修正する） <a class="ref" href="design_shipment.html#shipment-bulk">一括作成</a><a class="ref" href="design.html#d7">D7</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>サイドメニュー「出荷指示の一括作成」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「倉庫を選んでください。」が出て、一覧は出ない。</p></div>
+            </li>
+            <li>『倉庫』に大阪倉庫を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>納期の早い順に、ミネラルウォーター 20箱のベータ流通の受注 → 50箱のベータ流通の受注 → 受注 C。チェックボックスは初期値ですべてチェック。「指示する内容」は「1行（合計 20）」「1行（合計 50）」「1行（合計 5）」。届け先はベータ流通の納品先と「得意先の住所」。</p></div>
+            </li>
+            <li>受注 C のチェックを外し、『出荷予定日』は今日のまま「選んだ受注の出荷指示を作る」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「選んだ 2 件の受注について、大阪倉庫 の出荷指示を作ります。よろしいですか？」。OK のあと同じ画面に「出荷指示を 2 件作りました（SH… から SH…）。」。一覧に受注 C だけが残る。</p></div>
+            </li>
+          </ol>
+          <p class="note">期限切れのロットの引当の行は入れない（その受注の他の行で作る。全部が期限切れなら作らず、理由を出す）。対象が200件を超えると「対象が 200 件を超えています。条件を絞ってください（先頭の 200 件を出しています）。」で先頭の200件だけを出す（テスト A-15・A-16。サンプルでは起こせない）。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-17</span><span class="tag tag-must">必須</span><span class="case-title">出荷一覧でまとめて確定する（確定できない出荷は飛ばして理由が出る）</span><span class="ref">テスト A-17</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>出荷一覧（状態「出荷指示済」）を開いたまま、別のタブで受注 A の出荷の出荷指示を取り消す。元のタブで「すべて選ぶ」→「選んだ出荷を指示どおりに確定」</p>
+          <p><span class="lbl">見るところ</span>「2 件を確定しました。完了した受注：SO…。」と、赤い帯「確定できなかった出荷 1 件：」に「SH…：出荷指示が取り消されています。」。ミネラルウォーター 50箱の受注は完了、20箱の受注は一部出荷</p>
+          <p><span class="lbl">なぜそうなっているか</span>1出荷ずつのトランザクションで、ロックしたあとの状態を確かめる。<code>version</code> は見ない（まとめて行う処理は、画面を開いた時点ではなくロック後の状態で判断する） <a class="ref" href="design_shipment.html#shipment-bulk-confirm">まとめて確定</a><a class="ref" href="design.html#bulk">S10</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>サイドメニュー「出荷一覧」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『状態』の初期値は「出荷指示済」。出荷予定日の昇順に、大阪倉庫の2件（今日）と受注 A の出荷（本社倉庫）の3件。各行にチェックボックス。ボタンの近くに「数が指示と違う出荷は、まとめて確定に入れず、出荷詳細から1件ずつ確定してください。」</p></div>
+            </li>
+            <li>別のタブで受注 A の出荷の出荷詳細を開き、「出荷指示を取り消す」→ OK。</li>
+            <li>元のタブ（開き直さない）で「すべて選ぶ」を付け、『出荷日』は今日のまま「選んだ出荷を指示どおりに確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「選んだ 3 件の出荷を、指示どおりの数で確定します。在庫が減ります。よろしいですか？」。OK のあと同じ一覧に上の結果。確定した2件は「出荷指示済」の一覧から消える。</p></div>
+            </li>
+            <li>大阪倉庫の <code>SAMPLE-0001</code> の在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>211.00／5.00／206.00（実在庫が70減り、引当残数も70減る。残る5は受注 C）。</p></div>
+            </li>
+          </ol>
+          <p class="note">このケースで、003 の見本のベータ流通の受注が完了（50箱）・一部出荷（20箱）に変わる。受注 A は引当（<code>CB-A103</code> 12）が残ったまま、出荷は無くなる。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-18</span><span class="tag tag-opt">任意</span><span class="case-title">（読むだけ）一括引当の多重起動の防止と、途中で止まったとき</span><span class="ref">テスト A-19</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>テストケース A-19 と、仕様書 design_allocation_batch.html の「処理の流れ」を読む（画面の実行は一瞬で終わるため、「実行中」を手では作れない）</p>
+          <p><span class="lbl">見るところ</span>実行中の記録があると、注意の色の帯「{実行者} が {開始日時} から実行中です。」が出て、「一括引当を実行」が出ない。開始から60分を過ぎた記録は止まったものとみなし、次の実行が「異常終了」に変えてから始める</p>
+          <p><span class="lbl">なぜそうなっているか</span>始めるときに会社の行をロックして「実行中」を確かめ、記録を作る（2人が同時に押しても1人しか始まらない）。異常で止まった記録が残り続けると二度と実行できなくなるため、60分で区切る。DB の接続が切れたときだけは、続けても失敗し続けるので途中で止め、それまでに処理した受注の引当は残す <a class="ref" href="design_allocation_batch.html#batch-processing">処理の流れ</a><a class="ref" href="design.html#bulk">S10</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ5 -->
+  <section id="step5">
+    <div class="sec-head"><span class="sec-num">05</span><h2>戻し方</h2></div>
+    <span class="material"><b>学習資料</b>ステータス管理（Concept 02 キャンセルと返品の分け方・Concept 04 ステータスと画面の連動）</span>
+
+    <h3>いつ、どれで戻すか</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>やりたいこと</th><th>出荷が始まる前</th><th>出荷が始まったあと</th></tr></thead>
+        <tbody>
+          <tr><td>押さえた在庫を戻す</td><td>引当解除（行ごと・まとめて）</td><td>引当解除（指示していない分だけ）</td></tr>
+          <tr><td>受注の内容を直す</td><td>作成中へ戻す（<strong>引当は自動で外れる</strong>）→ 編集 → 受注確定</td><td>できない。数を減らす → 打ち切り／増やす・商品を足す → 新しい受注</td></tr>
+          <tr><td>受注をやめる</td><td>キャンセル（引当は自動で外れる）</td><td>できない。残りを出さない → 打ち切り</td></tr>
+          <tr><td>出荷をやめる</td><td>—</td><td>出荷指示の取り消し（確定前）／出荷確定の取り消し（確定後・返品が無いとき）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead">「出荷が始まった」とは、取り消していない出荷（出荷指示済・出荷済）が1件でもあるか、出荷済数が0でない行があること。<strong>出荷指示だけでも始まった扱い</strong>になる（A-21）。</p>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>確定した受注を直すときは、作成中へ戻す（003 の決まりを保つ）。</strong>一般的な作りは「確定のまま数を直せる」形だが、003 で「直すときは作成中へ戻す」と決めたのを保った（ユーザーの選択）。その代わり、戻せるのは出荷が始まる前だけにし、戻すときに引当を自動で外す。<a class="ref" href="design.html#d9">D9</a></li>
+      <li><strong>出荷が始まったら、残りは「打ち切り」で閉じる。</strong>一部を出したあとで「残りはもう要らない」となったとき、受注をキャンセルすると出荷した事実と食い違う。打ち切りは「この数はもう出荷しない」と行ごとに決めて記録する（取り消しは作らない）。全行の受注残が0になれば完了。<a class="ref" href="design.html#undo">S8</a></li>
+      <li><strong>打ち切っても受注の金額は変えない。</strong>受注は約束の記録で、金額は確定のときのまま（003 D1）。請求は出荷した分だけ（005）。</li>
+      <li><strong>何も出荷していない受注は打ち切れない。</strong>全行を打ち切る＝何も出さずに終わる、はキャンセルと同じことなので、キャンセルへ案内する。<a class="ref" href="design.html#undo">S8</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>打ち切りで引当を外すとき、外すのは「期限の遠いロット」から。引き当てたときと逆の順にするのはなぜ？</span></summary>
+        <div class="answer"><p>残った受注残に、<strong>期限の近いロットを残す</strong>ため。引当は期限の近い順に取るので、残りを外すときは期限の遠い（新しい）ロットから外すと、外したあとの引当は「期限の近い順に取った」形のまま保たれる。外した期限の遠いロットは、ほかの受注に回せばよい。<a class="ref" href="design_order.html#order-closing">打ち切り</a></p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>出荷指示を出しただけ（まだ1個も出荷していない）なのに、作成中へ戻せない。厳しすぎない？</span></summary>
+        <div class="answer"><p>出荷指示は「倉庫に渡した」状態で、倉庫はもう棚から出し始めているかもしれない。受注を作成中へ戻して数や倉庫を変えると、倉庫の手元の指示と受注が食い違う。だから出荷指示を取り消してから戻す（取り消せば戻せる。A-21）。手順を1つ挟むことで、「倉庫に渡した指示を引き上げた」ことがはっきりする。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-19</span><span class="tag tag-must">必須</span><span class="case-title">キャンセル・作成中へ戻すと、引当が自動で外れる</span><span class="ref">テスト A-20</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 B で「在庫引当」をしてから「キャンセル」。受注 A（引当 12・出荷なし）で「作成中へ戻す」。それぞれの確認の文と完了の文を見る</p>
+          <p><span class="lbl">見るところ</span>確認の文に「引当 1 行（合計 18）を外して在庫に戻します。」、完了の文に「引当 1 行（合計 18）を外して在庫に戻しました。」が足される。受注 A も同じ形で「合計 12」。コーヒー豆の引当残数がすべて0に戻る</p>
+          <p><span class="lbl">なぜそうなっているか</span>状態の変更と引当の解除を1つのトランザクションで行う。戻した受注・キャンセルした受注に引当が残ると、在庫がいつまでも押さえられたままになる <a class="ref" href="design_order.html#order-status-ops">作成中へ戻す・キャンセル</a><a class="ref" href="design.html#d9">D9</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注 B で「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「1 行を引き当てました。…（行 1：あと 7袋・行 2：あと 2台）。」。今度は <code>CB-A102</code> 10（期限間近。A-13 で期限を戻したので最初に取られる）＋ <code>CB-A103</code> 8。</p></div>
+            </li>
+            <li>「キャンセル」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この受注をキャンセルします。引当 1 行（合計 18）を外して在庫に戻します。キャンセルは元に戻せません。よろしいですか？」。OK のあと「受注をキャンセルしました。引当 1 行（合計 18）を外して在庫に戻しました。」。</p></div>
+            </li>
+            <li>受注 A で「作成中へ戻す」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この受注を作成中へ戻します。引当 1 行（合計 12）を外して在庫に戻します。よろしいですか？」。OK のあと「作成中へ戻しました。引当 1 行（合計 12）を外して在庫に戻しました。」。ステータス「作成中」・引当状況「—」・引当の内訳のカードが無い。ステータス履歴に「受注確定 → 作成中」。</p></div>
+            </li>
+            <li>在庫一覧で『商品』に <code>P0008</code> を選んで検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p><code>CB-A102</code> 10／0／10、<code>CB-A103</code> 20／0／20。在庫詳細の履歴に「引当解除」（関連伝票は受注 B・受注 A）。</p></div>
+            </li>
+          </ol>
+          <p class="note">引当の無い受注では、確認・完了の文に引当の文が付かない（A-8 の「作成中へ戻す」で見たとおり）。受注 A は A-28 でもう一度確定して使う。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-20</span><span class="tag tag-must">必須</span><span class="case-title">出荷が始まった受注は打ち切りで閉じる</span><span class="ref">テスト A-21・A-22</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>アルファ商事の一部出荷の受注で、ボタンと案内文を見る。「打ち切り」でトナーの残り4個を打ち切る（先に 5 と、理由を空にしたときのエラーも見る）</p>
+          <p><span class="lbl">見るところ</span>「作成中へ戻す」「キャンセル」が無く、「出荷が始まっているため、作成中へ戻す・キャンセルはできません。残りを出さない場合は打ち切りを使ってください。」。打ち切ると「1 行を打ち切りました。受注が完了しました。」、トナーの引当4が外れて本社倉庫のトナーは 39／0／39</p>
+          <p><span class="lbl">なぜそうなっているか</span>打ち切れるのは「受注残 − 指示中の数」まで。打ち切ったあとの受注残を超える引当は自動で外す。全行の受注残が0になれば完了（2→5） <a class="ref" href="design.html#undo">S8</a><a class="ref" href="design_order.html#order-closing">打ち切り</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注一覧で『出荷状況』の「一部出荷」にして、アルファ商事の受注を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ボタンは「引当解除」「＋ 出荷指示」「打ち切り」（グレー）など。「作成中へ戻す」「キャンセル」が無く、ボタンの下に上の案内文。</p></div>
+            </li>
+            <li>「打ち切り」を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>受注残のある行だけが出る：トナー（受注数 10・出荷済数 6・打切数 0・指示中 0・引当数 4・打ち切れる数 4）。デスクチェアの行は受注残0なので出ない。『理由』のラベルに赤い「 *」。説明文「もう出荷しない数を行ごとに入れます（空の行は打ち切りません）。…受注の金額は変わりません。」</p></div>
+            </li>
+            <li>『打ち切る数』に 5、『理由』を空にして「打ち切る」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>行の下に「打ち切れる数より多くは入力できません。」、理由の下に「理由は必須項目です。」。何も登録されない。</p></div>
+            </li>
+            <li>「残りすべて」で 4 を入れ、『理由』に「得意先の都合で残りは不要になった」と入れて「打ち切る」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「入れた数を打ち切ります。打ち切った数は出荷しません（取り消せません）。引当がある場合は外して在庫に戻します。よろしいですか？」。OK のあと「1 行を打ち切りました。受注が完了しました。」。</p></div>
+            </li>
+            <li>受注詳細と、本社倉庫のトナーカートリッジの在庫詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ステータス「完了」・出荷状況「出荷済」。トナーの打切数 4・引当数 0。「打ち切りの履歴」に日時・行 1・トナーカートリッジ・4・理由・打ち切った人。受注の金額は変わらない。在庫詳細は 39.00／0.00／39.00、履歴に「引当解除 -4.00 個（引当）」（関連伝票は受注）。</p></div>
+            </li>
+          </ol>
+          <p class="note">このケースで、見本の「一部出荷の受注」は完了に変わる（元に戻すにはサンプルを入れ直す）。何も出荷していない受注の打ち切りの拒否（「まだ何も出荷していない受注は、打ち切りではなくキャンセルしてください。」）は、画面からは届かない形になっている（出荷が始まる前は「打ち切り」が出ず、出荷指示中の分は打ち切れないため）。テストケースの Feature テストで確かめ済み。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-21</span><span class="tag tag-opt">任意</span><span class="case-title">出荷指示だけでも「出荷が始まった」扱いになり、取り消せば戻せる</span><span class="ref">テスト A-21</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 C（大阪倉庫・引当 5・指示なし）のボタンを見る。「＋ 出荷指示」で登録し、受注詳細のボタンを見る。その出荷指示を取り消し、もう一度ボタンを見る</p>
+          <p><span class="lbl">見るところ</span>指示の前は「作成中へ戻す」「キャンセル」と案内「内容を変更するには「作成中へ戻す」を実行してください…」。指示のあとは2つが消えて「打ち切り」と「出荷が始まっているため…」。取り消すと元に戻る</p>
+          <p><span class="lbl">なぜそうなっているか</span>「出荷が始まった」の判定は、取り消していない出荷が1件でもあるか。受注詳細のボタン・作成中へ戻す・キャンセル・打ち切りが同じ判定を使い、操作のときは受注をロックしたあとの値で確かめ直す <a class="ref" href="design.html#order-state">S2</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ6 -->
+  <section id="step6">
+    <div class="sec-head"><span class="sec-num">06</span><h2>返品</h2></div>
+    <span class="material"><b>学習資料</b>ステータス管理（Concept 02「出荷済以降はキャンセルではなく返品など別のフローで処理する」）・基本業務フロー（Step 03 在庫への影響・Key Points 01 契約と実績を分ける）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>返品は登録した時点で在庫に入る1段階の伝票。</strong>検品してから登録する運用を前提にする。間違えたら取り消して（逆向きの履歴を足して）登録し直す。返品の予定 → 入庫の2段階は作らない。<a class="ref" href="design.html#d10">D10</a></li>
+      <li><strong>1つの出荷に対して登録し、ロットは元の出荷のロットに戻す。</strong>出荷詳細の「＋ 返品」から登録する。返品できるのは「確定数 − すでに返品した数（取り消した返品を除く）」まで。回収（リコール）のとき、どのロットがどこから戻ったかを追えるようにする。<a class="ref" href="design.html#returns">S9</a></li>
+      <li><strong>明細ごとに良品・不良品を選び、入れる倉庫を分ける。</strong>良品は通常の倉庫（初期値は元の出荷倉庫）へ戻して、また売れる在庫にする。不良品は不良品の倉庫（初期値は元の出荷倉庫と同じ拠点の不良品の倉庫）へ入れ、数は持つが引当の対象にしない（004a で作った不良品の倉庫）。<a class="ref" href="design.html#returns">S9</a></li>
+      <li><strong>元の受注は変えない。</strong>出荷済数を減らさず、受注は完了のまま。「出荷した」「戻ってきた」の両方の事実を残す。売上・請求のマイナス（赤伝）は 005 が返品のデータから作る。<a class="ref" href="design.html#d10">D10</a></li>
+      <li><strong>返品の理由は決まった区分から必ず選ぶ。</strong>品違い・破損・不良・数量違い・得意先の都合・その他（その他は備考が必須）。004a の在庫調整の理由と同じ形で、あとで理由ごとに集計できる。</li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>戻ってきた品が壊れていた。不良品の倉庫に入れずに、在庫調整（廃棄）で減らしてしまえば済むのでは？</span></summary>
+        <div class="answer"><p>2つの別のことが起きているので、別々に記録する。①得意先から戻ってきた（返品）②壊れていたので捨てた（在庫調整）。返品の記録が無いと、005 で返品分の売上のマイナスが作れず、「どの出荷のどのロットが戻ったか」も追えない。まず返品で不良品の倉庫へ入れ、実際に捨てたときに、不良品の倉庫で在庫調整（廃棄・メーカー返却）を登録する。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>返品が残っている出荷は、出荷確定を取り消せなかった（A-12）。なぜ先に返品を取り消させるの？</span></summary>
+        <div class="answer"><p>返品は「この出荷の、この明細から戻った」と出荷を指している。出荷を無かったことにすると、指している先が「出していない品が戻ってきた」になってしまう。順番を守らせることで、記録どうしの食い違いを作らない（学習資料 基本業務フロー Key Points 02「1対多の連鎖を正しく管理する」）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-22</span><span class="tag tag-must">必須</span><span class="case-title">見本の返品を読む（良品は元の倉庫へ、不良品は不良品の倉庫へ）</span><span class="ref">テスト A-23</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>返品一覧で、ベータ流通の2件の返品の詳細を開く。元の出荷の出荷詳細、本社不良品倉庫のミネラルウォーターの在庫詳細を見る</p>
+          <p><span class="lbl">見るところ</span>返品一覧の上に「返品は、出荷詳細の「＋ 返品」から登録します。」（登録のボタンは無い）。破損の返品に amber の「不良品あり」。返品詳細の明細はどちらもロット <code>SAMPLE-0001</code>。出荷詳細の「返品した数」2。不良品倉庫の在庫は 1／0／1</p>
+          <p><span class="lbl">なぜそうなっているか</span>返品は出荷に対して登録し、ロットは元の出荷のロットに戻す。不良品も在庫として数を持ち、引当の対象から外す <a class="ref" href="design.html#returns">S9</a><a class="ref" href="design_return.html#return-index">返品一覧</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>サイドメニュー「返品一覧」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>『状態』の初期値は「登録済」。返品日の新しい順に、通しの受注の返品（今日・破損・不良）と、ベータ流通の2件（2026/10/11）。不良品の行がある返品に「不良品あり」。</p></div>
+            </li>
+            <li>ベータ流通の「数量違い」の返品の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>元の出荷（出荷番号・出荷日 2026/10/10）・受注番号のリンク。明細：ミネラルウォーター・<code>SAMPLE-0001</code>・良品・入れた倉庫「大阪倉庫」（在庫詳細へのリンク）・1 箱。</p></div>
+            </li>
+            <li>「破損・不良」の返品の詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>備考「外箱がつぶれていた分を引き取り」。明細：不良品（amber のバッジ）・入れた倉庫「本社不良品倉庫」・1 箱。大阪倉庫から出した品でも、ロットは同じ <code>SAMPLE-0001</code>。</p></div>
+            </li>
+            <li>元の出荷の出荷詳細と、受注詳細を見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>出荷詳細の明細に「返品した数」2、「返品」のカードに2件。受注は完了のまま、出荷済数 20。</p></div>
+            </li>
+          </ol>
+          <p class="note">返品の登録の画面で不良品を選ぶと、入れる倉庫の初期値は「元の出荷倉庫と同じ拠点の不良品の倉庫」になる。大阪倉庫（大阪支店）と同じ拠点には不良品の倉庫が無いので、大阪倉庫から出した品は空になる（見本は本社不良品倉庫を選んで登録してある）。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-23</span><span class="tag tag-must">必須</span><span class="case-title">返品を登録する（返品できる数の上限・良品と不良品の倉庫の入れ替え）</span><span class="ref">テスト A-23・A-24</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>通しの受注の出荷で「＋ 返品」。ボールペンに 49 を入れ、理由を空にして登録してみる。続けてボールペンを空にし、コピー用紙 2箱・良品・理由「数量違い」で登録する</p>
+          <p><span class="lbl">見るところ</span>ボールペンは返品済み 2・返品できる数 48。49 は「返品できる数（48）より多くは返品できません。」、理由は「理由は必須項目です。」。登録後、本社倉庫のコピー用紙の実在庫が 70 → 72、履歴に「返品入庫 +2.00 箱」。受注は完了のまま</p>
+          <p><span class="lbl">なぜそうなっているか</span>返品できる数は「確定数 − 取り消していない返品の合計」。画面の入力チェックと登録の処理は同じ判定・同じ文を1か所で持ち、登録の処理では出荷をロックしたあとの値でもう一度確かめる <a class="ref" href="design.html#returns">S9</a><a class="ref" href="design_return.html#return-form">返品の登録</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>通しの受注の出荷詳細で「＋ 返品」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>元の出荷（出荷番号・出荷日・受注番号・得意先・届け先）は表示だけ。『返品日』の初期値は今日、『理由』は未選択。明細：ボールペン（確定数 50・返品済み 2・返品できる数 48）、コピー用紙（10・0・10）。良品／不良品は「良品」、『入れる倉庫』は本社倉庫。</p></div>
+            </li>
+            <li>コピー用紙の行の良品／不良品を「不良品」にし、『入れる倉庫』の選択肢を見る。「良品」に戻す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>不良品にすると選択肢が不良品の倉庫だけに入れ替わり、値が「本社不良品倉庫」になる。良品に戻すと「本社倉庫」に戻る。</p></div>
+            </li>
+            <li>『理由』を「その他」にして備考のラベルを見る。続けて『理由』を空に戻す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「その他」のとき、備考のラベルに赤い「 *」が出る（「その他」のまま備考が空だと「理由が「その他」のときは備考を入れてください。」）。</p></div>
+            </li>
+            <li>ボールペンの『返品する数』に 49 を入れ、『理由』を空のまま「登録する」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>登録の画面に戻り、ボールペンの行に「返品できる数（48）より多くは返品できません。」、理由に「理由は必須項目です。」。入力した値は残る。</p></div>
+            </li>
+            <li>ボールペンを空にし、コピー用紙に 2（良品・本社倉庫）、『理由』に「数量違い」で「登録する」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>返品詳細に「返品 RT… を登録しました。」。返品番号は「RT＋返品日の年月＋4桁」。本社倉庫のコピー用紙は 72.00／5.00／67.00、履歴に「返品入庫 +2.00 箱」・関連伝票「返品 RT…」。受注詳細の返品のカードに2件、出荷済数は 50・10 のまま。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-24</span><span class="tag tag-must">必須</span><span class="case-title">返品を取り消してから、出荷確定を取り消す（完了 → 受注確定）</span><span class="ref">テスト A-25・A-13</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>通しの受注の出荷で「出荷確定を取り消す」を押す。止まったら、その出荷の返品2件を返品詳細の「取り消す」で取り消し、もう一度「出荷確定を取り消す」</p>
+          <p><span class="lbl">見るところ</span>1回目は「この出荷には取り消していない返品があるため、確定を取り消せません。…」。返品を取り消すと状態「取消済」（灰色）。2回目は取り消せて、受注が<strong>完了 → 受注確定</strong>に戻り、ステータス履歴に「完了 → 受注確定」。引当状況「引当済」・出荷状況「未出荷」</p>
+          <p><span class="lbl">なぜそうなっているか</span>受注残が0でなくなったので、進み具合の決め直しで自動で 5→2。出荷した数は引当に戻り、出荷は出荷指示済に戻る <a class="ref" href="design.html#order-state">S2</a><a class="ref" href="design.html#undo">S8</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>通しの受注の出荷詳細で「出荷確定を取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>赤い文字で上の拒否の文。状態は「出荷済」のまま。</p></div>
+            </li>
+            <li>出荷詳細の「返品」のカードから、コピー用紙の返品（A-23）の詳細を開き「取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確認「この返品を取り消します。入れた在庫は返品前の数に戻ります。よろしいですか？」。OK のあと「返品 RT… を取り消しました。」。状態「取消済」、取り消した人と日時。本社倉庫のコピー用紙は 70 に戻り、履歴に「返品入庫 +2.00 箱」（「取消済」の印）と「返品入庫 -2.00 箱」（「取消」の印）。</p></div>
+            </li>
+            <li>ボールペンの不良品の返品（ステップ0）も同じように取り消す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>本社不良品倉庫のボールペン（黒）が 0 になる（行は消えない）。</p></div>
+            </li>
+            <li>出荷詳細で、もう一度「出荷確定を取り消す」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「出荷 SH… の確定を取り消しました。出荷指示済に戻っています。」。受注詳細：ステータス「受注確定」・引当状況「引当済」・出荷状況「未出荷」、行の引当数 50・10、指示中 50・10、出荷済数 0。本社倉庫のボールペン（黒）は 500／150／350。</p></div>
+            </li>
+          </ol>
+          <p class="note">返品を取り消すと実在庫が減るので、減らしたあとの有効在庫がマイナスになるときは「この返品を取り消すと、… の有効在庫がマイナスになるため取り消せません。」で拒否される（戻ってきた品をもう別の受注に引き当てている場合など。テスト A-25）。通しの受注の出荷は、出荷詳細の「出荷確定」でもう一度確定すれば完了に戻る（しなくてもよい。A-25 はこのままの状態で読む）。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ7 -->
+  <section id="step7">
+    <div class="sec-head"><span class="sec-num">07</span><h2>在庫の画面</h2></div>
+    <span class="material"><b>学習資料</b>基本業務フロー（Step 03 実在庫数・引当残数の更新）・バッチ処理（Key Points 03 業務判断が要るものは一覧にして担当者に委ねる）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>在庫詳細から「この在庫を押さえている受注」が分かる。</strong>「引当中の受注」のカードに、受注番号（受注詳細へのリンク）・得意先・納期・行・引当数・指示中を、納期の早い順に出す。「有効在庫が0なのはなぜ？」に、在庫の画面から答えられる。<a class="ref" href="design_order.html#inventory-screens">在庫の画面</a></li>
+      <li><strong>入出庫履歴から、受注・出荷・返品へたどれる。</strong>引当・引当解除は受注、出庫・出荷による引当の消し込みは出荷、返品入庫は返品を関連伝票に持ち、番号がリンクになる。実在庫は入庫・出庫・返品入庫などの行の合計、引当残数は引当・引当解除の行の合計で、画面の数と一致する（004a D13）。<a class="ref" href="design.html#stock-entries">S6</a></li>
+      <li><strong>ロットの「出荷先」が回収の追跡になる。</strong>ロット詳細に「このロットを、いつ、どの得意先に、いくつ出し、いくつ戻ったか」を出す。メーカーから回収の連絡が来たとき、連絡すべき得意先がすぐ分かる。<a class="ref" href="design_order.html#inventory-screens">在庫の画面</a></li>
+      <li><strong>棚卸で実在庫が引当を下回ったら、外す受注は人が選ぶ。</strong>在庫一覧の『有効在庫』に「マイナス」を足し、在庫詳細に帯を出す。どの得意先を優先するかは営業の判断なので、自動で外さない。マイナスのままでも、実在庫を超えて出荷確定はできない。<a class="ref" href="design.html#d13">D13</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>棚卸で10箱あるはずが6箱しか無く、8箱が2つの受注に引き当ててあった。システムが「納期の遅い受注から外す」と自動で決めないのはなぜ？</span></summary>
+        <div class="answer"><p>どの受注を優先するかは、納期だけでは決まらないから。大口の得意先・何度も遅れている得意先・代わりの品で済む得意先など、営業が事情を知っている。自動で外すと、営業が知らないうちに大事な得意先の分が外れているかもしれない。システムは「マイナスの在庫」と「押さえている受注」を一覧で見せ、外すのは人が受注詳細の引当解除で行う（学習資料 Key Points 03）。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-25</span><span class="tag tag-must">必須</span><span class="case-title">在庫詳細の「引当中の受注」と入出庫履歴を読む</span><span class="ref">テスト A-30・A-29</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>本社倉庫のボールペン（黒）の在庫詳細で「引当中の受注」を見る。コーヒー豆 <code>CB-A102</code> の在庫詳細の入出庫履歴を上から読み、関連伝票のリンクを押す</p>
+          <p><span class="lbl">見るところ</span>引当中の受注にゼータ商事（引当数 100.00 本・指示中 0.00 本）と通しの受注（50.00 本・指示中 50.00 本）。<code>CB-A102</code> の履歴の増減を足すと、実在庫 10・引当残数 0 になる</p>
+          <p><span class="lbl">なぜそうなっているか</span>引当の行（受注明細×在庫の行）が今押さえている数を持ち、経過は在庫の履歴に残す。今の数と経過を別々に持つので、どちらからも答えられる <a class="ref" href="design.html#d15">D15</a><a class="ref" href="design.html#stock-entries">S6</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>在庫一覧で本社倉庫のボールペン（黒）の「詳細」を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「引当中の受注」に、納期の早い順にゼータ商事（納期 2026/10/15・引当数 100.00 本・指示中 0.00 本）と通しの受注（イプシロン商会・50.00 本・指示中 50.00 本）。受注番号は受注詳細へのリンク。A-24 のあと通しの受注の出荷を確定し直していれば、通しの受注は出ない。</p></div>
+            </li>
+            <li>本社倉庫の <code>CB-A102</code> の在庫詳細を開き、入出庫履歴を古い順（下から）に読む。
+              <div class="check"><span class="check-lbl">確かめる</span><p>ここまでのケースを順に行っていれば、次の行が並ぶ：入庫 +10（仕入）／引当 +10（受注 A・A-5）／引当解除 −4（A-10）／出庫 −5 と出荷による引当の消し込み −5（出荷 S1・A-11。「取消済」）／その逆向きの +5・+5（「取消」・A-12）／引当解除 −6（A-13）／引当 +10（受注 B・A-19）／引当解除 −10（受注 B のキャンセル）。</p><p>実在庫の行（入庫・出庫と、その取消）の合計は 10、引当の行（引当・引当解除・消し込みと、その取消）の合計は 0 で、画面の数と一致する。ケースを飛ばしていて行が違っても、足し上げが画面の数と一致することを確かめる。</p></div>
+            </li>
+            <li>関連伝票の「受注」「出荷」の番号を押す。
+              <div class="check"><span class="check-lbl">確かめる</span><p>受注詳細・出荷詳細へ移る（取り消した出荷指示は開くと見つからない＝論理削除）。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-26</span><span class="tag tag-must">必須</span><span class="case-title">ロット詳細の「出荷先」で、ロットがどこへ行ったかを追う</span><span class="ref">テスト A-30</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ロット一覧から <code>SAMPLE-0001</code>（ミネラルウォーター）と <code>CB-A102</code>（コーヒー豆）のロット詳細を開き、「出荷先」のカードを見る</p>
+          <p><span class="lbl">見るところ</span><code>SAMPLE-0001</code> は出荷日の新しい順にベータ流通の出荷が並び、2026/10/10 の出荷は確定数 20.00 箱・返品された数 2.00 箱。<code>CB-A102</code> は「まだ出荷していません。」（A-11 の出荷は確定を取り消したため）</p>
+          <p><span class="lbl">なぜそうなっているか</span>出荷先に出すのは出荷済の出荷だけ。確定を取り消した出荷・出荷指示済の出荷は「出した」事実ではないので出さない <a class="ref" href="design_order.html#inventory-screens">ロット詳細</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>ロット →『商品』に <code>P0007</code> → <code>SAMPLE-0001</code> の詳細。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「倉庫ごとの在庫」に大阪倉庫と本社不良品倉庫の2行。「出荷先」に、A-17 で確定したベータ流通の2件（今日・20.00 箱と 50.00 箱）と、見本の出荷（2026/10/10・20.00 箱・返品された数 2.00 箱）。届け先はベータ流通の納品先。出荷番号は出荷詳細へのリンク。</p></div>
+            </li>
+            <li><code>CB-A102</code> のロット詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「出荷先」は「まだ出荷していません。」。入出庫履歴には A-25 と同じ行が、倉庫の列付きで出る。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-27</span><span class="tag tag-opt">任意</span><span class="case-title">棚卸で引当を下回った在庫（有効在庫マイナス）を探す</span><span class="ref">テスト A-29・A-28</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>外部委託倉庫にデスクチェア5脚・ボールペン（黒）10本を入庫し、受注 D（チェア4・ボールペン3）で引き当てる。外部委託倉庫の棚卸でチェアを2脚と数えて確定する。在庫一覧の『有効在庫』「マイナス」で探し、在庫詳細を見る</p>
+          <p><span class="lbl">見るところ</span>差の確認でチェアの行に「引当 4 を下回ります」（確定は止めない）。確定後チェアは 2／4／−2。在庫一覧で有効在庫 −2.00 が赤。在庫詳細に amber の帯「引当が実在庫を 2.00 脚 超えています。引当中の受注から、外す受注を選んで引当を解除してください。」と、引当中の受注に受注 D</p>
+          <p><span class="lbl">なぜそうなっているか</span>棚卸は数えた数を正とするので、引当を下回っても止めない（004a）。外す受注は人が選ぶ <a class="ref" href="design.html#d13">D13</a><a class="ref" href="design.html#undo">S8</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫 →「＋ 入庫を登録」。『倉庫』に外部委託倉庫、<code>P0005</code> デスクチェア 5・<code>P0001</code> ボールペン（黒）10 で登録する。</li>
+            <li>受注 →「＋ 新規作成」。『得意先』にイプシロン商会を選んだあと、<strong>『出荷倉庫（既定）』を外部委託倉庫に変える</strong>。行1 <code>P0005</code> 4・行2 <code>P0001</code> 3（両方の行の『出荷倉庫』が外部委託倉庫になっていることを確かめる）。保存 → 受注確定 →「在庫引当」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「すべての行を引き当てました。」。外部委託倉庫のチェアは 5／4／1。</p></div>
+            </li>
+            <li>棚卸 →「＋ 棚卸を開始」→『倉庫』に外部委託倉庫 →「開始する」。「実数の入力」でチェアに 2、ボールペンに 10 を入れて「保存する」→「差の確認へ」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>チェアの行に警告のバッジ「引当 4 を下回ります」。</p></div>
+            </li>
+            <li>「確定」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「棚卸を確定しました。差のあった 1 行を在庫に反映しました。」。</p></div>
+            </li>
+            <li>在庫一覧で『有効在庫』の選択肢を見て、「マイナス」で検索する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>選択肢は「あり・なし・マイナス」。外部委託倉庫のデスクチェアの行だけが出て、有効在庫 -2.00 が赤い文字。</p></div>
+            </li>
+            <li>その在庫詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>上の amber の帯と、「引当中の受注」に受注 D（行 1・引当数 4.00 脚・指示中 0.00 脚）。</p></div>
+            </li>
+          </ol>
+          <p class="note"><strong>引当はまだ外さない</strong>（A-29 で、このまま出荷確定を試す）。A-29 をしないなら、受注 D の受注詳細で行1 の「解除」を押す。帯が消え、チェアは 2.00／0.00／2.00 になる（受注 D の行1 は未引当 4 に戻る）。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ8 -->
+  <section id="step8">
+    <div class="sec-head"><span class="sec-num">08</span><h2>トランザクションと排他制御</h2></div>
+    <span class="material"><b>学習資料</b>トランザクション管理（Pattern 01 トランザクションの基本・Pattern 02 排他制御・Pattern 03 整合性保持パターン（在庫引当と受注確定）・Pattern 04 異常時のリカバリ）・ステータス管理（Concept 03 排他制御）</span>
+
+    <h3>「出荷確定」を押したときの処理</h3>
+    <ol class="card calc">
+      <li><span class="n">1</span><span>トランザクションを始め、<strong>受注の行をロック</strong>する（受注の数を動かす 004b の操作は、どれも最初に受注をロックする）</span></li>
+      <li><span class="n">2</span><span><strong>出荷の行をロック</strong>し、画面を開いたときの <code>version</code> と比べる。違えば「他のユーザーがこの伝票を更新しました。…」で止め、出荷詳細へ戻す（入力は戻さない）</span></li>
+      <li><span class="n">3</span><span>明細ごとに、確定数を保存し、引当の行（数と指示数）と受注明細（引当数・出荷済数）を更新する</span></li>
+      <li><span class="n">4</span><span>在庫を動かす共通のサービスへ渡す。<strong>倉庫を共有ロック</strong>して棚卸中でないことを確かめ、<strong>在庫の行をIDの昇順に排他ロック</strong>してから、実在庫・引当残数がマイナスにならないかを確かめ、出庫と引当解除の2行の履歴を書く</span></li>
+      <li><span class="n">5</span><span>出荷を出荷済にし、受注の進み具合（引当状況・出荷状況・完了）を決め直す</span></li>
+      <li><span class="n">6</span><span>すべて成功したらコミット。<strong>どこか1つでも失敗したら全体を巻き戻し</strong>、「何も登録していません。」を添えて、入力を残したまま確定の画面へ戻す</span></li>
+    </ol>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>ロックの順番は「受注 → 出荷 → 在庫」で、どの操作でも同じ。</strong>2つの処理が逆の順でロックを取り合うと、互いに相手を待ち続けて止まる（デッドロック）。順番をそろえると、後から来た処理は待つだけで済む。在庫の行はIDの昇順、引当・引当解除・打ち切りは明細を「出荷倉庫 → 商品 → 行番号」の順に処理して、受注どうしでも在庫をロックする順をそろえる。<a class="ref" href="design.html#locking">S11</a></li>
+      <li><strong>画面を開いてから押すまでの競合は <code>version</code>（楽観ロック）、押したあとの在庫は悲観ロック。</strong>受注詳細のボタン・出荷指示の登録は受注の <code>version</code>、修正・確定・取り消しは出荷の <code>version</code> を送る。競合したら入力を戻さず詳細画面へ戻す（古い <code>version</code> のまま送り直しても、何度でも競合になるため）。<a class="ref" href="design.html#locking">S11</a></li>
+      <li><strong>棚卸中に止まるのは「実物が動く操作」だけ。</strong>止まる：出荷確定・出荷確定の取り消し・返品の登録・返品の取り消し。止まらない：引当・引当解除・出荷指示（登録・修正・取り消し）・一括引当。引当と出荷指示は実物を動かさず、止めると営業が受注を進められなくなる（004a S8）。<a class="ref" href="design.html#shipment-rules">S7</a></li>
+      <li><strong>1つの操作は、すべて成功するか、すべて元に戻るか。</strong>2行の出荷の1行だけ実在庫が足りなければ、もう1行も出荷しない。「一部だけ確定された」状態を作らない（学習資料 Pattern 03「明細単位の整合性」・Pattern 04）。まとめて行う処理は、1件（1受注・1出荷）ごとにこの単位で守る。</li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>返品の登録は受注をロックしない。受注 → 出荷 → 在庫の順番から外れていない？</span></summary>
+        <div class="answer"><p>外れていない。返品は受注の数を変えない（出荷済数を減らさない）ので、受注をロックする必要が無い。ロックするのは出荷（返品できる数を確かめるため）と在庫で、順番は「出荷 → 在庫」のまま、決めた順番の途中から始めているだけ。順番を逆にしなければデッドロックにはならない。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>2人が別々の受注で、同じコーヒー豆の最後の10袋を同時に引き当てた。両方に10袋ずつ引き当たってしまうことはある？</span></summary>
+        <div class="answer"><p>無い。引当は在庫の行を排他ロックしてから有効在庫を読み、取る数を決める。後から来た人は前の人のコミットを待ち、そのときの有効在庫（0）で引き当てるので「在庫が足りず、引き当てられませんでした。」になる。確認（有効在庫を読む）と更新（引当残数を足す）を同じロックの中で行うのが要点（学習資料 Pattern 03）。画面では再現しにくいので、Feature テストで確かめてある。</p></div>
+      </details>
+    </div>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-28</span><span class="tag tag-must">必須</span><span class="case-title">2つの画面で同じ受注に引当すると、後の操作は競合で止まる</span><span class="ref">テスト A-26</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>受注 A（作成中）を受注確定する。受注詳細を2つのタブで開き、1つ目で「在庫引当」、2つ目（開き直さない）でも「在庫引当」を押す</p>
+          <p><span class="lbl">見るところ</span>2つ目は赤い文字「他のユーザーがこの伝票を更新しました。最新の内容を確認してから操作し直してください。 何も登録していません。」。引当数は 12 のまま（2回分にならない）</p>
+          <p><span class="lbl">なぜそうなっているか</span>受注の数・状況が変わる操作は受注の <code>version</code> を進める。古い画面からの操作は、受注をロックしたあとに <code>version</code> を比べて止める <a class="ref" href="design.html#locking">S11</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>受注 A を「受注確定」する。受注詳細の URL を別のタブでも開く。</li>
+            <li>1つ目のタブで「在庫引当」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「すべての行を引き当てました。」。<code>CB-A102</code> 10 ＋ <code>CB-A103</code> 2。</p></div>
+            </li>
+            <li>2つ目のタブで「在庫引当」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>上の競合の文。受注 A の引当数 12・<code>CB-A102</code> の引当残数 10 のまま。</p></div>
+            </li>
+            <li>（任意）2つのタブで「＋ 出荷指示」の画面を開き、1つ目で登録、2つ目でも登録する。
+              <div class="check"><span class="check-lbl">確かめる</span><p>2つ目は登録の画面に戻らず<strong>受注詳細へ戻り</strong>、競合の文が出る（入力は戻さない）。出荷は1件だけ。</p></div>
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-29</span><span class="tag tag-opt">任意</span><span class="case-title">実在庫が足りない行が1行でもあると、出荷は何も確定されない</span><span class="ref">テスト A-28</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>A-27 の受注 D（チェアの実在庫2・引当4）で、出荷指示を全部（4・3）作り、そのまま出荷確定する。続けてチェアの確定数を 2 にして確定し、残りの引当を外す</p>
+          <p><span class="lbl">見るところ</span>1回目は「デスクチェアの実在庫が足りません。実在庫 2、出荷 4 何も登録していません。」。足りていたボールペンも出荷されない（外部委託倉庫のボールペンは 10／3／7 のまま、出庫の履歴が無い）。2回目は確定でき、チェアは 0／2／−2 → 行1 の「解除」で 0／0／0</p>
+          <p><span class="lbl">なぜそうなっているか</span>1つの出荷の明細は1つのトランザクション。在庫のサービスでチェアの確認に失敗すると、先に更新した明細・ボールペンの分も含めて全体を巻き戻す。有効在庫がマイナスでも、実在庫を超えては出せない <a class="ref" href="design.html#undo">S8</a><a class="ref" href="design.html#stock-entries">S6</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <p class="note">A-27 をしていない場合は、テストケース A-28 で確かめ済みのものとして読む。最後に受注 D のチェアの残り2は未引当のまま残る（一部出荷）。残りを閉じたいときは「打ち切り」で 2 を打ち切ると完了になる。</p>
+        </details>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-30</span><span class="tag tag-must">必須</span><span class="case-title">棚卸中の倉庫で、止まるもの・止まらないもの</span><span class="ref">テスト A-27</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>外部委託倉庫にトナー10個を入庫し、受注 E（トナー4）を引き当てて3個の出荷指示を作る。外部委託倉庫の棚卸を開始してから、引当解除・在庫引当・出荷確定を順に試す。最後に棚卸を取りやめて確定する</p>
+          <p><span class="lbl">見るところ</span>引当解除・在庫引当は止まらない。出荷確定の画面の上に赤い帯「この倉庫は棚卸中のため、出荷確定できません（棚卸番号 ST…）。」、押すと「この倉庫は棚卸中のため、在庫を動かせません。（棚卸番号 ST…） 何も登録していません。」。取りやめると確定できる</p>
+          <p><span class="lbl">なぜそうなっているか</span>棚卸中は、数えている倉庫の実物が動く操作だけを止める。止める判定は在庫を動かす共通のサービスの入口で一律に行う <a class="ref" href="design.html#shipment-rules">S7</a><a class="ref" href="design.html#allocation">S4</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>入庫で、外部委託倉庫に <code>P0010</code> トナーカートリッジ 10 を登録する。</li>
+            <li>イプシロン商会の受注（『出荷倉庫（既定）』を外部委託倉庫にして、行1 <code>P0010</code> 4）を作り、受注確定 →「在庫引当」→「＋ 出荷指示」で『指示数』を 3 にして登録する。</li>
+            <li>棚卸 →「＋ 棚卸を開始」→ 外部委託倉庫 →「開始する」（実数は入れない）。</li>
+            <li>受注 E の受注詳細で「引当解除」→ OK、続けて「在庫引当」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「引当を外しました（1 行）。出荷指示を出している分（3）は外していません。」、「すべての行を引き当てました。」。どちらも棚卸中で止まらない。</p></div>
+            </li>
+            <li>出荷詳細 →「出荷確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>画面の上に赤い帯「この倉庫は棚卸中のため、出荷確定できません（棚卸番号 ST…）。」（ボタンは出る）。</p></div>
+            </li>
+            <li>「出荷確定」→ OK。
+              <div class="check"><span class="check-lbl">確かめる</span><p>確定の画面に戻り、「この倉庫は棚卸中のため、在庫を動かせません。（棚卸番号 ST…） 何も登録していません。」。入力は保たれ、出荷は出荷指示済のまま。外部委託倉庫のトナーの在庫詳細には橙の帯「この倉庫は棚卸中です（ST…）。在庫は動かせません。」</p></div>
+            </li>
+            <li>棚卸詳細で「取りやめる」→ OK。もう一度「出荷確定」。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「棚卸を取りやめました。」のあと、出荷確定ができる（「出荷 SH… を確定しました。」）。</p></div>
+            </li>
+          </ol>
+          <p class="note"><strong>棚卸は必ず取りやめるか確定する</strong>（実施中のままだと、外部委託倉庫の在庫が動かせない）。棚卸中の倉庫へ入れる返品の登録・返品の取り消し・出荷確定の取り消しも同じ文で止まる（テスト A-27）。一括引当も棚卸中の倉庫で止まらない。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ9 -->
+  <section id="step9">
+    <div class="sec-head"><span class="sec-num">09</span><h2>権限</h2></div>
+    <span class="material"><b>学習資料</b>権限・承認フロー（Pattern 01 ロールベースのアクセス制御・機能単位の権限）</span>
+
+    <h3>7つの権限とロール</h3>
+    <div class="card table-box">
+      <table>
+        <thead><tr><th>権限コード</th><th>できること</th><th>営業担当</th><th>営業マネージャー</th><th>倉庫担当</th><th>経理担当</th><th>システム管理者</th></tr></thead>
+        <tbody>
+          <tr><td><code>allocation.execute</code></td><td>在庫引当・引当解除（受注詳細）</td><td>○</td><td>○</td><td>○</td><td>—</td><td>○</td></tr>
+          <tr><td><code>allocation.batch</code></td><td>一括引当の実行・実行履歴の参照</td><td>—</td><td>○</td><td>○</td><td>—</td><td>○</td></tr>
+          <tr><td><code>shipment.view</code></td><td>出荷の参照</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+          <tr><td><code>shipment.instruct</code></td><td>出荷指示の登録・修正・取り消し・一括作成</td><td>○</td><td>○</td><td>—</td><td>—</td><td>○</td></tr>
+          <tr><td><code>shipment.confirm</code></td><td>出荷確定・まとめて確定・確定の取り消し</td><td>—</td><td>—</td><td>○</td><td>—</td><td>○</td></tr>
+          <tr><td><code>return.view</code></td><td>返品の参照</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+          <tr><td><code>return.create</code></td><td>返品の登録・取り消し</td><td>—</td><td>—</td><td>○</td><td>—</td><td>○</td></tr>
+          <tr><td><code>order.update</code>（003）</td><td>受注の更新・ステータス変更・<strong>打ち切り</strong></td><td>○</td><td>○</td><td>—</td><td>—</td><td>○</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>営業と倉庫で仕事を分ける。</strong>営業は引当・出荷指示・打ち切り（受注の約束を扱う）、倉庫は出荷確定・返品（実物を扱う）。004a の在庫の権限のように1つにまとめると、営業が出荷確定でき、倉庫が受注を打ち切れる形になる。<a class="ref" href="design.html#d11">D11</a></li>
+      <li><strong>倉庫担当も受注詳細から引当できる。</strong>倉庫担当は受注の参照を 003 から持つ。入荷した在庫をその場で受注に回せるようにする。ただし受注の更新は持たないので、打ち切り・作成中へ戻す・キャンセルはできない。<a class="ref" href="design.html#permissions">S14</a></li>
+      <li><strong>ボタンは権限が無ければ出さず、送られても同じ権限で拒否する。</strong>画面の判定もルートの判定もロール名を比べず、権限で行う。権限の無い操作は案内文も出さない。<a class="ref" href="design.html#permissions">S14</a></li>
+    </ul>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-31</span><span class="tag tag-must">必須</span><span class="case-title">ロール管理・権限一覧で、7つの権限の付き方を見る</span><span class="ref">テスト A-37</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>権限一覧を開く。ロール管理で倉庫担当・営業担当の詳細と編集を開き、「在庫引当」「出荷」「返品」のグループを見る（保存しない）</p>
+          <p><span class="lbl">見るところ</span>権限一覧に7つが説明付きで並び、全部で49件。ロールの編集画面の「在庫引当」には参照のチェックが無く、「引当・引当解除」「一括引当」。「出荷」は参照・出荷指示・出荷確定の3つ</p>
+          <p><span class="lbl">なぜそうなっているか</span>在庫引当は参照の権限を持たず、出荷は編集の権限が2つに分かれるため、グループに「参照」以外のチェックを複数置ける形に広げた <a class="ref" href="design.html#permissions">S14</a></p>
+        </div>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-32</span><span class="tag tag-opt">任意</span><span class="case-title">倉庫担当・営業担当でログインして、出るボタンを比べる</span><span class="ref">テスト A-36</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>ユーザー管理で倉庫担当のユーザーを作ってログインし、サイドメニュー・受注詳細・出荷一覧・出荷詳細を見る。営業担当の山田 太郎でも同じところを見る</p>
+          <p><span class="lbl">見るところ</span>倉庫担当：メニューは出荷一覧・返品一覧・一括引当。受注詳細に「＋ 出荷指示」「打ち切り」が無い。出荷一覧にチェックボックスとまとめて確定。営業担当：メニューは出荷一覧・出荷指示の一括作成・返品一覧。出荷詳細に「出荷確定」が無い</p>
+          <p><span class="lbl">なぜそうなっているか</span>上の権限の表のとおり。営業は約束を、倉庫は実物を扱う <a class="ref" href="design.html#d11">D11</a></p>
+        </div>
+        <details class="steps">
+          <summary>詳しい手順</summary>
+          <h4>操作と確かめること</h4>
+          <ol class="op-list">
+            <li>初期管理者で、ユーザー管理 →「＋ 新規追加」。『氏名』に「鈴木 一郎」、『メールアドレス』に <code>suzuki@example.com</code>、『パスワード』と確認に <code>password</code>、『所属拠点』に本社、『割り当てロール』に倉庫担当を選んで「保存する」。</li>
+            <li>ログアウトし、<code>suzuki@example.com</code> でログインする。
+              <div class="check"><span class="check-lbl">確かめる</span><p>サイドメニューの「出荷」グループは「出荷一覧」「返品一覧」「一括引当」（出荷指示の一括作成は無い）。</p></div>
+            </li>
+            <li>ゼータ商事の引当済の受注の受注詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>「引当解除」は出る。「＋ 出荷指示」「打ち切り」「作成中へ戻す」「キャンセル」は出ない。案内文（「内容を変更するには…」）も出ない（受注の更新の権限を持たないため）。</p></div>
+            </li>
+            <li>出荷一覧を開く。出荷指示済の出荷（A-24 で出荷指示済に戻した通しの受注の出荷）と、出荷済の出荷（ベータ流通の見本）の出荷詳細を開く。
+              <div class="check"><span class="check-lbl">確かめる</span><p>出荷一覧に選択のチェックボックスと「選んだ出荷を指示どおりに確定」が出て、「＋ 出荷指示の一括作成」は出ない。出荷詳細（出荷指示済）は「出荷確定」だけで、「修正」「出荷指示を取り消す」は出ない。出荷済の出荷には「＋ 返品」「出荷確定を取り消す」が出る。</p></div>
+            </li>
+            <li>ログアウトし、<code>yamada@example.com</code>（営業担当）でログインして同じところを見る。
+              <div class="check"><span class="check-lbl">確かめる</span><p>メニューは「出荷一覧」「出荷指示の一括作成」「返品一覧」（一括引当は無い）。出荷詳細（出荷指示済）は「修正」「出荷指示を取り消す」で、「出荷確定」は無い。出荷済の出荷に「＋ 返品」「出荷確定を取り消す」が無い。</p></div>
+            </li>
+          </ol>
+          <p class="note">作ったユーザーはサンプルを入れ直すと消える。権限の無い画面の URL を直接開くと 403 になる（テスト A-37）。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ10 -->
+  <section id="step10">
+    <div class="sec-head"><span class="sec-num">10</span><h2>マスタとの関係</h2></div>
+    <span class="material"><b>学習資料</b>マスタとは何か（Concept 01 マスタは伝票の初期値の基準・Master 02 コードは中心的なキー・Master 03 参照されたマスタは削除ではなく無効化）</span>
+
+    <h3>業務上の意味</h3>
+    <ul class="card meaning">
+      <li><strong>得意先マスタに既定の出荷倉庫を持つ。</strong>受注で得意先を選ぶと初期値に入る（003 の納品先の初期値と同じ動き）。選べるのは有効な通常の倉庫だけ。既定の倉庫をあとで無効にした・削除した場合、新しい受注の初期値には入れない。<a class="ref" href="design.html#order-warehouse">S3</a></li>
+      <li><strong>出荷・返品・受注から参照される倉庫は削除できない。</strong>004a の4つの伝票に、出荷・返品の明細・受注明細の出荷倉庫・受注の既定の出荷倉庫を足した。取り消した出荷指示（論理削除）も数える（記録は残るため）。削除は拒否して「無効にする」へ案内し、参照があればコードも変えられない。<a class="ref" href="design.html#master-restriction">S12</a></li>
+      <li><strong>得意先の既定の出荷倉庫は、削除の拒否に数えない。</strong>マスタどうしの参照で伝票ではないため。倉庫を削除すると、その倉庫を既定にしていた得意先の既定を空にし、得意先の変更の履歴に残す。<a class="ref" href="design.html#master-restriction">S12</a></li>
+    </ul>
+
+    <h3>体験するケース</h3>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-33</span><span class="tag tag-must">必須</span><span class="case-title">得意先マスタの既定の出荷倉庫</span><span class="ref">テスト A-4・A-5</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>得意先一覧からベータ流通の詳細を開く。編集を開いて『既定の出荷倉庫』の選択肢を見る（保存しない）。受注の新規作成で得意先をベータ流通にしてみる（保存しない）</p>
+          <p><span class="lbl">見るところ</span>得意先詳細に「既定の出荷倉庫 大阪倉庫」。選択肢は本社倉庫・大阪倉庫・外部委託倉庫と空で、本社不良品倉庫は出ない。受注の入力で『出荷倉庫（既定）』が大阪倉庫に入る</p>
+          <p><span class="lbl">なぜそうなっているか</span>マスタの値を伝票の初期値にする。不良品の倉庫を除く条件は倉庫に共通の条件として1つ置き、得意先・受注・一括の画面・入庫の画面が同じものを使う <a class="ref" href="design.html#order-warehouse">S3</a><a class="ref" href="design_order.html#customer-master">得意先マスタ</a></p>
+        </div>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-34</span><span class="tag tag-must">必須</span><span class="case-title">出荷・返品・受注から参照される倉庫は削除できず、コードも変えられない</span><span class="ref">テスト A-31</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>倉庫マスタで大阪倉庫の詳細を開き「削除」を押す。編集で倉庫コードを変えて保存しようとする</p>
+          <p><span class="lbl">見るところ</span>「この倉庫には入庫1件・出荷n件・返品の明細1件・受注明細の出荷倉庫n件・受注の既定の出荷倉庫n件が紐づいているため削除できません。使わなくなった倉庫は削除ではなく「無効にする」を使ってください。」の形（件数はそれまでの操作で変わる。0件の種類は出ない）。コードは「伝票（入庫・在庫調整・移動・棚卸・受注・出荷・返品）から参照されているため、倉庫コードは変更できません。」</p>
+          <p><span class="lbl">なぜそうなっているか</span>過去の伝票が倉庫を指し続けるため。帳票や利用者は倉庫をコードで見分けるので、参照があればコードも変えない（003・004a と同じ形） <a class="ref" href="design.html#master-restriction">S12</a></p>
+        </div>
+      </div>
+
+      <div class="card case">
+        <div class="case-head"><span class="case-id">A-35</span><span class="tag tag-opt">任意</span><span class="case-title">参照の無い倉庫を削除すると、得意先の既定の出荷倉庫が空になる</span><span class="ref">テスト A-31</span></div>
+        <div class="case-body">
+          <p><span class="lbl">やること</span>倉庫マスタで「横浜倉庫」（<code>WH0005</code>・通常・拠点 本社）を作り、イプシロン商会の既定の出荷倉庫にする。横浜倉庫を削除し、イプシロン商会の詳細を見る。最後にイプシロン商会の既定を本社倉庫へ戻す</p>
+          <p><span class="lbl">見るところ</span>「倉庫を削除しました。」（得意先の既定は削除の拒否に数えない）。イプシロン商会の既定の出荷倉庫が「—」になる</p>
+          <p><span class="lbl">なぜそうなっているか</span>倉庫の削除と同じトランザクションで、既定にしていた得意先を1件ずつ空にして保存し、得意先の変更の履歴に残す <a class="ref" href="design.html#master-restriction">S12</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ステップ11 -->
+  <section id="step11">
+    <div class="sec-head"><span class="sec-num">11</span><h2>次の機能へのつながり</h2></div>
+    <p class="lead">004b は、受注を在庫で押さえ、倉庫から出し、戻ってきた品を受け入れるところまでを作った。お金（売上・請求）は 005、紙（ピッキングリスト・納品書）は 006 が、004b の出荷・返品のデータの上に作る。申し送りは <code>docs/spec/handover/005_invoice_payment/</code>・<code>006_report_output/</code> の <code>004b_</code> で始まるファイルにある。</p>
+
+    <h3>005 請求・入金へ</h3>
+    <ul class="card meaning">
+      <li><strong>売上の元は、出荷済の出荷の確定数。売上計上日は出荷日。</strong>出荷予定日・指示数は使わない。予定と実績を分けて持ったのは、ここで実績を使うため。<a class="ref" href="../handover/005_invoice_payment/004b_S7_shipment_date_and_invoiced_guard.md">004b_S7</a></li>
+      <li><strong>請求に含めた出荷は、確定を取り消せなくする。</strong>004b は出荷確定の取り消しを拒否する理由（返品がある・棚卸の条件）を1か所でまとめて判定していて、005 はそこへ「請求明細から参照されていれば拒否」を足す（今は常に通る差し込み口）。<a class="ref" href="../handover/005_invoice_payment/004b_S7_shipment_date_and_invoiced_guard.md">004b_S7</a></li>
+      <li><strong>返品は売上・請求のマイナス（赤伝）にする。</strong>004b は受注を変えないので、マイナスは受注・出荷からは出てこない。返品明細 → 出荷明細 → 受注明細の単価・税率から金額を求め、計上日は返品日。請求に含めた返品は取り消せなくする。<a class="ref" href="../handover/005_invoice_payment/004b_S9_return_credit.md">004b_S9</a></li>
+      <li><strong>一括処理の仕組みを使い回す。</strong>締め請求・入金消込も <code>batch_execution_logs</code> と同じ多重起動の判定を使う（バッチ名で分ける）。定時の自動実行とキュー化を作るときに、一括引当も入れるかを決める（処理の本体は1つにまとめてあり、コマンドから呼べる形）。<a class="ref" href="../handover/005_invoice_payment/004b_S10_batch_logs_and_scheduler.md">004b_S10</a></li>
+    </ul>
+
+    <h3>006 帳票出力へ</h3>
+    <ul class="card meaning">
+      <li><strong>出荷指示書（ピッキングリスト）は、出荷指示済の出荷から作る。</strong>倉庫がそのロットを出すための書類なので、ロット番号と賞味期限を必ず印字する。004b は出荷詳細の画面に出すところまで。<a class="ref" href="../handover/006_report_output/004b_S7_picking_list_and_delivery_note.md">004b_S7</a></li>
+      <li><strong>納品書は、出荷済の出荷の確定数から作る</strong>（指示数でも受注でもない）。確定数0の行を載せるかは 006 で決める。<a class="ref" href="../handover/006_report_output/004b_S7_picking_list_and_delivery_note.md">004b_S7</a></li>
+    </ul>
+
+    <h3>考える問い</h3>
+    <div class="qa">
+      <details class="q">
+        <summary><span class="mark">Q</span><span>受注を「完了」にするのを請求まで待たなかった。005 で「まだ請求していない出荷」を探すとき、何を見ればよい？</span></summary>
+        <div class="answer"><p>受注のステータスではなく、<strong>出荷済の出荷</strong>と受注明細の請求済数を見る。完了は「全部出荷した」だけを表すので、完了の受注にも請求前の出荷がある。逆に、受注確定（一部出荷）の受注にも請求できる出荷がある。請求は「締め日までに出荷した分」をまとめるので、受注ではなく出荷の単位で探すのが自然（学習資料 ステータス管理「出荷済かつ未請求のデータを請求バッチの対象にする」）。</p></div>
+      </details>
+      <details class="q">
+        <summary><span class="mark">Q</span><span>返品の理由が「得意先の都合」でも「破損・不良」でも、004b では同じように在庫に入れた。005 で売上のマイナスにするとき、理由で分ける必要はある？</span></summary>
+        <div class="answer"><p>005 で決める論点として申し送ってある。たとえば「品違い」なら代わりの品を送るので、マイナスと新しい受注の売上が両方立つ。「得意先の都合」の返品は、取引条件によっては返品を受けても請求を減らさないこともある。004b は理由を決まった区分で必ず残しているので、005 はそれを見て分けられる。</p></div>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>販売管理アプリ 学習ガイド ／ 004b_shipment_allocation</span>
+    <span>作成日: 2026-11-29</span>
+  </footer>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  // 状態遷移の図の描画。ガイドの配色（藍色・Noto Sans JP）に合わせる。読み込めない環境では図の記述がそのまま表示される。
+  if (window.mermaid) {
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '"Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif',
+        fontSize: '15px',
+        primaryColor: '#FFFFFF',
+        primaryBorderColor: '#1F5F8B',
+        primaryTextColor: '#1C1E21',
+        lineColor: '#6B727D',
+        clusterBkg: 'rgba(31,95,139,0.06)',
+        clusterBorder: '#1F5F8B',
+        edgeLabelBackground: '#FFFFFF'
+      }
+    });
+  }
+</script>
+</body>
+</html>

@@ -754,7 +754,7 @@ class InventoryManagementTest extends DuskTestCase
             $browser->visit('/warehouses/'.$warehouseId)->press('削除')->acceptDialog()
                 ->waitForText('この倉庫には入庫が1件あるため削除できません。使わなくなった倉庫は削除ではなく「無効にする」を使ってください。');
             $browser->visit('/warehouses/'.$warehouseId.'/edit')->type('code', 'ZZW415')->press('保存する')
-                ->waitForText('伝票（入庫・在庫調整・移動・棚卸）から参照されているため、倉庫コードは変更できません。');
+                ->waitForText('伝票（入庫・在庫調整・移動・棚卸・受注・出荷・返品）から参照されているため、倉庫コードは変更できません。');
 
             $productId = $this->products['ZZP405']->id;
             $browser->visit('/products/'.$productId)->press('削除')->acceptDialog()

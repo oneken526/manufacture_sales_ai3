@@ -139,7 +139,7 @@ class WarehouseController extends Controller
     {
         Gate::authorize(PermissionCode::WarehouseDelete->value);
 
-        // 伝票（入庫・在庫調整・移動・棚卸）から参照されている倉庫は削除できない（004a design.html S9）。
+        // 伝票（入庫・在庫調整・移動・棚卸・受注・出荷・返品）から参照されている倉庫は削除できない（004a design.html S9・004b design.html S12）。
         // 在庫の行（数0の行・002 で削除された行も含む）がある倉庫も削除できない。004a で在庫の行は消せなくなった
         // （004a D12）ため、どちらの場合も「無効にする」へ同じ文で案内する。伝票の参照を先に判定する（商品と同じ順）。
         $guidance = '使わなくなった倉庫は削除ではなく「無効にする」を使ってください。';

@@ -24,7 +24,9 @@
         <x-alert tone="error">{{ session('error') }}</x-alert>
     @endif
 
-    @if ($log->error_count > 0)
+    {{-- エラーの件数の帯は、実行の直後（store から戻り、完了の知らせ status があるとき）だけ出す（design_allocation_batch.html
+         「操作と処理」の完了後の表示）。実行履歴の「詳細」から開いたときは出さない（エラーの受注は下の結果の表で分かる）。 --}}
+    @if (session('status') && $log->error_count > 0)
         <x-alert tone="error">エラーになった受注が {{ $log->error_count }} 件あります。下の「受注ごとの結果」で理由を確かめてください（ほかの受注の引当は行われています）。</x-alert>
     @endif
 

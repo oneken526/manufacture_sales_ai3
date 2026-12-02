@@ -4,7 +4,6 @@ namespace Tests\Browser\Concerns;
 
 use App\Enums\RoundingMethod;
 use App\Enums\TaxCategory;
-use App\Services\AmountCalculator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -16,15 +15,12 @@ use Illuminate\Support\Facades\Hash;
  * （得意先 ZZC3xx・商品 ZZP3xx・倉庫 ZZW3xx・拠点 ZZO3xx・会社 ZZCO3xx、ユーザーのメールは zz-qo3-）。
  * 名称はテストケースの本文のまま（ZZ検証得意先_四捨五入 など）。
  * 見積・受注は、画面から登録したもの・DB へ直接用意したものとも、検証用の得意先にぶら下がるものを消す。
+ * マスタ・見積・受注を DB へ直接用意する処理は InsertsSalesDocuments に切り出した（2026-11-29。004b の Dusk と共通）。
+ * 004b の B-4（003 A-20 の Dusk）のため、得意先 ZZC302（ZZ検証得意先_切り捨て）を足した。
  */
 trait QuotationOrderVerificationData
 {
-    protected int $adminId;
-
-    protected int $staffId;
-
-    /** @var array<string, int> コード => ID（得意先・商品・納品先・倉庫・拠点・会社） */
-    protected array $ids = [];
+    use InsertsSalesDocuments;
 
     protected function setUpQuotationOrderVerificationData(): void
     {
@@ -40,6 +36,8 @@ trait QuotationOrderVerificationData
             'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
         $this->ids['ZZC301'] = $this->insertCustomer('ZZC301', 'ZZ検証得意先_四捨五入', null, $this->ids['ZZW301']);
+        $this->ids['ZZC302'] = $this->insertCustomer('ZZC302', 'ZZ検証得意先_切り捨て');
+        DB::table('customers')->where('id', $this->ids['ZZC302'])->update(['rounding_method' => RoundingMethod::Floor->value]);
         $this->ids['ZZC304'] = $this->insertCustomer('ZZC304', 'ZZ検証得意先_与信A', '1000.00');
         $this->ids['ZZC306'] = $this->insertCustomer('ZZC306', 'ZZ検証得意先_参照なし');
         $this->ids['ZZC307'] = $this->insertCustomer('ZZC307', 'ZZ検証得意先_参照あり');
@@ -131,146 +129,5 @@ trait QuotationOrderVerificationData
             'password' => Hash::make('password'), 'is_active' => true, 'is_staff' => $isStaff,
             'created_at' => now(), 'updated_at' => now(),
         ]);
-    }
-
-    protected function insertCustomer(string $code, string $name, ?string $creditLimit = null, ?int $defaultWarehouseId = null): int
-    {
-        return DB::table('customers')->insertGetId([
-            'company_id' => 1, 'code' => $code, 'name' => $name, 'rounding_method' => RoundingMethod::Round->value,
-            'credit_limit' => $creditLimit, 'default_warehouse_id' => $defaultWarehouseId, 'is_group_company' => false, 'is_active' => true,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-
-    protected function insertDeliveryAddress(int $customerId, string $name, bool $isDefault): int
-    {
-        return DB::table('customer_delivery_addresses')->insertGetId([
-            'customer_id' => $customerId, 'name' => $name, 'address' => '東京都テスト区1-1-1', 'is_default' => $isDefault,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-
-    /**
-     * 商品と、全得意先共通の価格（明細で商品を選んだときに単価が入るようにするため）を作る。
-     */
-    protected function insertProduct(string $code, string $name, TaxCategory $tax, string $unit, ?string $price = null): int
-    {
-        $productId = DB::table('products')->insertGetId([
-            'company_id' => 1, 'code' => $code, 'name' => $name, 'unit' => $unit, 'tax_category' => $tax->value,
-            'is_sold_by_weight' => false, 'is_lot_managed' => false, 'expiry_required' => false, 'is_active' => true,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        if ($price !== null) {
-            DB::table('prices')->insert([
-                'company_id' => 1, 'customer_id' => null, 'product_id' => $productId, 'unit_price' => $price,
-                'valid_from' => '2026-01-01', 'valid_to' => null, 'priority' => 0,
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
-        }
-
-        return $productId;
-    }
-
-    // ───────────── 伝票の用意（画面を通さず DB へ直接） ─────────────
-
-    /**
-     * 見積を用意する。$lines は [商品コード, 数量] の並び。番号は「ZZQ3」で始め、正規の採番（Q＋年月＋連番）と混ぜない。
-     *
-     * @param  array<int, array{0: string, 1: string}>  $lines
-     */
-    protected function insertQuotation(string $number, string $customerCode, int $status, array $lines): int
-    {
-        [$amounts, $details] = $this->calculateLines($lines);
-        $presented = $status === 1 ? [] : ['presented_date' => now()->toDateString(), 'revision_no' => 1];
-
-        $id = DB::table('quotations')->insertGetId(array_merge([
-            'company_id' => 1, 'quotation_no' => $number, 'customer_id' => $this->ids[$customerCode], 'staff_id' => $this->staffId,
-            'quotation_date' => now()->toDateString(), 'valid_until' => now()->addDays(30)->toDateString(), 'status' => $status,
-            'subtotal_amount' => $amounts['subtotal'], 'tax_amount' => $amounts['tax'], 'total_amount' => $amounts['total'],
-            'revision_no' => 0, 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
-        ], $presented));
-
-        $this->insertDetails('quotation_details', 'quotation_id', $id, $details);
-
-        return $id;
-    }
-
-    /**
-     * 受注を用意する。$statuses は履歴として積む遷移先の並び（[1, 2] なら 空→作成中→受注確定）。番号は「ZZSO3」で始める。
-     *
-     * @param  array<int, int>  $statuses
-     * @param  array<int, array{0: string, 1: string}>  $lines
-     */
-    protected function insertOrder(string $number, string $customerCode, array $statuses, array $lines, ?int $warehouseId = null): int
-    {
-        [$amounts, $details] = $this->calculateLines($lines);
-
-        // 004b：既定の出荷倉庫と区分1の行の出荷倉庫（渡さなければ空。引当状況・出荷状況は列の既定値＝未引当・未出荷）。
-        $details = array_map(fn (array $detail) => $detail + ['warehouse_id' => $warehouseId], $details);
-
-        $id = DB::table('orders')->insertGetId([
-            'company_id' => 1, 'order_no' => $number, 'customer_id' => $this->ids[$customerCode], 'staff_id' => $this->staffId,
-            'warehouse_id' => $warehouseId,
-            'order_date' => now()->toDateString(), 'delivery_date' => now()->addDays(14)->toDateString(), 'status' => end($statuses),
-            'subtotal_amount' => $amounts['subtotal'], 'tax_amount' => $amounts['tax'], 'total_amount' => $amounts['total'],
-            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        $this->insertDetails('order_details', 'order_id', $id, $details);
-
-        $from = null;
-
-        foreach (array_values($statuses) as $offset => $to) {
-            DB::table('order_status_histories')->insert([
-                'order_id' => $id, 'from_status' => $from, 'to_status' => $to, 'changed_by' => $this->adminId,
-                'changed_at' => now()->subMinutes(count($statuses) - $offset),
-            ]);
-            $from = $to;
-        }
-
-        return $id;
-    }
-
-    /**
-     * 商品行の値を商品マスタ・共通価格から組み立て、本物の金額計算クラスで金額を計算する（画面から登録した場合と同じ値にするため）。
-     *
-     * @param  array<int, array{0: string, 1: string}>  $lines
-     * @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>}
-     */
-    private function calculateLines(array $lines): array
-    {
-        $details = [];
-
-        foreach ($lines as [$code, $quantity]) {
-            $product = DB::table('products')->where('id', $this->ids[$code])->first();
-            $tax = TaxCategory::from((int) $product->tax_category);
-            $details[] = [
-                'detail_type' => 1, 'product_id' => $product->id, 'product_name' => $product->name, 'unit' => $product->unit,
-                'quantity' => $quantity,
-                'unit_price' => (string) DB::table('prices')->where('product_id', $product->id)->whereNull('customer_id')->value('unit_price'),
-                'discount_amount' => '0', 'tax_category' => $tax->value, 'tax_rate' => $tax->rateAsString(),
-            ];
-        }
-
-        $amounts = app(AmountCalculator::class)->calculate($details, RoundingMethod::Round);
-
-        foreach ($details as $key => $detail) {
-            $details[$key]['amount'] = $amounts['lines'][$key];
-        }
-
-        return [$amounts, $details];
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $details
-     */
-    private function insertDetails(string $table, string $foreignKey, int $headerId, array $details): void
-    {
-        foreach (array_values($details) as $index => $detail) {
-            DB::table($table)->insert(array_merge($detail, [
-                $foreignKey => $headerId, 'line_no' => $index + 1, 'created_at' => now(), 'updated_at' => now(),
-            ]));
-        }
     }
 }

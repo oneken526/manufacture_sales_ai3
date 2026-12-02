@@ -4,6 +4,7 @@ namespace Tests\Feature\Fulfillment;
 
 use App\Enums\DetailType;
 use App\Enums\OrderAllocationStatus;
+use App\Enums\OrderShipmentStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PermissionCode;
 use App\Models\Product;
@@ -82,5 +83,30 @@ class OrderStatusAndListTest extends TestCase
         // 旧値と今の値が混ざっていれば、今の値だけで絞る。
         $this->get(route('orders.index', ['status' => ['4', (string) OrderStatus::Cancelled->value]]))->assertOk()
             ->assertSee($cancelled->order_no)->assertDontSee($draft->order_no);
+    }
+
+    // 引当状況・出荷状況の絞り込みは、列にバッジが出るステータスの受注だけに当てる（引当状況＝受注確定、出荷状況＝受注確定・完了）
+    public function test_progress_filters_match_the_statuses_that_show_badges(): void
+    {
+        $draft = $this->makeOrder([[$this->paper, $this->warehouse, '1']], OrderStatus::Draft);
+        $confirmed = $this->makeOrder([[$this->paper, $this->warehouse, '1']]);
+        $completed = $this->makeOrder([[$this->paper, $this->warehouse, '1']], OrderStatus::Completed);
+        $cancelled = $this->makeOrder([[$this->paper, $this->warehouse, '1']], OrderStatus::Cancelled);
+        // 完了の受注：もう引き当てる分が無い（引当済）・出荷済。作成中・受注確定・キャンセルは未引当・未出荷のまま。
+        $completed->forceFill(['allocation_status' => OrderAllocationStatus::Allocated, 'shipment_status' => OrderShipmentStatus::Shipped])->saveQuietly();
+        $allStatuses = array_map(fn (OrderStatus $status) => (string) $status->value, OrderStatus::cases());
+        $search = fn (array $query) => $this->get(route('orders.index', ['status' => $allStatuses] + $query))->assertOk();
+
+        // 「未引当」で、作成中・キャンセルの受注（列は「—」）が当たらない。
+        $search(['allocation_status' => [(string) OrderAllocationStatus::Unallocated->value]])
+            ->assertSee($confirmed->order_no)->assertDontSee($draft->order_no)->assertDontSee($cancelled->order_no)->assertDontSee($completed->order_no);
+        // 「引当済」で、完了の受注（引当状況の列は「—」）が当たらない。
+        $search(['allocation_status' => [(string) OrderAllocationStatus::Allocated->value]])
+            ->assertDontSee($completed->order_no)->assertDontSee($confirmed->order_no);
+        // 「未出荷」は受注確定だけ、「出荷済」は完了が当たる。
+        $search(['shipment_status' => [(string) OrderShipmentStatus::Unshipped->value]])
+            ->assertSee($confirmed->order_no)->assertDontSee($draft->order_no)->assertDontSee($cancelled->order_no);
+        $search(['shipment_status' => [(string) OrderShipmentStatus::Shipped->value]])
+            ->assertSee($completed->order_no)->assertDontSee($confirmed->order_no);
     }
 }

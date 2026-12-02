@@ -324,7 +324,8 @@ class SalesDocumentSampleSeeder extends Seeder
         $partial = $this->directOrder(4, 'C0001', 'yamada', [['P0010', '10'], ['P0005', '2']], 10);
         $this->confirm($partial, 4);
         $this->allocate($partial);
-        $shipment = $this->instruct($partial, 4);
+        // 出荷予定日は確定する日（3日前）。前日に指示を出し、予定どおりの日に出荷した形にする。
+        $shipment = $this->instruct($partial, 4, 3);
         $quantities = $shipment->details()->with('orderDetail')->get()
             ->mapWithKeys(fn ($detail) => [$detail->id => ['quantity' => $detail->orderDetail->product_id === $this->products['P0010']->getKey() ? '6' : (string) $detail->instructed_quantity]])
             ->all();
@@ -335,7 +336,8 @@ class SalesDocumentSampleSeeder extends Seeder
         $completed = $this->directOrder(3, 'C0002', 'sato', [['P0007', '20']], 5);
         $this->confirm($completed, 3);
         $this->allocate($completed);
-        $delivered = $this->instruct($completed, 3);
+        // 当日に指示を出し、その日のうちに出荷した形（出荷予定日＝出荷日）。
+        $delivered = $this->instruct($completed, 3, 3);
         $this->confirmer->confirm($delivered, null, $this->at(3)->toDateString(), null, Auth::id());
 
         // 返品は出荷明細ごとに1行のため、良品と破損を別の返品にする（どちらも元のロットに戻る）。
@@ -369,13 +371,15 @@ class SalesDocumentSampleSeeder extends Seeder
     }
 
     /**
-     * 受注の、得意先の既定の出荷倉庫の引当をすべて指示した出荷指示を作る（出荷予定日は受注の納期。一括作成と同じ処理）。
+     * 受注の、得意先の既定の出荷倉庫の引当をすべて指示した出荷指示を作る（一括作成と同じ処理）。
+     * 出荷予定日は $plannedDaysAgo 日前（見本では確定する日にそろえ、予定日が出荷日より後にならないようにする）。
      */
-    private function instruct(Order $order, int $daysAgo): Shipment
+    private function instruct(Order $order, int $daysAgo, int $plannedDaysAgo): Shipment
     {
         $this->at($daysAgo);
         $order->refresh();
-        $result = $this->instructor->bulkCreate([$order->getKey()], (int) $order->warehouse_id, $order->delivery_date->toDateString(), Auth::id());
+        $planned = $this->today->copy()->subDays($plannedDaysAgo)->toDateString();
+        $result = $this->instructor->bulkCreate([$order->getKey()], (int) $order->warehouse_id, $planned, Auth::id());
 
         if ($result['created'] === []) {
             throw new RuntimeException("受注 {$order->order_no} の出荷指示を作れませんでした: ".($result['failed'][0]['message'] ?? ''));

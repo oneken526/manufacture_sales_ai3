@@ -261,5 +261,22 @@
   - 検証用シーダー `CheckPattern\QuotationOrderPatternSeeder`：出荷倉庫 `ZZWS01` を作り、得意先 `ZZC001`〜`ZZC007` の既定にした。DB へ直接入れる受注のヘッダと区分1の行に出荷倉庫を入れる。後始末に、返品・出荷・引当の行・打ち切りの記録を足した。
   - 設計書の側は、文言（返品・打ち切り・指示数・確定数）、出荷指示の登録で何をロックするか、打ち切りの画面を開けないときの戻り先、DB設計書の orders の「決め直す操作」の一覧を、実装に合わせて直した。
 - **結果**：`php artisan test` 106件（004b 57件）・`php artisan dusk` 89件（全件を1回で流して流し直しなし）がすべて通過（2026-11-25）。004b の画面の Dusk テストは、テストケース（_7_dusk_testcase_）を作るときに足す。
+- **テストケースと Dusk**（2026-11-29）
+  - テストケース：`001_7_dusk_testcase_004b_shipment_allocation.md`（A群37件・B群14件）。003 の A-10・A-11・A-15・A-20 は、ユーザーの判断で Dusk にした（B-1〜B-4）。
+  - Dusk を足した（47件）：
+    - 004b の章ごとのファイル：`FulfillmentAllocationTest`・`FulfillmentShipmentTest`・`FulfillmentBulkTest`・`FulfillmentReversalReturnTest`・`FulfillmentIntegrityTest`・`FulfillmentScreenPermissionTest`
+    - デグレ確認：`FulfillmentRegressionTest`
+    - 003 の4件は `QuotationOrderTest` に足した
+  - 検証用データの共通部品：`InsertsSalesDocuments`（003 から切り出し）・`PreparesStockMovements`（004a から切り出し）・`FulfillmentVerificationData`。`OperatesFormControls` にも移した。004a の後始末は、自分の2人のユーザーだけを消す形に直した。
+  - テストケースを作る途中で見つけて直したもの：
+    - F1 倉庫コードの変更の文に、受注・出荷・返品を足した。
+    - F2 出荷指示の登録・修正のエラーを、その行の赤い文字で返す（`ShipmentInstructor::lineError()`）。
+    - F3 受注詳細の案内文を `order.update` を持つ人だけに出す。
+    - F4 受注一覧の引当状況・出荷状況の絞り込みを、バッジと同じ範囲にした（`OrderAllocationStatus::meaningfulFor()`・`OrderShipmentStatus::meaningfulFor()`）。
+    - RQ-1 一括引当の結果の詳細の赤い帯を、実行の直後だけに出す。
+  - 開発DB：権限一覧の `order.update` の説明を、スクラッチパッドのスクリプトで今の文に直した（PermissionSeeder は既にある行の説明を更新しないため）。
+    - これを受けて、`PermissionSeeder` を `firstOrCreate` から `updateOrCreate` にし、既にある行の説明もコードの値に合わせるようにした（2026-12-02 ユーザー承認）。説明が変わった行だけ `h_permissions` に更新の行が残る。`tests/Feature/PermissionSeederTest.php`（3件）を足した。開発DBで流し直しても `h_permissions` は 52 → 52 で変わらない。`RoleSeeder` は画面で割り当てを変えられるため、今のまま。
+  - 結果：`php artisan test` 108件・`php artisan dusk` 136件（ファイルを1本ずつ流して、落ちたもの・流し直しなし）がすべて通過（2026-11-29）。開発DBに検証用データは残っていない。
+- **権限シーダーの変更のあとの結果**：`php artisan test` 111件がすべて通過（2026-12-02）。
 - **確かめられていないこと**：Chrome での手作業の確認（Alpine の動き）・MySQL での同時実行・MySQL での `migrate:fresh --seed`。テストケース（_7_dusk_testcase_）で扱う。
 - **気づいた点（報告だけ）**：pint は既存のファイルにも多数の指摘が出るため（プロジェクトで未適用）、新しいファイルの未使用の import だけ直した。

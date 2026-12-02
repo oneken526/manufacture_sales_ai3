@@ -392,29 +392,47 @@ class ShipmentInstructor
     }
 
     /**
-     * 1行の指示数を確かめる：指示できる数以下・小数の決まり・期限切れのロットでない（今日で判定。D8）。
+     * 1行の指示数の誤り（無ければ null）：指示できる数以下・小数の決まり・期限切れのロットでない（今日で判定。D8）。
+     *
+     * 画面の入力チェック（FormRequest。開いたときの値で、その行の赤い文字にする）と、ロック後の確かめ
+     * （assertInstructableQuantity）が同じ判定を使う。0 の行は呼ばない（指示しない行）。
      */
-    private function assertInstructableQuantity(InventoryAllocation $allocation, string $quantity, string $instructable, CarbonImmutable $today): void
+    public function lineError(InventoryAllocation $allocation, string $quantity, string $instructable, CarbonImmutable $today): ?string
     {
         $product = $allocation->orderDetail->product;
-        $lot = $allocation->inventory->lot;
+
+        // 期限切れのロットは数にかかわらず指示できないため、先に見る。
+        if ($this->isExpired($allocation, $today)) {
+            return sprintf(self::EXPIRED_MESSAGE, $allocation->orderDetail->product_name, $allocation->inventory->lot->lot_no);
+        }
 
         if (bccomp($quantity, $instructable, 2) > 0) {
-            throw FulfillmentException::because(sprintf(
-                '行 %d（%s）の指示数が、指示できる数（%s）を超えています。画面を開き直してください。',
-                $allocation->orderDetail->line_no,
-                $allocation->orderDetail->product_name,
-                Decimal::formatQuantity($instructable)
-            ));
+            return sprintf('指示数が、指示できる数（%s）を超えています。', Decimal::formatQuantity($instructable));
         }
 
         if (! QuantityRules::isAllowed($product, $quantity)) {
-            throw FulfillmentException::because(sprintf('行 %d（%s）の指示数：%s', $allocation->orderDetail->line_no, $allocation->orderDetail->product_name, QuantityRules::message($product)));
+            return QuantityRules::message($product);
         }
 
-        if ($lot !== null && $lot->expiryStatus($today) === LotExpiryStatus::Expired) {
-            throw FulfillmentException::because(sprintf(self::EXPIRED_MESSAGE, $allocation->orderDetail->product_name, $lot->lot_no));
+        return null;
+    }
+
+    /**
+     * ロック後の値で1行の指示数を確かめる。ここで止まるのは、画面を開いたあとに引当・ロットの状態が変わったとき
+     * （開いたときの値の誤りは FormRequest が行の赤い文字で返す）なので、行が分かる形で上部の帯に返す。
+     * 期限切れの文は商品とロットを含むため、そのまま返す。
+     */
+    private function assertInstructableQuantity(InventoryAllocation $allocation, string $quantity, string $instructable, CarbonImmutable $today): void
+    {
+        $error = $this->lineError($allocation, $quantity, $instructable, $today);
+
+        if ($error === null) {
+            return;
         }
+
+        throw FulfillmentException::because($this->isExpired($allocation, $today)
+            ? $error
+            : sprintf('行 %d（%s）：%s画面を開き直してください。', $allocation->orderDetail->line_no, $allocation->orderDetail->product_name, $error));
     }
 
     /**

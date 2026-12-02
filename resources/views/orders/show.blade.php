@@ -474,12 +474,16 @@
         @endcan
     </div>
 
-    @if ($order->status === OrderStatus::Confirmed && $shipmentStarted)
-        {{-- 出荷が始まった受注は作成中へ戻す・キャンセルを出さず、打ち切りを案内する（004b design_order.html）。 --}}
-        <p class="mt-3 text-xs text-[#8a90a0]">出荷が始まっているため、作成中へ戻す・キャンセルはできません。残りを出さない場合は打ち切りを使ってください。</p>
-    @elseif ($order->status === OrderStatus::Confirmed)
-        <p class="mt-3 text-xs text-[#8a90a0]">内容を変更するには「作成中へ戻す」を実行してください（確定のまま編集できる設計にしていません）。</p>
-    @endif
+    {{-- 案内する操作（作成中へ戻す・キャンセル・打ち切り）はどれも受注の更新の権限が要るため、その権限を持つ人にだけ出す
+         （004b design_order.html「権限の無い操作は案内しない」）。 --}}
+    @can(PermissionCode::OrderUpdate->value)
+        @if ($order->status === OrderStatus::Confirmed && $shipmentStarted)
+            {{-- 出荷が始まった受注は作成中へ戻す・キャンセルを出さず、打ち切りを案内する（004b design_order.html）。 --}}
+            <p class="mt-3 text-xs text-[#8a90a0]">出荷が始まっているため、作成中へ戻す・キャンセルはできません。残りを出さない場合は打ち切りを使ってください。</p>
+        @elseif ($order->status === OrderStatus::Confirmed)
+            <p class="mt-3 text-xs text-[#8a90a0]">内容を変更するには「作成中へ戻す」を実行してください（確定のまま編集できる設計にしていません）。</p>
+        @endif
+    @endcan
 
     {{-- ステータス変更はすべて同じ経路（PATCH .../status）へ送る。遷移先だけを変える。
          引当があれば、作成中へ戻す・キャンセルの確認の文に外す引当を足す（004b design_order.html）。 --}}

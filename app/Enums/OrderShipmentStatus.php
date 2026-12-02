@@ -20,6 +20,17 @@ enum OrderShipmentStatus: int
     case PartiallyShipped = 2;
     case Shipped = 3;
 
+    /**
+     * 出荷状況に意味がある受注のステータス（受注確定・完了）。受注一覧・詳細のバッジと、受注一覧の絞り込みが同じものを使う
+     * （作成中・キャンセルは常に未出荷のため、表示は「—」で絞り込みにも当てない。004b design_order.html）。
+     *
+     * @return array<int, OrderStatus>
+     */
+    public static function meaningfulFor(): array
+    {
+        return [OrderStatus::Confirmed, OrderStatus::Completed];
+    }
+
     public function label(): string
     {
         return match ($this) {

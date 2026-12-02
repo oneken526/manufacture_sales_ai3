@@ -110,10 +110,11 @@ class ConflictAndTamperingTest extends TestCase
         ])->assertRedirect(route('shipments.show', $shipment))->assertSessionHas('error', Order::CONFLICT_MESSAGE);
         $this->assertFalse(session()->hasOldInput());
 
-        // 競合でない業務エラー（期限・数の超過など）は、今までどおり入力を残して元の画面へ戻す。
-        $this->put(route('shipments.update', $shipment), [
+        // 競合でない誤り（指示できる数の超過など）は、入力を残して元の画面へ戻し、その行の赤い文字にする。
+        $this->from(route('shipments.edit', $shipment))->put(route('shipments.update', $shipment), [
             'planned_shipment_date' => '2026-11-25', 'version' => $shipment->version, 'lines' => [$allocationId => ['quantity' => '9']],
-        ])->assertRedirect(route('shipments.edit', $shipment));
+        ])->assertRedirect(route('shipments.edit', $shipment))
+            ->assertSessionHasErrors(["lines.{$allocationId}.quantity" => '指示数が、指示できる数（5）を超えています。']);
         $this->assertTrue(session()->hasOldInput());
     }
 
@@ -193,6 +194,10 @@ class ConflictAndTamperingTest extends TestCase
 
         $this->assertRejected('指示数は0以上の数（小数2桁まで）で入力してください。', fn () => app(ShipmentInstructor::class)->create($order, $this->warehouse->id, [
             'planned_shipment_date' => '2026-11-24', 'lines' => [$allocationId => ['quantity' => '3.001']],
+        ], $order->version, $this->user->id));
+        // ロック後の確かめで止まったとき（画面を開いたあとに引当が動いた）は、行が分かる形で上部の帯に返す。
+        $this->assertRejected('行 1（コピー用紙）：指示数が、指示できる数（5）を超えています。画面を開き直してください。', fn () => app(ShipmentInstructor::class)->create($order, $this->warehouse->id, [
+            'planned_shipment_date' => '2026-11-24', 'lines' => [$allocationId => ['quantity' => '6']],
         ], $order->version, $this->user->id));
         $this->assertSame(0, Shipment::count());
 

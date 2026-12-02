@@ -66,6 +66,10 @@
         <div class="label">004a での在庫の権限の作り直し</div>
         <p>004a で在庫レコードを手で作る・削除する画面をやめたため、<code>inventory.create</code>・<code>inventory.delete</code>を消し、在庫の数を変える操作（入庫・在庫調整・移動・棚卸・ロットの期限の訂正）を<code>inventory.update</code>（追加）の1つにまとめた（004a D11・D12）。2つの行はマイグレーション（<code>2026_11_16_010000_remove_inventory_create_delete_permissions</code>）で<strong>論理削除</strong>（<code>deleted_at</code>）にした。<a target="_blank" href="permissions.html">h_permissions</a>・<a target="_blank" href="role_permissions.html">h_role_permissions</a>が外部キーでこの行を指しているため物理削除はできない。論理削除した行は権限一覧・ロール画面・権限の判定のどれにも出ない（マイグレーションは DB を直接更新するため、<code>h_permissions</code>に削除の行は書かない）。<code>inventory.update</code>はシステム管理者・倉庫担当に付ける。権限の初期データ投入（PermissionSeeder）はバックエナムの値を足すだけで消した値の行を消さないため、マイグレーションで消している。</p>
       </div>
+      <div class="policy-card">
+        <div class="label">説明（description）はコードの値に合わせる</div>
+        <p>権限のコードと説明は、プログラムの権限の一覧（バックエナム）だけが持ち、画面から変えることはできない（権限一覧は見るだけ）。権限の初期データ投入（PermissionSeeder）は、無い権限の行を作るだけでなく、<strong>既にある行の説明もコードの値に合わせる</strong>（2026-12-02 から。それまでは無い行を作るだけで、004b で <code>order.update</code> の説明を変えたときは開発DBを1回だけ手で直した）。説明が変わった行だけ <code>h_permissions</code> に「更新」の行が残り、値が同じ行は書き換えない（履歴も <code>updated_at</code> も変わらない）。消した値の行を消さない点は変わらない（消すときはマイグレーションで行う）。</p>
+      </div>
     </div>
   </section>
 

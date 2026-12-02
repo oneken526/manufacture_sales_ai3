@@ -3,16 +3,16 @@
      出すのは状況に意味があるステータスのときだけで、それ以外は「—」：
        引当状況 … 受注確定のときだけ（未引当＝muted・一部引当＝amber・引当済＝blue）
        出荷状況 … 受注確定・完了のとき（未出荷＝muted・一部出荷＝amber・出荷済＝teal）
-     kind: allocation（引当状況）／shipment（出荷状況）。数値コードは直書きせず enum で分岐する。 --}}
+     kind: allocation（引当状況）／shipment（出荷状況）。数値コードは直書きせず enum で分岐する。
+     出すステータスは enum の meaningfulFor() に置き、受注一覧の絞り込み（OrderController）と共用する。 --}}
 @props(['order', 'kind'])
 
 @php
     use App\Enums\OrderAllocationStatus;
     use App\Enums\OrderShipmentStatus;
-    use App\Enums\OrderStatus;
 
     if ($kind === 'allocation') {
-        $value = $order->status === OrderStatus::Confirmed ? $order->allocation_status : null;
+        $value = in_array($order->status, OrderAllocationStatus::meaningfulFor(), true) ? $order->allocation_status : null;
         $tone = match ($value) {
             OrderAllocationStatus::Unallocated => 'muted',
             OrderAllocationStatus::PartiallyAllocated => 'warning',
@@ -20,7 +20,7 @@
             default => null,
         };
     } else {
-        $value = in_array($order->status, [OrderStatus::Confirmed, OrderStatus::Completed], true) ? $order->shipment_status : null;
+        $value = in_array($order->status, OrderShipmentStatus::meaningfulFor(), true) ? $order->shipment_status : null;
         $tone = match ($value) {
             OrderShipmentStatus::Unshipped => 'muted',
             OrderShipmentStatus::PartiallyShipped => 'warning',

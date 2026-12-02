@@ -255,30 +255,195 @@ class QuotationOrderTest extends DuskTestCase
         });
     }
 
-    // ───────────── 画面の操作の補助 ─────────────
+    // ───────────── 004b の B-1〜B-4（2026-11-29 ユーザー判断で Dusk にした 003 のケース） ─────────────
+    // 004b のテストケース（001_7_dusk_testcase_004b_shipment_allocation.md）の B-1〜B-4 の読み替えに沿う：
+    // 受注のステータスは 1・2・5・6、受注確定の受注は出荷倉庫 ZZW301 を持つ、引当・出荷は作らない、番号は ZZSO3・ZZQ3 で始める。
+
+    /** A-10（004b B-1）: 受注確定→作成中へ戻す→再確定→キャンセルのたびに履歴が追記される */
+    public function test_a10_order_status_history_is_appended(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->login($browser);
+
+            // 作成中の受注を画面から登録する（得意先 ZZC301 の既定の出荷倉庫 ZZW301 が入る）
+            $browser->visit('/orders/create')->waitFor('#delivery-date');
+            $this->setDate($browser, '#order-date', now()->format('Y-m-d'));
+            $this->setDate($browser, '#delivery-date', now()->addDays(7)->format('Y-m-d'));
+            $this->chooseInCombobox($browser, 'customer_id', 'ZZC301');
+            $browser->select('staff_id', (string) $this->staffId);
+            $this->chooseProductWithPrice($browser, 0, 'ZZP303', '1');
+            $this->saveDocument($browser, '受注を登録しました。');
+            $orderId = (int) DB::table('orders')->where('customer_id', $this->ids['ZZC301'])->value('id');
+            $this->assertSame($this->ids['ZZW301'], (int) DB::table('order_details')->where('order_id', $orderId)->value('warehouse_id'));
+            $created = DB::table('order_status_histories')->where('order_id', $orderId)->first();
+
+            // 手順1 受注確定 → 作成中へ戻す → 受注確定（引当の文は付かない）
+            foreach ([['受注確定', '受注確定しました。'], ['作成中へ戻す', '作成中へ戻しました。'], ['受注確定', '受注確定しました。']] as [$button, $message]) {
+                $browser->press($button)->acceptDialog()->waitForText($message)->assertDontSee('を外して在庫に戻しました');
+            }
+            $histories = DB::table('order_status_histories')->where('order_id', $orderId)->orderBy('id')->get();
+            $this->assertSame([[null, 1], [1, 2], [2, 1], [1, 2]], $histories->map(fn ($h) => [$h->from_status === null ? null : (int) $h->from_status, (int) $h->to_status])->all());
+            $this->assertEquals($created, $histories->first(), '作成時の1行目は変わらない');
+            // ステータス履歴は変更日時の新しい順
+            $this->assertSame(['受注確定', '作成中', '受注確定', '作成中'], $browser->script(
+                "const p = [...document.querySelectorAll('p')].find((el) => el.textContent.trim() === 'ステータス履歴');
+                 return [...p.closest('div.overflow-hidden').querySelectorAll('tbody tr')].map((tr) => tr.querySelectorAll('td')[2].innerText.trim());"
+            )[0]);
+
+            // 手順2 キャンセル
+            $browser->press('キャンセル')->acceptDialog()->waitForText('受注をキャンセルしました。');
+            $this->assertSame(5, DB::table('order_status_histories')->where('order_id', $orderId)->count());
+        });
+    }
+
+    /** A-11（004b B-2）: 遷移表で許されない遷移を直接送信しても拒否される */
+    public function test_a11_disallowed_status_transitions_are_rejected(): void
+    {
+        $draft = $this->insertOrder('ZZSO3A11-1', 'ZZC301', [1], [['ZZP301', '1']], $this->ids['ZZW301']);
+        $cancelled = $this->insertOrder('ZZSO3A11-2', 'ZZC301', [1, 6], [['ZZP301', '1']], $this->ids['ZZW301']);
+        $quotation = $this->insertQuotation('ZZQ3A11-3', 'ZZC301', 3, [['ZZP301', '1']]);
+
+        $this->browse(function (Browser $browser) use ($draft, $cancelled, $quotation) {
+            $this->login($browser);
+            $send = function (string $path, int $id, string $table, string $status) use ($browser) {
+                $browser->visit("/{$path}/{$id}")->waitForText('ログアウト');
+                $this->submitDirectly($browser, "/{$path}/{$id}/status", 'PATCH', ['status' => $status, 'version' => (string) DB::table($table)->where('id', $id)->value('version')]);
+            };
+
+            // 手順1 作成中 → 完了（値5）は入力チェックで受け付けられない
+            $send('orders', $draft, 'orders', '5');
+            $this->assertSame([1, 1], [(int) DB::table('orders')->where('id', $draft)->value('status'), DB::table('order_status_histories')->where('order_id', $draft)->count()]);
+
+            // 手順2 キャンセル → 作成中
+            $send('orders', $cancelled, 'orders', '1');
+            $browser->waitForText('この受注は「キャンセル」から「作成中」へ変更できません。画面を開き直して最新の状態を確認してください。');
+            $this->assertSame([6, 2], [(int) DB::table('orders')->where('id', $cancelled)->value('status'), DB::table('order_status_histories')->where('order_id', $cancelled)->count()]);
+
+            // 手順3 受注確定の見積 → 作成中
+            $send('quotations', $quotation, 'quotations', '1');
+            $browser->waitForText('この見積は「受注確定」から「作成中」へ変更できません。画面を開き直して最新の状態を確認してください。');
+            $this->assertSame(3, (int) DB::table('quotations')->where('id', $quotation)->value('status'));
+        });
+    }
+
+    /** A-15（004b B-3）: 受注のステータスごとに操作ボタンが出し分けられ、確定後は編集画面を開けない */
+    public function test_a15_order_buttons_by_status(): void
+    {
+        $w = $this->ids['ZZW301'];
+        $draft = $this->insertOrder('ZZSO3A15-1', 'ZZC301', [1], [['ZZP301', '1']], $w);
+        $confirmed = $this->insertOrder('ZZSO3A15-2', 'ZZC301', [1, 2], [['ZZP301', '1']], $w);
+        $cancelled = $this->insertOrder('ZZSO3A15-3', 'ZZC301', [1, 6], [['ZZP301', '1']], $w);
+        $completed = $this->insertOrder('ZZSO3A15-4', 'ZZC301', [1, 2, 5], [['ZZP301', '1']], $w, ['allocation_status' => 3, 'shipment_status' => 3]);
+        DB::table('order_details')->where('order_id', $completed)->update(['shipped_quantity' => DB::raw('quantity')]);
+        $five = ['受注確定', '作成中へ戻す', 'キャンセル', '編集', '削除'];
+
+        $this->browse(function (Browser $browser) use ($draft, $confirmed, $cancelled, $completed, $five) {
+            $this->login($browser);
+
+            // 手順1 ステータスごとのボタン
+            $this->assertSame(['受注確定', '編集', 'キャンセル', '削除'], array_values(array_intersect($this->orderActions($browser, $draft), $five)));
+            $actions = $this->orderActions($browser, $confirmed);
+            $this->assertSame(['作成中へ戻す', 'キャンセル'], array_values(array_intersect($actions, $five)));
+            $this->assertContains('在庫引当', $actions);
+            $this->assertEmpty(array_intersect(['引当解除', '＋ 出荷指示', '打ち切り'], $actions));
+            $this->assertLessThan(array_search('在庫引当', $actions, true), array_search('キャンセル', $actions, true), '003 の操作 → 在庫引当 の順');
+            $this->assertSame([], array_values(array_intersect($this->orderActions($browser, $cancelled), $five)));
+            $this->assertSame([], array_values(array_intersect($this->orderActions($browser, $completed), $five)));
+
+            // 手順2 受注確定の受注の編集画面
+            $browser->visit('/orders/'.$confirmed.'/edit')->waitForText('「受注確定」の受注は編集できません。内容を変更するには作成中へ戻してください。')
+                ->assertPathIs('/orders/'.$confirmed);
+        });
+    }
+
+    /** A-20（004b B-4）: 受注一覧の各検索条件で絞り込め、条件が保持され、クリアで既定に戻る */
+    public function test_a20_order_list_search_conditions(): void
+    {
+        $w = $this->ids['ZZW301'];
+        $this->insertOrder('ZZSO3S-1', 'ZZC301', [1, 2], [['ZZP301', '1']], $w, ['order_date' => '2026-09-01', 'delivery_date' => '2026-09-10']);
+        $this->insertOrder('ZZSO3S-2', 'ZZC302', [1, 2], [['ZZP301', '1']], $w, ['order_date' => '2026-09-05', 'delivery_date' => '2026-09-30', 'credit_exceeded_amount' => '200.00']);
+        $this->insertOrder('ZZSO3S-3', 'ZZC301', [1, 6], [['ZZP301', '1']], $w, ['order_date' => '2026-09-08', 'delivery_date' => '2026-09-20']);
+
+        $this->browse(function (Browser $browser) {
+            $this->login($browser);
+            $search = function (array $fields) use ($browser) {
+                $browser->visit('/orders?reset=1')->type('order_no', 'ZZSO3S');
+                foreach ($fields as $apply) {
+                    $apply($browser);
+                }
+                $browser->press('検索')->waitForText('受注一覧')->pause(200);
+
+                return $this->orderNumbers($browser);
+            };
+            $checked = fn (string $value) => (bool) $browser->script("return document.querySelector('input[name=\"status[]\"][value=\"{$value}\"]').checked;")[0];
+
+            // 手順1 キャンセルのチェックは外れている（選択肢は4つ・初期値は作成中・受注確定・完了）
+            $browser->visit('/orders?reset=1')->waitForText('受注一覧');
+            $this->assertSame([true, true, true, false], array_map($checked, ['1', '2', '5', '6']));
+
+            // 手順2〜5（受注番号を入れたまま、条件を1つずつ）
+            $this->assertSame(['ZZSO3S-1', 'ZZSO3S-2'], $search([]));
+            $this->assertSame(['ZZSO3S-2'], $search([fn ($b) => $this->setDate($b, '#search-delivery-date-from', '2026-09-15')]));
+            $this->assertSame(['ZZSO3S-2'], $search([fn ($b) => $b->check('credit_exceeded', '1')]));
+            $browser->assertSee('超過 200 円');
+            $this->assertSame(['ZZSO3S-1', 'ZZSO3S-2', 'ZZSO3S-3'], $search([fn ($b) => $b->check('status[]', '6')]));
+
+            // 手順6 ブラウザの「戻る」と「← 受注一覧に戻る」のどちらでも条件と結果が再現される
+            $browser->visit('/orders?reset=1')->type('order_no', 'ZZSO3S');
+            $this->setDate($browser, '#search-delivery-date-from', '2026-09-15');
+            $browser->check('status[]', '6')->press('検索')->waitForText('ZZSO3S-2');
+            $this->assertSame(['ZZSO3S-2', 'ZZSO3S-3'], $this->orderNumbers($browser));
+            $browser->script("[...document.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('ZZSO3S-2')).querySelector('a').click();");
+            $browser->waitForText('ステータス履歴')->back()->waitForText('受注一覧');
+            $this->assertSame(['ZZSO3S', '2026-09-15', true], [$browser->value('input[name="order_no"]'), $browser->value('#search-delivery-date-from'), $checked('6')]);
+            $this->assertSame(['ZZSO3S-2', 'ZZSO3S-3'], $this->orderNumbers($browser));
+            $browser->script("[...document.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('ZZSO3S-2')).querySelector('a').click();");
+            $browser->waitForText('ステータス履歴')->clickLink('← 受注一覧に戻る')->waitForText('受注一覧');
+            $this->assertSame(['ZZSO3S', '2026-09-15', true], [$browser->value('input[name="order_no"]'), $browser->value('#search-delivery-date-from'), $checked('6')]);
+            $this->assertSame(['ZZSO3S-2', 'ZZSO3S-3'], $this->orderNumbers($browser));
+
+            // 手順7 クリアは入力だけを戻す
+            $browser->press('クリア')->pause(200);
+            $this->assertSame(['', '', false], [$browser->value('input[name="order_no"]'), $browser->value('#search-delivery-date-from'), $checked('6')]);
+            $this->assertSame(['ZZSO3S-2', 'ZZSO3S-3'], $this->orderNumbers($browser), '結果は「検索」を押すまで変わらない');
+
+            // 手順8 サイドメニューの「受注」で初期状態
+            $browser->clickLink('受注')->waitForText('受注一覧');
+            $this->assertSame(['', false], [$browser->value('input[name="order_no"]'), $checked('6')]);
+        });
+    }
+
+    // ───────────── 画面の操作の補助（商品の選び方・保存は OperatesFormControls） ─────────────
 
     /**
-     * 明細の行で商品を選び、価格マスタの単価が入るのを待ってから数量を入れる。
+     * 受注詳細を開き、下の操作の並び（ボタン・リンクの文字）を返す。
+     *
+     * @return array<int, string>
      */
-    private function chooseProductWithPrice(Browser $browser, int $index, string $code, string $quantity): void
+    private function orderActions(Browser $browser, int $orderId): array
     {
-        $this->chooseInCombobox($browser, "details[{$index}][product_id]", $code);
-        $browser->waitUntil("document.querySelector('[name=\"details[{$index}][unit_price]\"]').value !== ''")
-            ->type("details[{$index}][quantity]", $quantity);
+        $browser->visit('/orders/'.$orderId)->waitForText('ステータス履歴');
+
+        return $browser->script(
+            "const back = [...document.querySelectorAll('a')].find((el) => el.textContent.trim() === '一覧に戻る');
+             return [...back.closest('div.justify-between').querySelectorAll('a, button')].map((el) => el.textContent.trim());"
+        )[0];
     }
 
     /**
-     * 金額の試算（POST /document-totals）が終わるのを待ってから保存し、完了の文を待つ。
+     * 受注一覧に出ている検証用の受注番号（番号の順）。
      *
-     * 試算と保存が同時に走ると、2つのリクエストが同じセッションを書き合い、登録はできても完了の文が消えることがある
-     * （004a の入庫のロットの照会と同じ。アプリはそのままにする：2026-11-22 ユーザー判断）。入力の最後の変更から
-     * 試算が始まるまで 0.3 秒あるため、少し待ってから「計算中」でなくなるのを待つ。
+     * @return array<int, string>
      */
-    private function saveDocument(Browser $browser, string $message): void
+    private function orderNumbers(Browser $browser): array
     {
-        $browser->pause(500)
-            ->waitUntil("Alpine.\$data(document.querySelector('form[x-data^=\"documentForm\"]')).totalsStatus !== 'loading'")
-            ->press('保存する')->waitForText($message);
+        $numbers = array_values(array_filter(
+            $browser->script("return [...document.querySelectorAll('tbody tr')].map((tr) => (tr.querySelectorAll('td')[1] ?? tr).innerText.trim());")[0],
+            fn (string $cell) => preg_match('/^ZZSO3S-\d$/', $cell) === 1
+        ));
+        sort($numbers);
+
+        return $numbers;
     }
 
     /**

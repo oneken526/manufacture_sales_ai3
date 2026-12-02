@@ -2,14 +2,20 @@
 
 namespace App\Http\Requests\Shipment\Concerns;
 
+use App\Models\Order;
+use App\Models\Shipment;
 use App\Services\Fulfillment\QuantityRules;
+use App\Services\Fulfillment\ShipmentInstructor;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\Validator;
 
 /**
  * 出荷指示の登録・修正で共通の入力検証（004b design_shipment.html「出荷指示の登録（受注から）・修正」）。
  *
- * 指示数の上限（指示できる数）・この受注この倉庫の引当の行か・期限切れのロット・小数の決まりは、受注をロックしたあとの値で
- * サービス（ShipmentInstructor）が確かめる（画面を開いたあとに引当が動くことがあるため）。ここでは送られた値の形を見る。
+ * 送られた値の形に加えて、指示数の上限（指示できる数）・小数の決まり・期限切れのロットを、開いたときの値で確かめて
+ * その行の赤い文字にする（出荷確定・打ち切り・返品と同じ）。判定はサービスの ShipmentInstructor::lineError() と同じものを使う。
+ * 受注をロックしたあとの値でもサービスがもう一度確かめ、そこで止まったとき（画面を開いたあとに引当が動いた）だけ上部の帯になる。
+ * この受注この倉庫の引当の行ではないIDは、ここでは飛ばし、サービスが拒否する。
  * ブラウザの吹き出しで止めないため、数の範囲・必須はここで返し、赤い文字で出す。
  */
 trait ValidatesShipmentInstruction
@@ -54,6 +60,33 @@ trait ValidatesShipmentInstruction
             'lines.*.quantity.min' => '指示数は0以上で入力してください。',
             'lines.*.quantity.regex' => '指示数は0以上の数（小数2桁まで）で入力してください。',
         ];
+    }
+
+    /**
+     * 0より大きい指示数を入れた行ごとに、指示できる数・小数の決まり・期限切れのロットを確かめ、その行のエラーにする。
+     * $shipment は修正のとき（指示できる数にこの出荷の指示数を足す）。
+     */
+    protected function validateInstructableLines(Validator $validator, Order $order, int $warehouseId, ?Shipment $shipment = null): void
+    {
+        $instructor = app(ShipmentInstructor::class);
+        $lines = $instructor->formLines($order, $warehouseId, $shipment)->keyBy(fn (array $line) => $line['allocation']->getKey());
+        $today = CarbonImmutable::today();
+
+        foreach ((array) $this->input('lines', []) as $allocationId => $line) {
+            $key = "lines.{$allocationId}.quantity";
+            $quantity = is_array($line) ? ($line['quantity'] ?? null) : null;
+            $formLine = $lines->get((int) $allocationId);
+
+            if ($formLine === null || $validator->errors()->has($key) || ! QuantityRules::isWellFormed($quantity) || bccomp((string) $quantity, '0', 2) === 0) {
+                continue;
+            }
+
+            $error = $instructor->lineError($formLine['allocation'], (string) $quantity, $formLine['instructable'], $today);
+
+            if ($error !== null) {
+                $validator->errors()->add($key, $error);
+            }
+        }
     }
 
     /**

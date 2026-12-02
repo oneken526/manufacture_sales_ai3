@@ -89,17 +89,20 @@ class OrderController extends Controller
             $query->whereIn('status', $statuses);
         }
 
-        // 引当状況・出荷状況（004b）。未選択なら絞り込まない。
+        // 引当状況・出荷状況（004b）。未選択なら絞り込まない。列にバッジが出るステータスの受注だけに当てる
+        // （作成中・キャンセルは常に未引当・未出荷で、表示は「—」のため。表示と絞り込みの結果をそろえる）。
         $allocationStatuses = $this->knownValues($this->checkedValues($request, 'allocation_status', []), OrderAllocationStatus::values());
 
         if ($allocationStatuses !== []) {
-            $query->whereIn('allocation_status', $allocationStatuses);
+            $query->whereIn('allocation_status', $allocationStatuses)
+                ->whereIn('status', array_map(fn (OrderStatus $status) => $status->value, OrderAllocationStatus::meaningfulFor()));
         }
 
         $shipmentStatuses = $this->knownValues($this->checkedValues($request, 'shipment_status', []), OrderShipmentStatus::values());
 
         if ($shipmentStatuses !== []) {
-            $query->whereIn('shipment_status', $shipmentStatuses);
+            $query->whereIn('shipment_status', $shipmentStatuses)
+                ->whereIn('status', array_map(fn (OrderStatus $status) => $status->value, OrderShipmentStatus::meaningfulFor()));
         }
 
         // 出荷倉庫（004b）：その倉庫を出荷倉庫に持つ区分1の行が1行以上ある受注。
